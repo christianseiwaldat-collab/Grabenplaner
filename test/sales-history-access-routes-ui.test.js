@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const express = require('express');
 const { SALES_HISTORY_PERMISSIONS: H, SALES_HISTORY_PERMISSION_CATALOG, buildSalesHistoryProjection, salesHistoryPermissionDependencies } = require('../lib/sales-history-access');
 const { SALES_ANALYTICS_PERMISSIONS: A } = require('../lib/sales-analytics-access');
@@ -59,16 +60,72 @@ test('CRM purchases default to exactly 365 calendar days including today and all
   const general = normalizeSalesHistoryQuery({ sourceId: 'cash' }, { today: options.today, projection });
   assert.equal(general.dateFrom, '2026-01-01'); assert.deepEqual(UI.defaultPeriod(options.today), { from: '2026-01-01', to: options.today });
 });
-async function apiFixture(t) {
+async function apiFixture(t, { adminApi = false } = {}) {
   const app = express(); app.use(express.json({ limit: '16kb' })); const state = { session: base(), workspace: null, calls: 0, exists: true };
-  registerSalesHistoryRoutes(app, { requireSession() { if (!state.session) throw Object.assign(new Error('secret diagnostic'), { status: 401, code: 'PORTAL_LOGIN_REQUIRED' }); return state.session; },
-    assertCsrf(request) { if (request.get('X-CSRF-Token') !== 'synthetic') throw Object.assign(new Error('secret csrf'), { status: 403, code: 'PORTAL_CSRF_INVALID' }); },
+  const requireSession = () => {
+    if (!state.session) throw Object.assign(new Error('secret diagnostic'), { status: 401, code: 'PORTAL_LOGIN_REQUIRED' });
+    return state.session;
+  };
+  const assertCsrf = request => {
+    if (request.get('X-CSRF-Token') !== 'synthetic') throw Object.assign(new Error('secret csrf'), { status: 403, code: 'PORTAL_CSRF_INVALID' });
+  };
+  if (adminApi) {
+    const server = fs.readFileSync(path.join(__dirname, '../server.js'), 'utf8');
+    const fn = (name, next) => server.slice(server.indexOf(`function ${name}(`), server.indexOf(`function ${next}(`));
+    const httpError = (status, _message, code) => Object.assign(new Error(code), { status, code });
+    const requirePortalSession = (_request, permission) => {
+      const session = requireSession();
+      if (!session.permissions.includes(permission)) throw httpError(403, '', 'PORTAL_PERMISSION_DENIED');
+      return session;
+    };
+    const requireEmployeePortalSession = (request, permission) => {
+      const session = requirePortalSession(request, permission);
+      if (session.isEmployee === false) throw httpError(403, '', 'PORTAL_EMPLOYEE_ACCOUNT_REQUIRED');
+      return session;
+    };
+    const scope = fn('assertSessionContextScope', 'assertSessionEmployeeScope').replace(/async\s*$/, '');
+    const middleware = vm.runInNewContext(`${scope}\n${fn('enforceAdminApiAccess', 'isIsoDate')}\nenforceAdminApiAccess`, {
+      SALES_HISTORY_PERMISSIONS: H, getPortalStatus: () => ({ portalEnabled: true }),
+      requireEmployeePortalSession, requirePortalSession, assertPortalCsrf: assertCsrf,
+      sessionHasGlobalScope: () => false, httpError,
+    });
+    app.use('/api', middleware);
+  }
+  registerSalesHistoryRoutes(app, { requireSession, assertCsrf,
     getWorkspace: () => state.workspace, customerExists: async () => state.exists });
+  if (adminApi) app.use((error, _request, response, _next) => response.status(error.status || 500).json({ code: error.code }));
   const listener = app.listen(0, '127.0.0.1'); await new Promise(resolve => listener.once('listening', resolve));
   t.after(() => new Promise(resolve => listener.close(resolve)));
   return { state, async request(url, { method = 'GET', csrf = true, body = {} } = {}) { return fetch(`http://127.0.0.1:${listener.address().port}${url}`,
     { method, headers: { 'Content-Type': 'application/json', ...(csrf ? { 'X-CSRF-Token': 'synthetic' } : {}) }, ...(method !== 'GET' ? { body: JSON.stringify(body) } : {}) }); } };
 }
+test('company sales history can read an archive branch outside the scheduling scopes', async t => {
+  const f = await apiFixture(t, { adminApi: true });
+  f.state.workspace = { search(query) {
+    f.state.calls++;
+    return normalizeSalesHistoryQuery(query, { today: '2026-11-21', projection: buildSalesHistoryProjection(f.state.session) });
+  } };
+  const body = { sourceId: 'compact-cash', locationId: '77', dateFrom: '2026-10-01', dateTo: '2026-10-31' };
+  const search = (csrf = true) => f.request('/api/sales-history/search', { method: 'POST', body, csrf });
+  const outsideSalesScope = await search();
+  assert.equal(outsideSalesScope.status, 403);
+  assert.equal((await outsideSalesScope.json()).code, 'IMPORT_FORBIDDEN');
+  f.state.session.permissions.push(A.COMPANY_READ);
+  assert.equal((await search(false)).status, 403);
+  const result = await search();
+  assert.equal(result.status, 200);
+  assert.equal((await result.json()).locationId, '77');
+  assert.equal(f.state.calls, 2);
+  f.state.session.permissions.push('schedule:write');
+  const shift = await f.request('/api/shifts', { method: 'POST', body: { locationId: '77' } });
+  assert.equal(shift.status, 403);
+  assert.equal((await shift.json()).code, 'PORTAL_SCOPE_DENIED');
+  f.state.session.permissions = f.state.session.permissions.filter(permission => permission !== H.READ);
+  const missingPermission = await search();
+  assert.equal(missingPermission.status, 403);
+  assert.equal((await missingPermission.json()).code, 'PORTAL_PERMISSION_DENIED');
+  assert.equal(f.state.calls, 2);
+});
 test('Block 5: production route stays disabled until trusted source activation; no-store and personal login enforced', async t => {
   const f = await apiFixture(t), context = await f.request('/api/sales-history/context'); assert.equal(context.status, 200);
   assert.match(context.headers.get('cache-control'), /private, no-store/); assert.equal((await context.json()).available, false);

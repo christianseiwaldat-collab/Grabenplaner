@@ -40,7 +40,7 @@ const {
   SALES_ANALYTICS_PERMISSION_IDS,
   buildSalesAnalyticsProjection,
 } = require("./lib/sales-analytics-access");
-const { SALES_HISTORY_PERMISSION_CATALOG, buildSalesHistoryProjection, salesHistoryPermissionDependencies } = require("./lib/sales-history-access");
+const { SALES_HISTORY_PERMISSIONS, SALES_HISTORY_PERMISSION_CATALOG, buildSalesHistoryProjection, salesHistoryPermissionDependencies } = require("./lib/sales-history-access");
 const { registerSalesHistoryRoutes } = require("./lib/sales-history-routes");
 const { DATA_IMPORT_PERMISSION_CATALOG, buildDataImportProjection, dataImportPermissionDependencies } = require("./lib/data-import-access");
 const { createDataImportRuntime } = require("./lib/persistence/repositories/data-import-runtime");
@@ -5908,6 +5908,13 @@ function enforceAdminApiAccess(request, _response, next) {
       // abgefragte Filiale. Dadurch bleibt auch "alle freigegebenen Filialen"
       // möglich, ohne einen ungeprüften globalen Kontext zu erzeugen.
       request.portalSession = requirePortalSession(request, "schedule:read");
+      return next();
+    }
+    if (method === "POST" && /^\/(?:sales-history\/(?:search|analyze)|receipt-search\/search)\/?$/i.test(request.path)) {
+      // Die Fachrouten prüfen Kassenquelle und Verkaufsbereich. Ein
+      // unternehmensweites Verkaufsrecht kann weitere Filialen umfassen.
+      request.portalSession = requireEmployeePortalSession(request, SALES_HISTORY_PERMISSIONS.READ);
+      assertPortalCsrf(request);
       return next();
     }
     const usbProvisioningRoute = /^\/usb-provisioning(?:\/|$)/.test(request.path);
