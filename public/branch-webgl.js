@@ -196,7 +196,7 @@
 
   function mount(root){
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
-    const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),walkControls=root.querySelector('[data-webgl-walk-controls]'),mapNode=root.querySelector('[data-webgl-map]');
+    const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
     const doc=root.ownerDocument,win=doc.defaultView,scene=Scene.create();
     let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=initialTarget(),player=Scene.spawn(),mapWorkspace=null;
     const keys=new Set(),disposers=[],buffers=[],textures=[],parts={},labelParts=[],surfaceParts=[];
@@ -487,12 +487,20 @@
     }
     function schedule(){if(active&&!frame&&!destroyed&&!doc.hidden)frame=win.requestAnimationFrame(draw);}
     function setMode(next,preset=''){
-      freeMouse();endDrag();mapWorkspace?.suspend();mode=next;if(dot)dot.hidden=mode!=='walk';if(walkControls)walkControls.hidden=mode!=='walk';
+      freeMouse();endDrag();mapWorkspace?.suspend();mode=next;if(dot)dot.hidden=mode!=='walk';
       if(mapNode)mapNode.hidden=mode!=='map';canvas.hidden=mode==='map'||!colorProgram;if(mode==='map')fallback.hidden=true;
       root.dataset.webglMode=mode;root.dataset.webglPreset=preset;for(const button of root.querySelectorAll('[data-webgl-action="walk"],[data-webgl-action="map"]'))button.setAttribute('aria-pressed',String(mode===button.dataset.webglAction));
       announce(mode==='map'?'Lageplan · Ziehen zum Verschieben · Mausrad oder +/− zum Zoomen · erneuter Klick auf Lageplan setzt die Karte zurück':mode==='walk'?'Ich-Perspektive · WASD gehen · Klick in die Ansicht für Mausblick · Esc gibt die Maus frei':'Übersicht · Ziehen zum Drehen · Mausrad zum Zoomen');schedule();
     }
-    function step(right,forward){const before=player;for(let i=0;i<4;i++)player=Scene.move(scene,player,right,forward,.1);announce(Math.hypot(player.x-before.x,player.z-before.z)<.01?'Durchgang blockiert · Wand oder Einrichtung':'Schritt '+(forward>0?'vorwärts':forward<0?'zurück':right>0?'nach rechts':'nach links')+' · '+(Scene.contains(player.x,player.z)?'Verkaufsraum':'Außenbereich'));schedule();}
+    function step(forward) {
+      const before = player;
+      for (let i = 0; i < 4; i++) player = Scene.move(scene, player, 0, forward, .1);
+      const direction = forward > 0 ? 'vorwärts' : 'zurück';
+      const area = Scene.contains(player.x, player.z) ? 'Verkaufsraum' : 'Außenbereich';
+      announce(Math.hypot(player.x - before.x, player.z - before.z) < .01
+        ? 'Durchgang blockiert · Wand oder Einrichtung' : 'Schritt ' + direction + ' · ' + area);
+      schedule();
+    }
     listen(root,'click',event=>{
       if(!active)return;const action=event.target.closest('[data-webgl-action]')?.dataset.webglAction;
       if(action==='map'&&mapNode&&MapView){if(!mapWorkspace)mapWorkspace=MapView.mount(mapNode);else mapWorkspace.reset();setMode('map');return;}
@@ -515,10 +523,7 @@
         setMode('overview','top');
         announce('Draufsicht · Filiale 18 mit ausgeblendetem Dach');
       }
-      if(action==='spawn'){player=Scene.spawn();setMode('walk');canvas.focus({preventScroll:true});}
-      if(action==='in'||action==='out'){if(mode==='walk')step(0,action==='in'?1:-1);else{camera=boundedCamera({...camera,distance:camera.distance*(action==='in'? 0.85:1.15)});schedule();}}
-      if(action==='forward')step(0,1);if(action==='back')step(0,-1);if(action==='left')step(-1,0);if(action==='right')step(1,0);
-      if(action==='turn-left'||action==='turn-right'){player.yaw+=action==='turn-left'? 0.18:-.18;schedule();}
+      if(action==='in'||action==='out'){if(mode==='walk')step(action==='in'?1:-1);else{camera=boundedCamera({...camera,distance:camera.distance*(action==='in'? 0.85:1.15)});schedule();}}
     });
     listen(canvas,'click',()=>{if(!active||mode!=='walk'||doc.pointerLockElement===canvas)return;canvas.focus({preventScroll:true});try{const result=canvas.requestPointerLock?.();result?.catch?.(()=>announce('Mausblick nicht freigegeben · zum Umschauen ziehen; WASD funktioniert weiterhin.'));}catch{announce('Zum Umschauen ziehen · WASD zum Gehen');}});
     listen(canvas,'pointerdown',event=>{if(!active||event.button!==0||doc.pointerLockElement===canvas)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY};canvas.setPointerCapture(event.pointerId);canvas.focus({preventScroll:true});});
@@ -533,7 +538,7 @@
       const owns=doc.activeElement===canvas||doc.pointerLockElement===canvas;if(!owns)return;
       if(event.code==='Escape'||event.key==='Escape'){clearInput();freeMouse();endDrag();return;}
       if(mode==='walk'&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(event.code)){event.preventDefault();keys.add(event.code);schedule();}
-      if(mode==='walk'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();if(event.key==='ArrowLeft')player.yaw+=.12;if(event.key==='ArrowRight')player.yaw-=.12;if(event.key==='ArrowUp')step(0,1);if(event.key==='ArrowDown')step(0,-1);schedule();}
+      if(mode==='walk'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();if(event.key==='ArrowLeft')player.yaw+=.12;if(event.key==='ArrowRight')player.yaw-=.12;if(event.key==='ArrowUp')step(1);if(event.key==='ArrowDown')step(-1);schedule();}
     });
     listen(doc,'keyup',event=>{keys.delete(event.code);if(!keys.size)last=0;});
     listen(win,'blur',()=>{freeMouse();endDrag();mapWorkspace?.suspend();});
