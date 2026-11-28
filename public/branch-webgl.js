@@ -5,9 +5,26 @@
   if(common)module.exports=api;else root.GrabenplanerBranchWebgl=api;
 }(globalThis,function(Scene,MapView,Materials){
   'use strict';
+  const presetAspect = 1.8;
   const initialCamera=()=>({yaw:3.65,pitch:.72,distance:30});
   const boundedCamera=c=>({...c,yaw:Number.isFinite(c.yaw)?c.yaw:3.65,
     pitch:Math.max(.08,Math.min(1.54,c.pitch)),distance:Math.max(2.5,Math.min(150,c.distance))});
+
+  function topView() {
+    const xs = Scene.footprint.map(([x]) => x);
+    const zs = Scene.footprint.map(([, z]) => z);
+    const minX = Math.min(...xs), maxX = Math.max(...xs);
+    const minZ = Math.min(...zs), maxZ = Math.max(...zs);
+    const fieldOfView = 60;
+    // Fit the footprint with margin at the aspect used by the preset projection.
+    const halfExtent = Math.max((maxX - minX) / presetAspect, maxZ - minZ) / 2;
+    const distance = Scene.assumptions.provisionalHeight + 1.2 * halfExtent / Math.tan(fieldOfView * Math.PI / 360);
+    return {
+      camera: { yaw: Math.PI, pitch: 1.54, distance, fieldOfView },
+      target: [(minX + maxX) / 2, 0, (minZ + maxZ) / 2],
+    };
+  }
+
   function multiply(a,b){const out=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)out[col*4+row]+=a[k*4+row]*b[col*4+k];return out;}
   function projection(eye,target,aspect,fov){
     const normal=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
@@ -20,7 +37,7 @@
     const c=boundedCamera(camera),d=c.distance,a=Math.max(.1,aspect);
     const eye=[target[0]+d*Math.cos(c.pitch)*Math.sin(c.yaw),target[1]+d*Math.sin(c.pitch),target[2]+d*Math.cos(c.pitch)*Math.cos(c.yaw)];
     const preset=Number.isFinite(c.fieldOfView)?c.fieldOfView*Math.PI/180:0;
-    const fov=preset?2*Math.atan(Math.tan(preset/2)*Math.max(1,1.8/a)):Math.PI/3;
+    const fov=preset?2*Math.atan(Math.tan(preset/2)*Math.max(1,presetAspect/a)):Math.PI/3;
     return projection(eye,target,a,fov);
   }
   function walkProjection(player,aspect){const eye=[player.x,1.55,player.z],direction=[-Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],fov=Number.isFinite(player.fieldOfView)?Math.max(35,Math.min(90,player.fieldOfView)):70;return projection(eye,eye.map((v,i)=>v+direction[i]),aspect,Math.PI*fov/180);}
@@ -269,7 +286,10 @@
       if(action==='reset'){camera=initialCamera();target=[7,0,6];setMode('overview');}
       if(action==='building'){camera={yaw:3.6,pitch:.9,distance:104};target=[6,0,29];setMode('overview');}
       if(action==='fotowelt'){({camera,target}=Scene.fotoweltView());setMode('overview','fotowelt');announce('Fotowelt · Zwei Canon imagePROGRAF PRO-2000 · Aufstellung vorläufig');}
-      if(action==='top'){setMode('overview');camera={...camera,yaw:Math.PI,pitch:1.54};schedule();}
+      if (action === 'top') {
+        ({ camera, target } = topView());
+        setMode('overview');
+      }
       if(action==='spawn'){player=Scene.spawn();setMode('walk');canvas.focus({preventScroll:true});}
       if(action==='in'||action==='out'){if(mode==='walk')step(0,action==='in'?1:-1);else{camera=boundedCamera({...camera,distance:camera.distance*(action==='in'? 0.85:1.15)});schedule();}}
       if(action==='forward')step(0,1);if(action==='back')step(0,-1);if(action==='left')step(-1,0);if(action==='right')step(1,0);
