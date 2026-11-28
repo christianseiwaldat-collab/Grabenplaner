@@ -4,6 +4,8 @@ The aerial views supplied by the owner guide the footprint, tenancy boundary, fa
 
 The street alignment and surrounding footprints use the existing [OpenStreetMap](https://www.openstreetmap.org/copyright) extract in `public/branch-webgl-map-data.js` (ODbL). The 3D model places independently drawn façades and exterior details along those geometries.
 
+The asphalt route around the building follows the local service way 566342843 and joins the parking aisle on the east. The owner estimates that the building stands about one metre below the surrounding roads. The model uses the shop floor as its height datum. The widths of the verge and asphalt and the slopes of the bank and driveway are inferred from the aerial views.
+
 The textures were resized and colour adjusted for WebGL. Tree geometry is procedural with photographic bark and foliage textures. All the following source textures are from Poly Haven under [CC0](https://polyhaven.com/license).
 
 | Local texture | Source |

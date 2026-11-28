@@ -46,32 +46,9 @@
   const offset = (point, direction, distance) => point.map((value, axis) => value + direction[axis] * distance);
   const ringEdges = (points, visit) => points.forEach((point, i) => visit(point, points[(i + 1) % points.length], i));
   const sunOffset = Object.freeze([.83, .53]);
-  const grade = -.035;
-  const lotY = -.047;
-  const roadY = -.086;
-
-  function roundedSkirt(points, radius) {
-    const result = [];
-    ringEdges(points, (a, b, i) => {
-      const incoming = normal(points[(i + points.length - 1) % points.length], a);
-      const outgoing = normal(a, b);
-      const start = Math.atan2(incoming[1], incoming[0]);
-      const turn = Math.atan2(incoming[0] * outgoing[1] - incoming[1] * outgoing[0],
-        incoming[0] * outgoing[0] + incoming[1] * outgoing[1]);
-      const steps = Math.max(1, Math.ceil(turn / .24));
-      for (let j = 0; j <= steps; j++) {
-        const angle = start + turn * j / steps;
-        result.push(offset(a, [Math.cos(angle), Math.sin(angle)], radius));
-      }
-    });
-    return result;
-  }
-
-  // The asphalt wraps the setbacks rather than following each shopfront recess.
-  const walkway = roundedSkirt([
-    [15.52, 0], [37.57, 0], [40, 1.86], [40, 59.86], [38.19, 62],
-    [8.35, 62], [0, 48.03], [0, 15.2], [5.46, 7.74], [11.32, 2.04],
-  ], 2.55);
+  // Heights are relative to the shop floor. The owner estimates a metre up to the public roads.
+  const streetRise = 1;
+  const walkwayY = -.006, lotY = -.016, grassY = -.048;
 
   function smoothPath(points) {
     const result = [points[0]];
@@ -107,23 +84,86 @@
     return { length, point, segments };
   }
 
+  // The marked route wraps three façades and returns through the eastern car park.
+  // OSM supplies its centreline. The asphalt edge and forecourt joins are estimates.
+  const perimeter = track(smoothPath(MapData.roads.find(road => road.id === '566342843').points.map(local)));
+  const laneHalf = 1.9;
+  const walkway = [
+    perimeter.point(0, laneHalf),
+    ...perimeter.segments.map(segment => offset(segment.b, segment.endNormal, laneHalf)),
+    [51.15, 2.5], [45.4, 1.5], [43.35, 2.05], [42.55, 3.55],
+    [42.55, 59.86], [43.8, 62.65], [50.1, 65.3],
+  ];
   const roadWidths = { primary: 8.25, primary_link: 7.1, secondary: 6.8, residential: 7.0 };
   const roadNames = new Set(['Grabenweg', 'Amraser-See-Straße', 'Andechsstraße', 'Dr.-Ferdinand-Kogler-Straße']);
   const roads = MapData.roads.filter(road => roadNames.has(road.name) && roadWidths[road.type])
     .map(road => ({ ...road, width: roadWidths[road.type], line: road.points.map(local) }))
     .filter(road => road.line.some(([x, z]) => Math.hypot(x - 25, z - 30) < 155));
-  const branchParking = [[40.9, -11.55], [58.5, -13.41], [62, -13.33], [60.2, 2.5], [62.5, 61.7],
-    [57.9, 65.1], [44.1, 63.9], [40.6, 60.9], [41, 16.5]];
+  // A level apron follows the façades. The two breaklines follow the green verge
+  // in the aerial views. At the car park they form the toe and lip of the driveway.
+  const drivewayLip = [[40.9, -11.55], [61.9, -13.55]];
+  const hervisEntry = track(MapData.roads.find(road => road.id === '73323676').points.map(local));
+  const entryHalfWidth = 2.75;
+  const curbOpening = [drivewayLip[0][0], hervisEntry.point(roadWidths.residential / 2, entryHalfWidth)[0]];
+  const drivewayToe = [46.35, 60.35].map(x => [x, drivewayLip[0][1] + 8.65 +
+    (x - drivewayLip[0][0]) * (drivewayLip[1][1] - drivewayLip[0][1]) / (drivewayLip[1][0] - drivewayLip[0][0])]);
+  const sections = [
+    [[12.6, -4.00], [12.0, -7.85]], [[20.1, -4.74], [20, -8.95]],
+    [[40.94, -4.86], [39, -11.10]], [drivewayToe[0], drivewayLip[0]], [drivewayToe[1], drivewayLip[1]],
+    [[60.2, 2.5], [62.32, 2.5]], [[62.5, 61.7], [63.9, 61.9]],
+    [[59, 67.4], [61, 74]], [[50.5, 69.7], [51, 76.2]], [[14.5, 70.65], [13.5, 77.3]],
+    [[8.32, 69.75], [5.8, 74.5]], [[2.91, 66.55], [-.8, 70.6]], [[-1.25, 61.12], [-5.8, 63.3]],
+    [[-3.6, 55.52], [-8.4, 57.4]], [[-5.33, 48.65], [-9.1, 50.3]], [[-6, 42], [-10.1, 42.3]],
+    [[-6.16, 18.7], [-13.2, 17.3]], [[-4.8, 12.15], [-11.75, 10.35]], [[-2.1, 6.65], [-8.3, 3]],
+    [[1.6, 2], [-2.9, -2]], [[6.7, -1.65], [4.5, -6.5]],
+  ];
+  const branchParking = [...drivewayToe, [60.2, 2.5], [62.5, 61.7], [59, 67.4], [50.5, 69.7],
+    [46.2, 68.9], [40.6, 60.9], [41, 16.5], [40.5, 1.7]];
+  const apronCenter = [27, 30];
+  const terrainFaces = [];
+  function terrainFace(a, b, c, hA, hB, hC) {
+    const bx = b[0] - a[0], bz = b[1] - a[1], cx = c[0] - a[0], cz = c[1] - a[1];
+    const determinant = bx * cz - bz * cx;
+    terrainFaces.push({ points: [a, b, c], heights: [hA, hB, hC],
+      sample(x, z) {
+        const dx = x - a[0], dz = z - a[1];
+        const u = (dx * cz - dz * cx) / determinant, v = (bx * dz - bz * dx) / determinant;
+        if (u < -1e-8 || v < -1e-8 || u + v > 1 + 1e-8) return null;
+        return hA + u * (hB - hA) + v * (hC - hA);
+      },
+    });
+  }
+  ringEdges(sections, ([a, upperA], [b, upperB]) => {
+    terrainFace(apronCenter, a, b, 0, 0, 0);
+    terrainFace(a, b, upperB, 0, 0, streetRise);
+    terrainFace(a, upperB, upperA, 0, streetRise, streetRise);
+  });
+  function groundElevation(x, z) {
+    for (const face of terrainFaces) {
+      const height = face.sample(x, z);
+      if (height !== null) return height;
+    }
+    return streetRise;
+  }
   const paintY = y => y + .004;
 
   function landscape(mesh) {
     const { ground, box, wall, quad, tri, shade, shadow, obstacle, label, texturedQuad } = mesh;
-    ground(rectangle(-235, -230, 280, 250), -.20, 'grass');
+    for (const face of terrainFaces) {
+      ground(face.points, face.heights.map(y => y + grassY), 'grass');
+    }
+    // Extend the upper ground out to the horizon, keeping the lower terrace open.
+    const outer = point => between(apronCenter, point, 19);
+    ringEdges(sections, ([, a], [, b]) => ground([a, b, outer(b), outer(a)], streetRise + grassY, 'grass'));
     const point3 = ([x, z], y) => [x, y, z];
     for (const [z, height, phase, tone] of [[238, 38, 9, [.55, .645, .71]], [208, 22, 15, [.55, .654, .68]]]) {
-      const summit = x => height + 6.8 * Math.cos((x + phase) / 36) + 4.2 * Math.sin((x - phase) / 18) +
-        2.15 * Math.sin((x * 1.4 + phase) / 8);
-      for (let x = -197; x < 273; x += 6) {
+      const summit = x => {
+        const ridge = height + 6.8 * Math.cos((x + phase) / 36) + 4.2 * Math.sin((x - phase) / 18) +
+          2.15 * Math.sin((x * 1.4 + phase) / 8);
+        const fade = Math.max(0, Math.min(1, (x + 420) / 90, (540 - x) / 90));
+        return grassY + streetRise + ridge * fade;
+      };
+      for (let x = -420; x < 540; x += 6) {
         quad([x, -.21, z], [x + 6, -.21, z], [x + 6, summit(x + 6), z], [x, summit(x), z], tone);
       }
     }
@@ -148,7 +188,7 @@
       }
     }
     for (const { point: [x, z], radius, junction } of junctions.values()) {
-      if (junction) ground(ellipse(x, z, radius, radius), roadY, 'road');
+      if (junction) ground(ellipse(x, z, radius, radius), streetRise, 'road');
     }
     const distanceToRoad = (point, street) => street.path.segments.some(({ a, b, span }) => {
       const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * (b[0] - a[0]) + (point[1] - a[1]) * (b[1] - a[1])) / (span * span)));
@@ -156,80 +196,96 @@
     });
     for (const street of streetTracks) {
       const { path, width, type } = street, half = width / 2;
-      strip(path, 0, path.length, -half, half, roadY, 'road');
+      strip(path, 0, path.length, -half, half, streetRise, 'road');
       if (path.length < 12) continue;
       for (let d = 3.6; d < path.length - 3; d += 6.6) {
-        strip(path, d, Math.min(d + 2.85, path.length - 2), -.062, .062, paintY(roadY), 'paint');
+        strip(path, d, Math.min(d + 2.85, path.length - 2), -.062, .062, paintY(streetRise), 'paint');
       }
       if (type === 'primary_link' || type === 'primary') {
         for (const side of [-1, 1]) {
           const edge = side * (half - .23);
-          strip(path, 1, path.length - 1, edge - .052, edge + .052, paintY(roadY), 'paint');
+          strip(path, 1, path.length - 1, edge - .052, edge + .052, paintY(streetRise), 'paint');
         }
       }
       for (const side of [-1, 1]) {
         const near = half + .055, far = half + .24;
+        const buildingSide = street.name === 'Grabenweg' && side * normal(street.line[0], street.line.at(-1))[1] > 0;
         for (let d = 1.8; d + .45 < path.length - 1.4; d += 1.15) {
           const p = path.point(d, side * near), q = path.point(Math.min(path.length - 1.4, d + 1.13), side * near);
           if (streetTracks.some(other => other !== street && distanceToRoad(between(p, q, .5), other))) continue;
-          if (street.name === 'Grabenweg' && p[0] > 40 && p[0] < 64 && side === -1) continue;
+          // Leave the building-facing kerb open across the full mouth of the driveway.
+          if (buildingSide && Math.max(p[0], q[0]) > curbOpening[0] && Math.min(p[0], q[0]) < curbOpening[1]) continue;
           const u = path.point(d, side * far), v = path.point(Math.min(path.length - 1.4, d + 1.13), side * far);
-          ground([p, q, v, u], -.022, 'concrete');
-          wall(p, q, [.45, .45, .435], -.022, roadY, false);
+          ground([p, q, v, u], streetRise + .064, 'concrete');
+          wall(p, q, [.45, .45, .435], streetRise + .064, streetRise, false);
+          wall(u, v, [.50, .49, .47], streetRise + .064, streetRise + grassY, false);
         }
       }
     }
 
     ground(branchParking, lotY, 'parking');
+    // Bury the upper seam by 3 mm under the road. The paint, patch and tree island
+    // share this plane all the way down to the parking bays.
+    const forecourtY = ([x, z]) => lotY + (streetRise - .003 - lotY) * groundElevation(x, z) / streetRise;
+    function forecourtSurface(polygon, lift, material) {
+      ground(polygon, polygon.map(point => forecourtY(point) + lift), material);
+    }
+    forecourtSurface([...drivewayToe, drivewayLip[1], drivewayLip[0]], 0, 'parking');
+    const upperLotY = streetRise + lotY;
+    strip(hervisEntry, 0, hervisEntry.length, -entryHalfWidth, entryHalfWidth, upperLotY - .003, 'parking');
     for (const id of ['73323684', '322709780']) {
       const lot = MapData.areas.find(area => area.id === id);
-      ground(openRing(lot.points), lotY, 'parking');
+      ground(openRing(lot.points), upperLotY, 'parking');
     }
-    ground(walkway, grade, 'worn');
+    ground(walkway, walkwayY, 'worn');
     ringEdges(walkway, (a, b) => {
       if (a[0] > 40 && b[0] > 40) return;
       const outward = normal(a, b);
-      ground([a, b, offset(b, outward, .13), offset(a, outward, .13)], grade + .008, 'concrete');
-      wall(a, b, [.45, .44, .414], grade, -.16, false);
+      ground([a, b, offset(b, outward, .13), offset(a, outward, .13)], walkwayY + .008, 'concrete');
+      wall(a, b, [.45, .44, .414], walkwayY, grassY, false);
     });
 
     // Forecourt traffic, flush gutters and marks embedded in the asphalt.
     const forecourtCrossing = [2.1, 8.45];
     for (let x = 40.6; x < 46.6; x += .71) {
-      ground(rectangle(x, forecourtCrossing[0] + 2.25, x + .31, forecourtCrossing[1] - 1.1), paintY(grade), 'paint');
+      ground(rectangle(x, forecourtCrossing[0] + 2.25, x + .31, forecourtCrossing[1] - 1.1), paintY(walkwayY), 'paint');
     }
     for (let z = 10.8; z <= 59; z += 2.53) ground(rectangle(43.05, z, 48.45, z + .095), paintY(lotY), 'paint');
     ground(rectangle(48.36, 10.8, 48.45, 58.91), paintY(lotY), 'paint');
     for (let x = 64; x < 130; x += 2.57) {
-      ground(rectangle(x, -8.45, x + .095, -3.2), paintY(lotY), 'paint');
-      ground(rectangle(x, 12.2, x + .095, 17.35), paintY(lotY), 'paint');
+      ground(rectangle(x, -8.45, x + .095, -3.2), paintY(upperLotY), 'paint');
+      ground(rectangle(x, 12.2, x + .095, 17.35), paintY(upperLotY), 'paint');
     }
     const parallelBays = track([[11, -17.6], [38, -20.64], [64, -23.1], [94, -26.1]]);
     for (let d = 1; d < parallelBays.length - 2.4; d += 2.78) {
       ground([parallelBays.point(d, 0), parallelBays.point(d + .11, 0),
-        parallelBays.point(d + 1.65, 4.34), parallelBays.point(d + 1.54, 4.34)], paintY(lotY), 'paint');
+        parallelBays.point(d + 1.65, 4.34), parallelBays.point(d + 1.54, 4.34)], paintY(upperLotY), 'paint');
     }
     for (const [x, z] of [[55.5, -10.3], [55.1, 11], [55.8, 26], [56.1, 40.5], [56.4, 57.5]]) {
-      ground([[x - .075, z + 1.33], [x + .075, z + 1.33], [x + .075, z + .25],
-        [x + .395, z + .25], [x, z - .61], [x - .395, z + .25], [x - .075, z + .25]], paintY(lotY), 'paint');
+      forecourtSurface([[x - .075, z + 1.33], [x + .075, z + 1.33], [x + .075, z + .25],
+        [x + .395, z + .25], [x, z - .61], [x - .395, z + .25], [x - .075, z + .25]], .004, 'paint');
     }
-    ground([[50.8, -4.7], [57.55, -4.9], [57.3, -.5], [51, -.82]], lotY + .002, 'repair');
-    ground([[20.4, -12.77], [24.42, -13.34], [24.91, -11.90], [20.68, -11.23]], roadY + .002, 'repair');
+    forecourtSurface([[52.1, -8.9], [57.55, -9.45], [57.3, -5.0], [52.2, -4.7]], .002, 'repair');
+    ground([[20.4, -12.77], [24.42, -13.34], [24.91, -11.90], [20.68, -11.23]], streetRise + .002, 'repair');
     for (let z = -18.88; z < -12.2; z += .79) {
-      ground(rectangle(65.41, z, 68, z + .37), paintY(roadY), 'paint');
+      ground(rectangle(65.41, z, 68, z + .37), paintY(streetRise), 'paint');
     }
     const island = ellipse(49.9, -8.9, 2.37, 1.59, 28);
-    ground(island, .043, 'grass');
+    const islandHeight = .09;
+    forecourtSurface(island, islandHeight, 'grass');
     ringEdges(island, (a, b) => {
       const edge = normal(a, b);
-      wall(a, b, [.55, .546, .52], .043, lotY, false);
-      ground([a, b, offset(b, edge, .12), offset(a, edge, .12)], .047, 'concrete');
+      const p = offset(a, edge, .12), q = offset(b, edge, .12);
+      quad(point3(p, forecourtY(p)), point3(q, forecourtY(q)), point3(q, forecourtY(q) + islandHeight + .004),
+        point3(p, forecourtY(p) + islandHeight + .004), [.55, .546, .52]);
+      forecourtSurface([a, b, q, p], islandHeight + .004, 'concrete');
     });
-    for (const [x, z] of [[42.54, 13.25], [52.31, 8.78], [42.64, 23.68], [54.15, 39.52], [42.29, 54.14], [31.85, -2.16]]) {
-      box(x, lotY, z, .46, .012, .33, [.18, .181, .172]);
-      for (let i = 0; i < 7; i++) box(x + .035 + i * .059, lotY + .012, z + .027, .021, .007, .275, [.38, .38, .36]);
+    for (const [x, z, y] of [[42.54, 13.25, walkwayY], [52.31, 8.78, lotY], [42.64, 23.68, lotY],
+      [54.15, 39.52, lotY], [42.29, 54.14, walkwayY], [31.85, -2.16, walkwayY]]) {
+      box(x, y, z, .46, .012, .33, [.18, .181, .172]);
+      for (let i = 0; i < 7; i++) box(x + .035 + i * .059, y + .012, z + .027, .021, .007, .275, [.38, .38, .36]);
     }
-    for (const [x, z, y] of [[51.17, 20.45, lotY], [53.51, 51.12, lotY], [25.18, -13.69, roadY], [7.99, -10.9, roadY]]) {
+    for (const [x, z, y] of [[51.17, 20.45, lotY], [53.51, 51.12, lotY], [25.18, -13.69, streetRise], [7.99, -10.9, streetRise]]) {
       ground(ellipse(x, z, .37, .37, 16), y + .003, 'repair');
       ground(ellipse(x, z, .285, .285, 16), y + .005, 'concrete');
       for (const delta of [-.13, -.04, .05, .14]) {
@@ -250,7 +306,8 @@
 
     function car(x, z, color, length, yaw) {
       const half = length / 2, c = Math.cos(yaw), s = Math.sin(yaw);
-      const at = (px, y, pz) => [x + px * c - pz * s, lotY + y, z + px * s + pz * c];
+      const base = groundElevation(x, z) + lotY;
+      const at = (px, y, pz) => [x + px * c - pz * s, base + y, z + px * s + pz * c];
       const panel = (corners, tint) => quad(...corners.map(point => at(...point)), tint);
       const belt = [[-half + .16, -.82], [half - .16, -.82], [half, -.61], [half, .61],
         [half - .16, .82], [-half + .16, .82], [-half, .61], [-half, -.61]];
@@ -285,28 +342,29 @@
         panel([[rim, .41, -.26], [rim, .41, .26], [rim, .52, .26], [rim, .52, -.26]], [.78, .79, .742]);
       }
       const hx = Math.abs(c) * half + Math.abs(s) * .88, hz = Math.abs(s) * half + Math.abs(c) * .88;
-      shadow(x - hx, z - hz, hx * 2, hz * 2, lotY + .008, .25);
+      shadow(x - hx, z - hz, hx * 2, hz * 2, base + .008, .25);
       obstacle('car', x - hx, x + hx, z - hz, z + hz);
     }
 
     function block(polygon, height, wallColor, roofColor, name, signSide) {
-      ground(polygon, height, roofColor);
+      const roofY = streetRise + height;
+      ground(polygon, roofY, roofColor);
       ringEdges(polygon, (a, b, index) => {
         const outward = normal(a, b);
         const tone = .84 + .16 * Math.max(0, -outward[0] * .8 - outward[1] * .6);
-        wall(a, b, shade(wallColor, tone), height, lotY);
-        wall(offset(a, outward, .05), offset(b, outward, .05), [.71, .704, .684], height + .14, height - .27, false);
+        wall(a, b, shade(wallColor, tone), roofY, streetRise + grassY);
+        wall(offset(a, outward, .05), offset(b, outward, .05), [.71, .704, .684], roofY + .14, roofY - .27, false);
         if (index === signSide) {
           const edgeA = offset(a, outward, .043), edgeB = offset(b, outward, .043);
-          wall(edgeA, edgeB, roofColor === 'light-roof' ? [.67, .20, .11] : [.19, .24, .30], height - .24, height - .47, false);
+          wall(edgeA, edgeB, roofColor === 'light-roof' ? [.67, .20, .11] : [.19, .24, .30], roofY - .24, roofY - .47, false);
           const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
           for (let start = 2.5; start < length - 4.5; start += 5.25) {
             const p = between(edgeA, edgeB, start / length), q = between(edgeA, edgeB, (start + 3.18) / length);
-            wall(p, q, [.27, .32, .37], 3.03, .72, false);
-            wall(offset(p, outward, .01), offset(q, outward, .01), [.54, .57, .58], 3.09, 3.00, false);
+            wall(p, q, [.27, .32, .37], streetRise + 3.03, streetRise + .72, false);
+            wall(offset(p, outward, .01), offset(q, outward, .01), [.54, .57, .58], streetRise + 3.09, streetRise + 3.00, false);
           }
           const p = offset(between(a, b, .32), outward, .075), q = offset(between(a, b, .68), outward, .075);
-          label(name, point3(p, height - 2.1), point3(q, height - 2.1), point3(q, height - .62), point3(p, height - .62), 'blue');
+          label(name, point3(p, roofY - 2.1), point3(q, roofY - 2.1), point3(q, roofY - .62), point3(p, roofY - .62), 'blue');
         }
       });
     }
@@ -330,38 +388,40 @@
     }
 
     function lamp(x, z) {
-      box(x - .071, lotY, z - .071, .142, 5.6, .142, [.373, .40, .409]);
-      box(x - .68, 5.4, z - .07, .73, .12, .14, [.45, .46, .466]);
-      box(x - .82, 5.33, z - .133, .51, .11, .266, [.49, .496, .507]);
-      box(x - .77, 5.315, z - .112, .37, .02, .224, [.90, .895, .85]);
+      const base = groundElevation(x, z) + grassY;
+      box(x - .071, base, z - .071, .142, 5.6, .142, [.373, .40, .409]);
+      box(x - .68, base + 5.4, z - .07, .73, .12, .14, [.45, .46, .466]);
+      box(x - .82, base + 5.33, z - .133, .51, .11, .266, [.49, .496, .507]);
+      box(x - .77, base + 5.315, z - .112, .37, .02, .224, [.90, .895, .85]);
     }
 
+    tree(49.9, -8.9, 7.0, 2.65, point => forecourtY(point) + islandHeight);
     for (const [x, z, height, spread] of [
-      [49.9, -8.9, 7.0, 2.65], [63.0, -12.1, 6.2, 1.24], [73.2, -13.61, 7.6, 1.25],
-      [90.1, -16.63, 7.35, 1.16], [115.3, -18.58, 7.6, 1.2], [51.5, 67.2, 8.8, 3.32],
-      [43.5, 70.8, 9.8, 4.02], [35.7, 67.2, 8.8, 3.74], [28.0, 69.5, 8.15, 3.7],
-      [20.9, 71.9, 10.2, 4.33], [13.1, 67.1, 8.4, 3.62], [5.3, 68.9, 9.1, 3.86],
-      [59.1, 70.9, 9.7, 3.28], [68.7, 68.9, 7.8, 3.54], [-7.9, 45.3, 6.7, 2.53],
+      [63.0, -12.1, 6.2, 1.24], [73.2, -13.61, 7.6, 1.25],
+      [90.1, -16.63, 7.35, 1.16], [115.3, -18.58, 7.6, 1.2], [51.5, 72, 8.8, 3.32],
+      [43.5, 74, 9.8, 4.02], [35.7, 72, 8.8, 3.74], [28.0, 73.5, 8.15, 3.7],
+      [20.9, 75.1, 10.2, 4.33], [13.1, 72.1, 8.4, 3.62], [5.3, 70.9, 9.1, 3.86],
+      [59.1, 71.9, 9.7, 3.28], [68.7, 68.9, 7.8, 3.54], [-7.9, 45.3, 6.7, 2.53],
       [-7.2, 36.9, 7.0, 2.95], [-6.8, 26.6, 5.4, 2.48], [-11.4, 7.9, 5.9, 2.65],
       [5.4, -29.8, 6.3, 2.71], [-13.2, -23.15, 6.25, 2.73],
     ]) tree(x, z, height, spread);
 
-    function tree(x, z, height, spread) {
+    function tree(x, z, height, spread, surfaceY = ([px, pz]) => groundElevation(px, pz) + grassY) {
       let seed = (Math.round(x * 3907 + z * 1723) >>> 0) || 1;
       const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-      const trunk = Math.max(.112, .032 * height), base = [x, -.19, z];
-      const fork = [x + spread * .09, height * .39, z - spread * .07];
-      const crown = [x - spread * .08, height * .84, z + spread * .04];
+      const rootY = surfaceY([x, z]), trunk = Math.max(.112, .032 * height), base = [x, rootY - .08, z];
+      const fork = [x + spread * .09, rootY + height * .39, z - spread * .07];
+      const crown = [x - spread * .08, rootY + height * .84, z + spread * .04];
       limb(base, fork, trunk, trunk * .58, 10);
       limb(fork, crown, trunk * .58, .028, 8);
       obstacle('tree', x - trunk, x + trunk, z - trunk, z + trunk);
-      shadow(x - .42, z - .42, .84, .84, -.175, .12);
+      shadow(x - .42, z - .42, .84, .84, point => surfaceY(point) + .006, .12);
       for (let b = 0; b < 10; b++) {
         const a = b * 2.39996 + random() * .49;
         const proportion = .07 + b * .077;
         const start = between(fork, crown, proportion);
         const reach = spread * (.49 + .48 * random()) * (b > 7 ? .65 : 1);
-        const end = [start[0] + Math.cos(a) * reach, Math.min(height * .94, start[1] + height * (.18 + .14 * random())), start[2] + Math.sin(a) * reach];
+        const end = [start[0] + Math.cos(a) * reach, Math.min(rootY + height * .94, start[1] + height * (.18 + .14 * random())), start[2] + Math.sin(a) * reach];
         const elbow = between(start, end, .63);
         elbow[1] -= .16;
         limb(start, elbow, trunk * (.40 - .022 * b), trunk * .16, 6);
@@ -410,5 +470,5 @@
     }
   }
 
-  return Object.freeze({ dimensions, tenancy, buildingFootprint, shopEntrance, walkway, sunOffset, landscape });
+  return Object.freeze({ dimensions, tenancy, buildingFootprint, shopEntrance, walkway, sunOffset, streetRise, groundElevation, landscape });
 }));

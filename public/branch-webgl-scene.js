@@ -101,17 +101,28 @@
       triangle(bucket, a, c, d, tint);
     };
     const shade = (tint, strength) => tint.map((value, i) => i < 3 ? value * strength : value);
-    const surface = (material, group) => {
-      const key = group + '/' + material;
-      if (!surfaces.has(key)) surfaces.set(key, { material, group, vertices: [] });
+    const surface = (material, group, light = 1) => {
+      const key = group + '/' + material + '/' + light;
+      if (!surfaces.has(key)) surfaces.set(key, { material, group, light, vertices: [] });
       return surfaces.get(key).vertices;
     };
+    function slopeLight(a, b, c, riseB, riseC) {
+      const area = cross(a, b, c);
+      const dx = (riseB * (c[1] - a[1]) - riseC * (b[1] - a[1])) / area;
+      const dz = ((b[0] - a[0]) * riseC - (c[0] - a[0]) * riseB) / area;
+      const direct = Math.max(0, (1 + dx * sunOffset[0] + dz * sunOffset[1]) / Math.hypot(1, dx, dz));
+      // Batch similarly exposed banks together; level pavement has unit brightness.
+      return Math.round((.32 + .68 * direct) * 24) / 24;
+    }
     function ground(polygon, y, material, group = 'normal') {
-      const vertices = surface(material, group), size = Materials.surfaces[material].tileMetres;
+      const graded = Array.isArray(y), size = Materials.surfaces[material].tileMetres;
       for (const triangle of triangulate(polygon)) {
+        const [a, b, c] = triangle;
+        const light = graded ? slopeLight(polygon[a], polygon[b], polygon[c], y[b] - y[a], y[c] - y[a]) : 1;
+        const vertices = surface(material, group, light);
         for (const index of triangle) {
           const [x, z] = polygon[index];
-          vertices.push(x, y, z, x / size, z / size);
+          vertices.push(x, graded ? y[index] : y, z, x / size, z / size);
         }
       }
     }
@@ -137,8 +148,9 @@
         [[0, bottom / tile], [length, bottom / tile], [length, top / tile], [0, top / tile]]);
     }
     function shadow(x, z, w, d, y, opacity) {
-      const inner = rectangle(x, z, w, d).map(point => at(point, y));
-      const outer = rectangle(x - .19, z - .19, w + .38, d + .38).map(point => at(point, y));
+      const project = point => at(point, typeof y === 'function' ? y(point) : y);
+      const inner = rectangle(x, z, w, d).map(project);
+      const outer = rectangle(x - .19, z - .19, w + .38, d + .38).map(project);
       const tint = [.055, .070, .087, opacity], transparent = [.055, .070, .087, 0];
       quad(shadows, ...inner, tint);
       for (let i = 0; i < 4; i++) {
@@ -352,6 +364,7 @@
 
   return Object.freeze({
     create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, contains, triangulate,
+    groundElevation: Site.groundElevation,
     footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset,
   });
 }));

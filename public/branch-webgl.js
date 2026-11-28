@@ -41,7 +41,12 @@
     const fov=preset?2*Math.atan(Math.tan(preset/2)*Math.max(1,presetAspect/a)):Math.PI/3;
     return projection(eye,target,a,fov);
   }
-  function walkProjection(player,aspect){const eye=[player.x,1.55,player.z],direction=[-Math.sin(player.yaw)*Math.cos(player.pitch),Math.sin(player.pitch),-Math.cos(player.yaw)*Math.cos(player.pitch)],fov=Number.isFinite(player.fieldOfView)?Math.max(35,Math.min(90,player.fieldOfView)):70;return projection(eye,eye.map((v,i)=>v+direction[i]),aspect,Math.PI*fov/180);}
+  function walkProjection(player, aspect) {
+    const eye = [player.x, Scene.groundElevation(player.x, player.z) + 1.55, player.z];
+    const direction = [-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch)];
+    const fov = Number.isFinite(player.fieldOfView) ? Math.max(35, Math.min(90, player.fieldOfView)) : 70;
+    return projection(eye, eye.map((value, i) => value + direction[i]), aspect, Math.PI * fov / 180);
+  }
 
   function renderSize(width,height,pixelRatio,limit) {
     width=Math.max(1,width);
@@ -324,8 +329,10 @@
         skyProgram=program(skyVertex,skyFragment);
         parts.sky=upload(new Float32Array([-1,-1,3,-1,-1,3]),2);
         for(const name of['opaque','glass','shadows'])parts[name]=upload(scene[name],7);
-        for(const {material,group,vertices} of scene.surfaces) {
-          surfaceParts.push({...upload(vertices,5),group,descriptor:Materials.surfaces[material],texture:surfaceTexture(material)});
+        for(const {material,group,vertices,light} of scene.surfaces) {
+          const descriptor = Materials.surfaces[material];
+          const tint = (descriptor?.tint ?? [1, 1, 1]).map(channel => channel * light);
+          surfaceParts.push({...upload(vertices,5),group,descriptor,tint,texture:surfaceTexture(material)});
         }
         const cache=new Map();for(const label of scene.labels){const key=[label.text,label.theme,label.vertical].join('|');if(!cache.has(key))cache.set(key,labelTexture(label));
           const vertices=[],uvs=[[0,1],[1,1],[1,0],[0,0]];for(const i of[0,1,2,0,2,3])vertices.push(...label.points[i],...uvs[i]);labelParts.push({...upload(new Float32Array(vertices),5),texture:cache.get(key)});
@@ -428,7 +435,7 @@
       const variation = gl.getUniformLocation(textureProgram, 'variation');
       for(const part of collection){
         gl.uniform1i(cutout, part.descriptor?.cutout ? 1 : 0);
-        gl.uniform3fv(tint, part.descriptor?.tint ?? [1, 1, 1]);
+        gl.uniform3fv(tint, part.tint ?? [1, 1, 1]);
         gl.uniform1f(variation, part.descriptor?.variation ?? 0);
         gl.bindTexture(gl.TEXTURE_2D,part.texture);gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);
         for(const[name,size,offset]of[['position',3,0],['uv',2,12]]){
