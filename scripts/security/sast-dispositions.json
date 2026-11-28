@@ -29880,12 +29880,12 @@
         },
         {
           "path": "test/branch-webgl.test.js",
-          "sha256": "8b8f640fb9398d6921754998115fd91c32a83ed2ab2dd78c83d0af6419d7f63e",
+          "sha256": "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
           "sha256Variants": [
-            "8b8f640fb9398d6921754998115fd91c32a83ed2ab2dd78c83d0af6419d7f63e",
-            "e66fc335d0cd014ec21fb477d6d9a11903437286eee30f3326950026ef39ddb0"
+            "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
+            "0ac94b48470a13c3a4cef61123c8b895aee4eb12c11a0f42f905f14c70a1601b"
           ],
-          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+          "reason": "Re-reviewed the updated Fil18 test context. The map markup, attribution, geometry and fallback assertions remain, and the static data and escaped map sink are byte-identical."
         }
       ]
     },
@@ -29933,12 +29933,12 @@
         },
         {
           "path": "test/branch-webgl.test.js",
-          "sha256": "8b8f640fb9398d6921754998115fd91c32a83ed2ab2dd78c83d0af6419d7f63e",
+          "sha256": "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
           "sha256Variants": [
-            "8b8f640fb9398d6921754998115fd91c32a83ed2ab2dd78c83d0af6419d7f63e",
-            "e66fc335d0cd014ec21fb477d6d9a11903437286eee30f3326950026ef39ddb0"
+            "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
+            "0ac94b48470a13c3a4cef61123c8b895aee4eb12c11a0f42f905f14c70a1601b"
           ],
-          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+          "reason": "Re-reviewed the updated Fil18 test context. The map markup, attribution, geometry and fallback assertions remain, and the static data and escaped map sink are byte-identical."
         }
       ]
     },

@@ -8,15 +8,25 @@
 
   const size = 512;
   const surfaces = {
-    road: { tileMetres: 2.6, rgb: [62, 65, 68], aggregate: 1, seed: 11 },
-    parking: { tileMetres: 3, rgb: [88, 92, 93], aggregate: .9, seed: 23 },
-    concrete: { tileMetres: 2, rgb: [158, 155, 145], aggregate: .55, seed: 31 },
+    road: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [1.84, 1.97, 2.11], variation: .10 },
+    parking: { tileMetres: 2.15, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.05, 2.17, 2.29], variation: .17 },
+    repair: { tileMetres: 3, rgb: [89, 89, 87], aggregate: .9, seed: 11, asset: "asphalt", tint: [1.18, 1.19, 1.19], variation: .08 },
+    worn: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [1.62, 1.71, 1.81], variation: .16 },
+    concrete: { tileMetres: 2, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.31, 1.29, 1.22] },
     pavers: { tileMetres: 2.4, rgb: [175, 171, 159], aggregate: .59, joints: 6, seed: 37 },
-    grass: { tileMetres: 2.7, rgb: [111, 118, 79], aggregate: .9, grass: true, seed: 53 },
+    grass: { tileMetres: 3.5, rgb: [107, 96, 68], aggregate: .9, grass: true, seed: 53, asset: "grass", tint: [.80, 1.13, .87], variation: .23 },
     paint: { tileMetres: 1.8, rgb: [223, 222, 207], aggregate: .48, seed: 79 },
     facade: { tileMetres: 2.4, rgb: [184, 184, 176], aggregate: .27, panels: 2, seed: 83 },
     ceramic: { tileMetres: 2.1, rgb: [217, 215, 201], aggregate: .24, joints: 3, seed: 89 },
     wood: { tileMetres: 2.4, rgb: [154, 119, 88], aggregate: .36, wood: true, seed: 97 },
+    roof: { tileMetres: 3.4, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.27, 2.39, 2.51], variation: .10 },
+    "light-roof": { tileMetres: 3.6, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.47, 1.40, 1.30], variation: .12 },
+    ceiling: { tileMetres: 3.1, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.32, 1.32, 1.30] },
+    bark: { tileMetres: 1, rgb: [113, 102, 93], aggregate: .78, seed: 91, asset: "bark", tint: [.78, .76, .69] },
+    "bark-dark": { tileMetres: 1, rgb: [113, 102, 93], aggregate: .78, seed: 91, asset: "bark", tint: [.60, .59, .55] },
+    leaves: { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [1.14, 1.20, .95] },
+    "leaves-sun": { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [1.36, 1.42, .92] },
+    "leaves-shade": { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [.83, 1.02, .84] },
   };
 
   function hash(x, y, seed) {
@@ -82,7 +92,15 @@
         for (let channel = 0; channel < 3; channel += 1) {
           data[offset + channel] = Math.max(0, Math.min(255, Math.round(rgb[channel] + value)));
         }
-        data[offset + 3] = 255;
+        if (material.cutout) {
+          const stem = (u - .526) / .314, length = (v - .035) / .58;
+          const height = length * 6, section = Math.floor(height);
+          const leaf = (stem - (section % 2 ? .68 : .32)) / .27;
+          const edge = (height - section - .5) / .4;
+          data[offset + 3] = length >= 0 && length <= 1 && (leaf * leaf + edge * edge < 1 || Math.abs(stem - .5) < .014) ? 255 : 0;
+        } else {
+          data[offset + 3] = 255;
+        }
       }
     }
     return data;

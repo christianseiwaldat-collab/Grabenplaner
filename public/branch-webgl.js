@@ -6,8 +6,9 @@
 }(globalThis,function(Scene,MapView,Materials){
   'use strict';
   const presetAspect = 1.8;
-  const initialCamera=()=>({yaw:3.65,pitch:.72,distance:30});
-  const boundedCamera=c=>({...c,yaw:Number.isFinite(c.yaw)?c.yaw:3.65,
+  const initialTarget = () => [20, 0, 23];
+  const initialCamera = () => ({ yaw: 2.28, pitch: .64, distance: 91, fieldOfView: 54 });
+  const boundedCamera=c=>({...c,yaw:Number.isFinite(c.yaw)?c.yaw:2.28,
     pitch:Math.max(.08,Math.min(1.54,c.pitch)),distance:Math.max(2.5,Math.min(150,c.distance))});
 
   function topView() {
@@ -50,7 +51,52 @@
     return [Math.max(1,Math.floor(width*scale)),Math.max(1,Math.floor(height*scale))];
   }
 
-  const horizon = [.74,.82,.865];
+  const horizon = [.735, .825, .887];
+  const sun = Scene.sunOffset.map(value => value.toFixed(3)).join(',');
+  const shadowProjection = `
+    vec2 solarPlane(vec3 point) {
+      return (point.xz + point.y * vec2(${sun}) + vec2(57.0,67.0)) / vec2(211.0,193.0);
+    }`;
+  const lighting = `
+    uniform sampler2D sunMap;
+    uniform bool shadowsEnabled;
+    uniform float shadowPixel;
+    ${shadowProjection}
+    vec3 daylight(vec3 color, vec3 point) {
+      if (!shadowsEnabled) return color;
+      vec2 uv = solarPlane(point);
+      if (uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0) return color;
+      float height = max(0.0, point.y + 0.41) / 22.0;
+      vec2 pixel = vec2(shadowPixel, -shadowPixel);
+      float sunlit = 0.25 * (
+        step(texture2D(sunMap, uv + pixel.xx).r, height) +
+        step(texture2D(sunMap, uv + pixel.xy).r, height) +
+        step(texture2D(sunMap, uv + pixel.yx).r, height) +
+        step(texture2D(sunMap, uv + pixel.yy).r, height)
+      );
+      return color * mix(vec3(0.63,0.70,0.79), vec3(1.0), sunlit);
+    }`;
+  const shadowVertex = `
+    attribute vec3 position;
+    attribute vec2 uv;
+    varying mediump float level;
+    varying mediump vec2 tex;
+    ${shadowProjection}
+    void main() {
+      level=clamp(position.y / 22.0,0.0,1.0);
+      tex=uv;
+      gl_Position=vec4(solarPlane(position)*2.0-1.0,1.0-2.0*level,1.0);
+    }`;
+  const shadowFragment = `
+    precision mediump float;
+    uniform sampler2D image;
+    uniform bool cutout;
+    varying mediump float level;
+    varying mediump vec2 tex;
+    void main() {
+      if (cutout && texture2D(image,tex).a < 0.40) discard;
+      gl_FragColor=vec4(level,0.0,0.0,1.0);
+    }`;
   const skyVertex=`
     attribute vec2 position;
     uniform vec3 forward;
@@ -77,10 +123,12 @@
     uniform mat4 matrix;
     varying mediump vec4 tint;
     varying mediump float depth;
+    varying mediump vec3 world;
     void main(){
       tint=color;
       gl_Position=matrix*vec4(position,1.0);
       depth=gl_Position.w;
+      world=position;
     }`;
   const materialVertex=`
     attribute vec3 position;
@@ -88,40 +136,67 @@
     uniform mat4 matrix;
     varying mediump vec2 tex;
     varying mediump float depth;
+    varying mediump vec3 world;
     void main(){
       tex=uv;
       gl_Position=matrix*vec4(position,1.0);
       depth=gl_Position.w;
+      world=position;
     }`;
   const fog=`vec3 distanceTint(vec3 base, float z){
-    return mix(base, vec3(${horizon.join(',')}), smoothstep(48.0, 224.0, z));
+    return mix(base, vec3(${horizon.join(',')}), smoothstep(78.0, 257.0, z));
   }`;
   const colorFragment=`
     precision mediump float;
     varying mediump vec4 tint;
     varying mediump float depth;
+    varying mediump vec3 world;
     ${fog}
-    void main(){gl_FragColor=vec4(distanceTint(tint.rgb,depth),tint.a);}`;
+    ${lighting}
+    void main(){gl_FragColor=vec4(distanceTint(daylight(tint.rgb,world),depth),tint.a);}`;
   const materialFragment=`
     precision mediump float;
     uniform sampler2D image;
     uniform bool mirrorBack;
+    uniform bool cutout;
+    uniform vec3 materialTint;
+    uniform float variation;
     varying mediump vec2 tex;
     varying mediump float depth;
+    varying mediump vec3 world;
     ${fog}
+    ${lighting}
+    float grain(vec2 point) {
+      vec3 p = fract(vec3(point.xyx) * 0.1031);
+      p += dot(p,p.yzx + 13.71);
+      return fract((p.x + p.y) * p.z);
+    }
+    float patch(vec2 point) {
+      vec2 grid=floor(point);
+      vec2 fraction=smoothstep(vec2(0.0),vec2(1.0),fract(point));
+      return mix(mix(grain(grid),grain(grid+vec2(1.0,0.0)),fraction.x),
+        mix(grain(grid+vec2(0.0,1.0)),grain(grid+1.0),fraction.x),fraction.y);
+    }
     void main(){
       vec2 t=vec2(mirrorBack && !gl_FrontFacing ? 1.0-tex.x : tex.x,tex.y);
       vec4 pixel=texture2D(image,t);
-      if(pixel.a<0.02) discard;
-      gl_FragColor=vec4(distanceTint(pixel.rgb,depth),pixel.a);
+      if(pixel.a < (cutout ? 0.40 : 0.02)) discard;
+      float broad=1.0;
+      if (variation > 0.0) {
+        broad += variation * (1.32 * patch(world.xz*.12) + 0.68 * patch(world.xz*.37) - 1.0);
+      }
+      vec3 color=daylight(pixel.rgb*materialTint*broad,world);
+      gl_FragColor=vec4(distanceTint(color,depth),pixel.a);
     }`;
 
   function mount(root){
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),walkControls=root.querySelector('[data-webgl-walk-controls]'),mapNode=root.querySelector('[data-webgl-map]');
     const doc=root.ownerDocument,win=doc.defaultView,scene=Scene.create();
-    let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=[7,0,6],player=Scene.spawn(),mapWorkspace=null;
+    let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=initialTarget(),player=Scene.spawn(),mapWorkspace=null;
     const keys=new Set(),disposers=[],buffers=[],textures=[],parts={},labelParts=[],surfaceParts=[];
+    const materialTextures = new Map();
+    let textureEpoch = 0, shadowTarget = null, shadowDirty = true;
     let anisotropic=null,renderLimit=4096;
     const walking=()=>['KeyW','KeyA','KeyS','KeyD'].some(key=>keys.has(key));
     function listen(object,type,fn,options){object.addEventListener(type,fn,options);disposers.push(()=>object.removeEventListener(type,fn,options));}
@@ -130,7 +205,24 @@
     function clearInput(){keys.clear();last=0;}
     function freeMouse(){clearInput();if(doc.pointerLockElement===canvas)doc.exitPointerLock();}
     function endDrag(){if(drag&&canvas.hasPointerCapture?.(drag.id))canvas.releasePointerCapture(drag.id);drag=null;}
-    function release(){if(gl){for(const b of buffers)gl.deleteBuffer(b);for(const t of textures)gl.deleteTexture(t);for(const p of [colorProgram,textureProgram,skyProgram])if(p)gl.deleteProgram(p);}buffers.length=textures.length=labelParts.length=surfaceParts.length=0;colorProgram=textureProgram=skyProgram=null;}
+    function release() {
+      textureEpoch++;
+      if (gl && !lost) {
+        for (const buffer of buffers) gl.deleteBuffer(buffer);
+        for (const texture of textures) gl.deleteTexture(texture);
+        for (const shader of [colorProgram, textureProgram, skyProgram, shadowTarget?.program]) {
+          if (shader) gl.deleteProgram(shader);
+        }
+        if (shadowTarget) {
+          gl.deleteFramebuffer(shadowTarget.framebuffer);
+          gl.deleteRenderbuffer(shadowTarget.depth);
+        }
+      }
+      buffers.length = textures.length = labelParts.length = surfaceParts.length = 0;
+      materialTextures.clear();
+      colorProgram = textureProgram = skyProgram = shadowTarget = null;
+      shadowDirty = true;
+    }
     function program(vertex,fragment){
       const result=gl.createProgram(),shaders=[];try{for(const[type,source]of[[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const shader=gl.createShader(type);shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('Shader failed');gl.attachShader(result,shader);}gl.linkProgram(result);if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error('Program failed');return result;}catch(error){gl.deleteProgram(result);throw error;}finally{for(const shader of shaders)gl.deleteShader(shader);}
     }
@@ -157,11 +249,34 @@
       return value;
     }
     function surfaceTexture(material) {
-      if(Object.hasOwn(Materials.surfaces,material)) return texture(Materials.pixels(material),true);
-      const paper=doc.createElement('canvas');
-      paper.width=paper.height=512;
-      Materials.fineArt(paper.getContext('2d'),material==='fine-art-mono');
-      return texture(paper);
+      const descriptor = Materials.surfaces[material], key = descriptor?.asset ?? material;
+      if (materialTextures.has(key)) return materialTextures.get(key);
+      let value;
+      if (descriptor) {
+        value = texture(Materials.pixels(material), !descriptor.cutout);
+        if (descriptor.asset && typeof win.Image === 'function') {
+          const image = new win.Image(), epoch = textureEpoch;
+          image.addEventListener('load', () => {
+            if (!gl || lost || destroyed || epoch !== textureEpoch) return;
+            const sizes = [image.naturalWidth, image.naturalHeight];
+            if (sizes.some(size => !size || (size & (size - 1)) !== 0)) return;
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, value);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+            gl.generateMipmap(gl.TEXTURE_2D);
+            if (descriptor.cutout) shadowDirty = true;
+            schedule();
+          }, { once: true });
+          image.src = '/assets/branch-webgl/' + descriptor.asset + '.webp';
+        }
+      } else {
+        const paper = doc.createElement('canvas');
+        paper.width = paper.height = 512;
+        Materials.fineArt(paper.getContext('2d'), material === 'fine-art-mono');
+        value = texture(paper);
+      }
+      materialTextures.set(key, value);
+      return value;
     }
     function labelTexture(label){
       const surface=doc.createElement('canvas');surface.width=label.vertical?256:1024;surface.height=label.vertical?1024:128;
@@ -182,6 +297,16 @@
         for(let i=0;i<4;i+=1)ctx.fillRect(334+i*155,76,82,12);
         return texture(surface);
       }
+      if (label.theme === 'blue' || label.theme === 'burgundy') {
+        ctx.fillStyle = label.theme === 'blue' ? '#194570' : '#682b37';
+        ctx.fillRect(0, 0, w, h);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#f4f5f4';
+        ctx.font = 'bold 78px Arial';
+        ctx.fillText(label.text, w / 2, h / 2, w * .9);
+        return texture(surface);
+      }
       ctx.fillStyle=label.theme==='red'?'#c6192d':label.theme==='white'?'#f6f5f0':'#171a1c';ctx.fillRect(0,0,w,h);
       ctx.fillStyle=label.theme==='white'?'#111':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';
       if(label.vertical){ctx.translate(w/2,h/2);ctx.rotate(-Math.PI/2);ctx.font='bold 100px Arial';ctx.fillText(label.text,0,0,h-70);}
@@ -198,27 +323,113 @@
         textureProgram=program(materialVertex,materialFragment);
         skyProgram=program(skyVertex,skyFragment);
         parts.sky=upload(new Float32Array([-1,-1,3,-1,-1,3]),2);
-        for(const name of['opaque','glass','ceiling','lines','shadows'])parts[name]=upload(scene[name],7);
-        for(const {material,vertices} of scene.surfaces) {
-          surfaceParts.push({...upload(vertices,5),texture:surfaceTexture(material)});
+        for(const name of['opaque','glass','shadows'])parts[name]=upload(scene[name],7);
+        for(const {material,group,vertices} of scene.surfaces) {
+          surfaceParts.push({...upload(vertices,5),group,descriptor:Materials.surfaces[material],texture:surfaceTexture(material)});
         }
         const cache=new Map();for(const label of scene.labels){const key=[label.text,label.theme,label.vertical].join('|');if(!cache.has(key))cache.set(key,labelTexture(label));
           const vertices=[],uvs=[[0,1],[1,1],[1,0],[0,0]];for(const i of[0,1,2,0,2,3])vertices.push(...label.points[i],...uvs[i]);labelParts.push({...upload(new Float32Array(vertices),5),texture:cache.get(key)});
         }
-        fallback.hidden=true;canvas.hidden=mode==='map';controls(true);if(mode!=='map')announce('Übersicht · Filiale 18 · Proportionsmodell, Maße noch unbestätigt');return true;
+        shadowTarget = createShadowTarget();
+        fallback.hidden=true;canvas.hidden=mode==='map';controls(true);if(mode!=='map')announce('Übersicht · Gesamtgebäude 62 × 40 m');return true;
       }catch{release();controls(false);fallback.hidden=mode==='map';canvas.hidden=true;if(mode!=='map')announce('WebGL steht in diesem Browser nicht zur Verfügung. Die Planungsgrundlagen bleiben sichtbar.');return false;}
     }
-    function colored(part,matrix,primitive){
+    function createShadowTarget() {
+      const framebuffer = gl.createFramebuffer();
+      if (!framebuffer) return null;
+      const depth = gl.createRenderbuffer(), map = gl.createTexture(), size = Math.min(1536, renderLimit);
+      gl.bindTexture(gl.TEXTURE_2D, map);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const slot of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, slot, gl.NEAREST);
+      for (const slot of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, slot, gl.CLAMP_TO_EDGE);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, map, 0);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depth);
+      const complete = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+      if (!complete) {
+        gl.deleteFramebuffer(framebuffer);
+        gl.deleteRenderbuffer(depth);
+        gl.deleteTexture(map);
+        return null;
+      }
+      textures.push(map);
+      return { framebuffer, depth, map, size, program: program(shadowVertex, shadowFragment) };
+    }
+    function bakeShadows() {
+      if (!shadowDirty || !shadowTarget) return;
+      const { framebuffer, size, program } = shadowTarget;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.viewport(0, 0, size, size);
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.enable(gl.DEPTH_TEST);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DITHER);
+      gl.depthMask(true);
+      gl.useProgram(program);
+      gl.uniform1i(gl.getUniformLocation(program, 'image'), 0);
+      const position = gl.getAttribLocation(program, 'position'), uv = gl.getAttribLocation(program, 'uv');
+      const cutout = gl.getUniformLocation(program, 'cutout');
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, surfaceParts[0].texture);
+      gl.enableVertexAttribArray(position);
+      gl.disableVertexAttribArray(uv);
+      gl.vertexAttrib2f(uv, 0, 0);
+      gl.uniform1i(cutout, 0);
+      gl.bindBuffer(gl.ARRAY_BUFFER, parts.opaque.buffer);
+      gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 28, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, parts.opaque.count);
+      for (const part of surfaceParts) {
+        const leaves = part.descriptor?.cutout === true;
+        if (!leaves && part.group !== 'shopRoof' && part.group !== 'neighborRoof') continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+        gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 20, 0);
+        if (leaves) {
+          gl.enableVertexAttribArray(uv);
+          gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 20, 12);
+          gl.bindTexture(gl.TEXTURE_2D, part.texture);
+        } else {
+          gl.disableVertexAttribArray(uv);
+        }
+        gl.uniform1i(cutout, leaves ? 1 : 0);
+        gl.drawArrays(gl.TRIANGLES, 0, part.count);
+      }
+      gl.disableVertexAttribArray(uv);
+      gl.enable(gl.DITHER);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      shadowDirty = false;
+    }
+    function useShadows(shader, enabled) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, shadowTarget?.map ?? surfaceParts[0].texture);
+      gl.uniform1i(gl.getUniformLocation(shader, 'sunMap'), 1);
+      gl.uniform1i(gl.getUniformLocation(shader, 'shadowsEnabled'), enabled && shadowTarget ? 1 : 0);
+      gl.uniform1f(gl.getUniformLocation(shader, 'shadowPixel'), .91 / (shadowTarget?.size ?? 1));
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    function colored(part,matrix,lit=true){
       gl.useProgram(colorProgram);gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);
+      useShadows(colorProgram, lit);
       for(const[name,size,offset]of[['position',3,0],['color',4,12]]){const at=gl.getAttribLocation(colorProgram,name);gl.enableVertexAttribArray(at);gl.vertexAttribPointer(at,size,gl.FLOAT,false,28,offset);}
-      gl.uniformMatrix4fv(gl.getUniformLocation(colorProgram,'matrix'),false,matrix);gl.drawArrays(primitive,0,part.count);
+      gl.uniformMatrix4fv(gl.getUniformLocation(colorProgram,'matrix'),false,matrix);gl.drawArrays(gl.TRIANGLES,0,part.count);
     }
     function textured(collection,matrix,mirrorBack){
       gl.useProgram(textureProgram);
+      useShadows(textureProgram, !mirrorBack);
       gl.uniformMatrix4fv(gl.getUniformLocation(textureProgram,'matrix'),false,matrix);
       gl.uniform1i(gl.getUniformLocation(textureProgram,'image'),0);
       gl.uniform1i(gl.getUniformLocation(textureProgram,'mirrorBack'),mirrorBack?1:0);
+      const cutout = gl.getUniformLocation(textureProgram, 'cutout');
+      const tint = gl.getUniformLocation(textureProgram, 'materialTint');
+      const variation = gl.getUniformLocation(textureProgram, 'variation');
       for(const part of collection){
+        gl.uniform1i(cutout, part.descriptor?.cutout ? 1 : 0);
+        gl.uniform3fv(tint, part.descriptor?.tint ?? [1, 1, 1]);
+        gl.uniform1f(variation, part.descriptor?.variation ?? 0);
         gl.bindTexture(gl.TEXTURE_2D,part.texture);gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);
         for(const[name,size,offset]of[['position',3,0],['uv',2,12]]){
           const slot=gl.getAttribLocation(textureProgram,name);
@@ -253,16 +464,17 @@
       const bounds=canvas.getBoundingClientRect(),[width,height]=renderSize(bounds.width,bounds.height,win.devicePixelRatio,renderLimit);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
       const matrix=mode==='walk'?walkProjection(player,width/height):viewProjection(camera,width/height,target);
+      bakeShadows();
       gl.viewport(0,0,width,height);gl.clearColor(...horizon,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
-      colored(parts.opaque,matrix,gl.TRIANGLES);
-      if(mode==='walk')colored(parts.ceiling,matrix,gl.TRIANGLES);
-      textured(surfaceParts,matrix,false);
-      colored(parts.lines,matrix,gl.LINES);
+      colored(parts.opaque,matrix);
+      const cutaway = ['top', 'fotowelt'].includes(root.dataset.webglPreset);
+      const visible = surfaceParts.filter(part => !(cutaway && part.group === 'shopRoof') && (mode === 'walk' || part.group !== 'ceiling'));
+      textured(visible,matrix,false);
       drawSky(matrix);
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
-      colored(parts.shadows,matrix,gl.TRIANGLES);
+      colored(parts.shadows,matrix,false);
       textured(labelParts,matrix,true);
-      colored(parts.glass,matrix,gl.TRIANGLES);
+      colored(parts.glass,matrix);
       gl.depthMask(true);gl.disable(gl.BLEND);
       if(mode==='walk'&&walking())schedule();
     }
@@ -282,13 +494,19 @@
       if(!colorProgram)return;
       if(action==='walk'){setMode('walk');canvas.focus({preventScroll:true});}
       if(action==='outside'){player={...Scene.entranceView(10),fieldOfView:45};setMode('walk');announce('Ich-Perspektive · 10 Modellmeter vor dem Eingang · Augenhöhe 1,55 m · engerer Bildausschnitt mit 45° Blickfeld');canvas.focus({preventScroll:true});}
-      if(action==='street'){player=Scene.streetView();setMode('walk','street');announce('Blick vom Grabenweg Richtung Süden · Fassade und Umgebung als Proportionsmodell');canvas.focus({preventScroll:true});}
-      if(action==='reset'){camera=initialCamera();target=[7,0,6];setMode('overview');}
-      if(action==='building'){camera={yaw:3.6,pitch:.9,distance:104};target=[6,0,29];setMode('overview');}
+      if(action==='street'){player=Scene.streetView();setMode('walk','street');announce('Blick vom Grabenweg Richtung Süden');canvas.focus({preventScroll:true});}
+      if(action==='reset'){camera=initialCamera();target=initialTarget();setMode('overview');}
+      if(action==='building'){
+        camera={yaw:.79,pitch:.72,distance:95,fieldOfView:54};
+        target=[20,0,31];
+        setMode('overview','building');
+        announce('Gesamtgebäude · 62 m Länge × 40 m Breite');
+      }
       if(action==='fotowelt'){({camera,target}=Scene.fotoweltView());setMode('overview','fotowelt');announce('Fotowelt · Zwei Canon imagePROGRAF PRO-2000 · Aufstellung vorläufig');}
       if (action === 'top') {
         ({ camera, target } = topView());
-        setMode('overview');
+        setMode('overview','top');
+        announce('Draufsicht · Filiale 18 mit ausgeblendetem Dach');
       }
       if(action==='spawn'){player=Scene.spawn();setMode('walk');canvas.focus({preventScroll:true});}
       if(action==='in'||action==='out'){if(mode==='walk')step(0,action==='in'?1:-1);else{camera=boundedCamera({...camera,distance:camera.distance*(action==='in'? 0.85:1.15)});schedule();}}
@@ -314,7 +532,7 @@
     listen(win,'blur',()=>{freeMouse();endDrag();mapWorkspace?.suspend();});
     listen(doc,'visibilitychange',()=>{if(doc.hidden){freeMouse();endDrag();mapWorkspace?.suspend();}else schedule();});
     listen(canvas,'webglcontextlost',event=>{event.preventDefault();lost=true;freeMouse();controls(false);fallback.hidden=false;announce('3D-Ansicht unterbrochen. Sie wird nach Wiederherstellung der Grafik neu aufgebaut.');});
-    listen(canvas,'webglcontextrestored',()=>{lost=false;buffers.length=textures.length=labelParts.length=surfaceParts.length=0;colorProgram=textureProgram=skyProgram=null;if(initialize())schedule();});
+    listen(canvas,'webglcontextrestored',()=>{release();lost=false;if(initialize())schedule();});
     const observer=win.ResizeObserver?new win.ResizeObserver(schedule):null;if(!observer)listen(win,'resize',schedule);
     return {
       activate(){if(destroyed)return;active=true;observer?.observe(canvas);if(!gl&&!initialize())return;schedule();},
