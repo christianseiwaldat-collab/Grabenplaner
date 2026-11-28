@@ -4,7 +4,7 @@ The aerial views supplied by the owner guide the footprint, tenancy boundary, fa
 
 The street alignment and surrounding footprints use the existing [OpenStreetMap](https://www.openstreetmap.org/copyright) extract in `public/branch-webgl-map-data.js` (ODbL). The 3D model places independently drawn façades and exterior details along those geometries.
 
-The asphalt route around the building follows the local service way 566342843 and joins the parking aisle on the east. The owner estimates that the building stands about one metre below the surrounding roads. The model uses the shop floor as its height datum. The widths of the verge and asphalt and the slopes of the bank and driveway are inferred from the aerial views.
+The two edges of the green verge follow the owner's marked overhead view of 29 November 2026, aligned to the corners of the roof. The private asphalt apron reaches its inner edge and connects to the eastern car park. The building-facing edges of the public roads follow the outer line. The shop floor is the height datum, about one metre below the roads. The grading and the connection beyond the eastern edge of the image are estimates. The brown marks locate a tree at the Grabenweg entrance and a row along Amraser-See-Straße. The owner estimated their height at about 10 m; the individual spacings in the row are inferred.
 
 The textures were resized and colour adjusted for WebGL. Tree geometry is procedural with photographic bark and foliage textures. All the following source textures are from Poly Haven under [CC0](https://polyhaven.com/license).
 

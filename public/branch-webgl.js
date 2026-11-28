@@ -27,11 +27,11 @@
   }
 
   function multiply(a,b){const out=new Float32Array(16);for(let col=0;col<4;col++)for(let row=0;row<4;row++)for(let k=0;k<4;k++)out[col*4+row]+=a[k*4+row]*b[col*4+k];return out;}
-  function projection(eye,target,aspect,fov){
+  function projection(eye,target,aspect,fov,near=.05){
     const normal=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a.reduce((n,v,i)=>n+v*b[i],0);
     const z=normal(eye.map((v,i)=>v-target[i])),x=normal(cross([0,1,0],z)),y=cross(z,x);
     const view=[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1];
-    const near=.05,far=400,f=1/Math.tan(fov/2),a=Math.max(.1,aspect);
+    const far=400,f=1/Math.tan(fov/2),a=Math.max(.1,aspect);
     return multiply([f/a,0,0,0,0,f,0,0,0,0,(far+near)/(near-far),-1,0,0,2*far*near/(near-far),0],view);
   }
   function viewProjection(camera,aspect,target=[0,0,0]){
@@ -39,7 +39,9 @@
     const eye=[target[0]+d*Math.cos(c.pitch)*Math.sin(c.yaw),target[1]+d*Math.sin(c.pitch),target[2]+d*Math.cos(c.pitch)*Math.cos(c.yaw)];
     const preset=Number.isFinite(c.fieldOfView)?c.fieldOfView*Math.PI/180:0;
     const fov=preset?2*Math.atan(Math.tan(preset/2)*Math.max(1,presetAspect/a)):Math.PI/3;
-    return projection(eye,target,a,fov);
+    // At aerial distances, reserve depth precision for flush kerbs and road markings.
+    const near = Math.max(.05, Math.min(1.5, (eye[1] - target[1]) * .015));
+    return projection(eye,target,a,fov,near);
   }
   function walkProjection(player, aspect) {
     const eye = [player.x, Scene.groundElevation(player.x, player.z) + 1.55, player.z];

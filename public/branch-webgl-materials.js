@@ -8,10 +8,10 @@
 
   const size = 512;
   const surfaces = {
-    road: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [1.84, 1.97, 2.11], variation: .10 },
+    road: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [1.66, 1.79, 1.94], variation: .10 },
     parking: { tileMetres: 2.15, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.05, 2.17, 2.29], variation: .17 },
     repair: { tileMetres: 3, rgb: [89, 89, 87], aggregate: .9, seed: 11, asset: "asphalt", tint: [1.18, 1.19, 1.19], variation: .08 },
-    worn: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [1.62, 1.71, 1.81], variation: .16 },
+    worn: { tileMetres: 2, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.12, 2.21, 2.30], variation: .14 },
     concrete: { tileMetres: 2, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.31, 1.29, 1.22] },
     pavers: { tileMetres: 2.4, rgb: [175, 171, 159], aggregate: .59, joints: 6, seed: 37 },
     grass: { tileMetres: 3.5, rgb: [107, 96, 68], aggregate: .9, grass: true, seed: 53, asset: "grass", tint: [.80, 1.13, .87], variation: .23 },
