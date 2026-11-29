@@ -28,6 +28,9 @@
     leaves: { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [1.14, 1.20, .95] },
     "leaves-sun": { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [1.36, 1.42, .92] },
     "leaves-shade": { asset: "leaves", cutout: true, rgb: [81, 102, 48], aggregate: .72, seed: 109, tint: [.83, 1.02, .84] },
+    "car-peugeot-2008": { asset: "car-peugeot-2008", vehicle: true, rgb: [219, 220, 217], aggregate: .05, seed: 113 },
+    "car-hatchback": { asset: "car-hatchback", vehicle: true, rgb: [164, 169, 173], aggregate: .05, seed: 127 },
+    "car-estate": { asset: "car-estate", vehicle: true, rgb: [177, 180, 184], aggregate: .05, seed: 131 },
   };
 
   function hash(x, y, seed) {

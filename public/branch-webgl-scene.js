@@ -151,9 +151,9 @@
       triangle(bucket, a, c, d, tint);
     };
     const shade = (tint, strength) => tint.map((value, i) => i < 3 ? value * strength : value);
-    const surface = (material, group, light = 1) => {
-      const key = group + '/' + material + '/' + light;
-      if (!surfaces.has(key)) surfaces.set(key, { material, group, light, vertices: [] });
+    const surface = (material, group, light = 1, paint) => {
+      const key = [group, material, light, paint].join('/');
+      if (!surfaces.has(key)) surfaces.set(key, { material, group, light, paint, vertices: [] });
       return surfaces.get(key).vertices;
     };
     function slopeLight(a, b, c, riseB, riseC) {
@@ -197,8 +197,12 @@
       texturedQuad(material, [at(a, bottom), at(b, bottom), at(b, top), at(a, top)],
         [[0, bottom / tile], [length, bottom / tile], [length, top / tile], [0, top / tile]]);
     }
-    function shadow(x, z, w, d, y, opacity) {
-      const project = point => at(point, typeof y === 'function' ? y(point) : y);
+    function shadow(x, z, w, d, y, opacity, yaw = 0) {
+      const cx = x + w / 2, cz = z + d / 2, c = Math.cos(yaw), s = Math.sin(yaw);
+      const project = ([px, pz]) => {
+        const point = [cx + (px - cx) * c - (pz - cz) * s, cz + (px - cx) * s + (pz - cz) * c];
+        return at(point, typeof y === 'function' ? y(point) : y);
+      };
       const inner = rectangle(x, z, w, d).map(project);
       const outer = rectangle(x - .19, z - .19, w + .38, d + .38).map(project);
       const tint = [.055, .070, .087, opacity], transparent = [.055, .070, .087, 0];
@@ -215,6 +219,7 @@
     };
     const mesh = {
       ground, box, wall, shade, shadow, label, texturedQuad,
+      vehicleBatch(material, paint) { return surface(material, 'vehicles', 1, paint); },
       obstacle(kind, minX, maxX, minZ, maxZ) { exteriorObstacles.push({ kind, minX, maxX, minZ, maxZ }); },
       tri: (a, b, c, color) => triangle(opaque, a, b, c, color),
       quad: (a, b, c, d, color) => quad(opaque, a, b, c, d, color),

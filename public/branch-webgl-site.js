@@ -1,10 +1,11 @@
 (function (root, factory) {
   'use strict';
   const common = typeof module === 'object' && module.exports;
-  const site = factory(common ? require('./branch-webgl-map-data') : root.GrabenplanerBranchMapData);
+  const site = factory(common ? require('./branch-webgl-map-data') : root.GrabenplanerBranchMapData,
+    common ? require('./branch-webgl-vehicles') : root.GrabenplanerBranchVehicles);
   if (common) module.exports = site;
   else root.GrabenplanerBranchSite = site;
-}(globalThis, function (MapData) {
+}(globalThis, function (MapData, Vehicles) {
   'use strict';
 
   const dimensions = Object.freeze({ length: 62, width: 40, height: 3.80, ceiling: 3.46 });
@@ -180,7 +181,7 @@
   const paintY = y => y + .004;
 
   function landscape(mesh) {
-    const { ground, box, wall, quad, tri, shade, shadow, obstacle, label, texturedQuad } = mesh;
+    const { ground, box, wall, quad, shade, shadow, obstacle, label, texturedQuad } = mesh;
     const parkingHeight = height => lotY + (streetRise - .003 - lotY) * height / streetRise;
     const forecourtY = ([x, z]) => parkingHeight(groundElevation(x, z));
     function forecourtSurface(polygon, lift, material) {
@@ -326,57 +327,17 @@
       }
     }
 
-    for (const [x, z, color, length, yaw = 0] of [
-      [45.69, 14.62, [.80, .814, .81], 4.4], [45.72, 19.71, [.20, .245, .31], 4.30],
-      [45.66, 24.76, [.56, .14, .127], 4.12], [45.72, 32.36, [.50, .521, .524], 4.41],
-      [45.70, 37.41, [.76, .78, .78], 4.35], [45.77, 47.51, [.27, .32, .345], 4.25],
-      [45.74, 55.08, [.32, .136, .151], 4.30], [74.45, 14.6, [.63, .64, .65], 4.42, Math.PI/2],
-      [79.60, 14.8, [.28, .31, .339], 4.38, Math.PI/2], [90.02, 14.6, [.79, .79, .77], 4.49, Math.PI/2],
-      [103.10, -6, [.233, .323, .378], 4.38, -Math.PI/2], [115.76, -6, [.57, .17, .114], 4.16, -Math.PI/2],
-      [18.9, -20.45, [.60, .613, .619], 4.15, -1.20], [24.33, -20.77, [.22, .28, .305], 4.31, -1.20],
-      [46.41, -23.39, [.81, .8, .77], 4.41, -1.20], [63.46, -25.64, [.39, .425, .46], 4.36, -1.20],
-    ]) car(x, z, color, length, yaw);
-
-    function car(x, z, color, length, yaw) {
-      const half = length / 2, c = Math.cos(yaw), s = Math.sin(yaw);
-      const base = groundElevation(x, z) + lotY;
-      const at = (px, y, pz) => [x + px * c - pz * s, base + y, z + px * s + pz * c];
-      const panel = (corners, tint) => quad(...corners.map(point => at(...point)), tint);
-      const belt = [[-half + .16, -.82], [half - .16, -.82], [half, -.61], [half, .61],
-        [half - .16, .82], [-half + .16, .82], [-half, .61], [-half, -.61]];
-      ringEdges(belt, ([a, b], [c, d], i) => {
-        panel([[a, .26, b], [c, .26, d], [c * .995, .79, d * 1.02], [a * .995, .79, b * 1.02]],
-          shade(color, .76 + .16 * Math.cos(i * Math.PI / 4)));
-        tri(at(0, .79, 0), at(a * .995, .79, b * 1.02), at(c * .995, .79, d * 1.02), shade(color, 1.12));
-      });
-      const sill = [[-1.20, -.795], [1.27, -.795], [1.27, .795], [-1.20, .795]];
-      const roof = [[-.61, -.655], [.70, -.655], [.70, .655], [-.61, .655]];
-      ringEdges(sill, ([a, b], [c, d], i) => {
-        const [e, f] = roof[(i + 1) % 4], [g, h] = roof[i];
-        panel([[a, .792, b], [c, .792, d], [e, 1.415, f], [g, 1.415, h]], i % 2 ? [.29, .38, .42] : [.155, .212, .246]);
-        const near = between([a, .796, b], [c, .796, d], .53);
-        const far = between([g, 1.416, h], [e, 1.416, f], .53);
-        if (i % 2 === 0) panel([near, [near[0] + .075, near[1], near[2]], [far[0] + .075, far[1], far[2]], far], [.072, .082, .083]);
-      });
-      panel(roof.map(([dx, dz]) => [dx, 1.418, dz]), shade(color, 1.15));
-      for (const dx of [-half + .79, half - .77]) for (const side of [-1, 1]) {
-        const dz = side * .853;
-        const wheel = (i, r, z) => at(dx + Math.cos(i * Math.PI / 8) * r, .27 + Math.sin(i * Math.PI / 8) * r, z);
-        for (let i = 0; i < 16; i++) {
-          tri(at(dx, .27, dz), wheel(i, .275, dz), wheel(i + 1, .275, dz), [.053, .057, .057]);
-          tri(at(dx, .27, dz + side * .008), wheel(i, .167, dz + side * .008),
-            wheel(i + 1, .167, dz + side * .008), i % 2 ? [.47, .48, .48] : [.27, .28, .285]);
-        }
-      }
-      for (const side of [-1, 1]) {
-        const rim = side * (half + .012);
-        for (const dz of [-.60, .36]) panel([[rim, .59, dz], [rim, .59, dz + .24], [rim, .716, dz + .24],
-          [rim, .716, dz]], side < 0 ? [.89, .89, .85] : [.68, .095, .083]);
-        panel([[rim, .41, -.26], [rim, .41, .26], [rim, .52, .26], [rim, .52, -.26]], [.78, .79, .742]);
-      }
-      const hx = Math.abs(c) * half + Math.abs(s) * .88, hz = Math.abs(s) * half + Math.abs(c) * .88;
-      shadow(x - hx, z - hz, hx * 2, hz * 2, base + .008, .25);
-      obstacle('car', x - hx, x + hx, z - hz, z + hz);
+    for (const [type, x, z, paint, length, yaw = 0] of [
+      ['peugeot',45.69,14.62,[1,1,1],4.30,Math.PI], ['hatch',45.72,19.71,[.24,.34,.47],4.30],
+      ['hatch',45.66,24.76,[.79,.16,.135],4.12], ['estate',45.72,32.36,[.65,.69,.71],4.41],
+      ['hatch',45.70,37.41,[.98,1,1],4.35], ['estate',45.77,47.51,[.27,.39,.42],4.25],
+      ['hatch',45.74,55.08,[.52,.17,.19],4.30], ['estate',74.45,14.6,[.81,.84,.88],4.42,Math.PI/2],
+      ['hatch',79.60,14.8,[.31,.37,.42],4.38,Math.PI/2], ['estate',90.02,14.6,[1,.99,.93],4.49,Math.PI/2],
+      ['estate',103.10,-6,[.28,.43,.51],4.38,-Math.PI/2], ['hatch',115.76,-6,[.79,.23,.13],4.16,-Math.PI/2],
+      ['hatch',18.9,-20.45,[.75,.79,.81],4.15,-1.20], ['estate',24.33,-20.77,[.26,.36,.39],4.31,-1.20],
+      ['estate',46.41,-23.39,[1,.98,.91],4.41,-1.20], ['hatch',63.46,-25.64,[.48,.54,.59],4.36,-1.20],
+    ]) {
+      Vehicles.park(mesh, {type, x, z, paint, length, yaw, base: parkingHeight(groundElevation(x, z))});
     }
 
     function block(polygon, height, wallColor, roofColor, name, signSide) {

@@ -166,6 +166,7 @@
     uniform sampler2D image;
     uniform bool mirrorBack;
     uniform bool cutout;
+    uniform bool vehicle;
     uniform vec3 materialTint;
     uniform float variation;
     varying mediump vec2 tex;
@@ -187,13 +188,21 @@
     void main(){
       vec2 t=vec2(mirrorBack && !gl_FrontFacing ? 1.0-tex.x : tex.x,tex.y);
       vec4 pixel=texture2D(image,t);
-      if(pixel.a < (cutout ? 0.40 : 0.02)) discard;
+      if(pixel.a < ((cutout || vehicle) ? 0.40 : 0.02)) discard;
       float broad=1.0;
       if (variation > 0.0) {
         broad += variation * (1.32 * patch(world.xz*.12) + 0.68 * patch(world.xz*.37) - 1.0);
       }
-      vec3 color=daylight(pixel.rgb*materialTint*broad,world);
-      gl_FragColor=vec4(distanceTint(color,depth),pixel.a);
+      vec3 tint = materialTint;
+      if (vehicle) {
+        // The atlas stores coverage below 0.4 and a paint-selection mask above 145/255.
+        // Bright specular reflections retain their colour across different paint finishes.
+        float paint = clamp((pixel.a * 255.0 - 145.0) / 110.0, 0.0, 1.0);
+        float highlight = smoothstep(0.64, 0.98, max(pixel.r, max(pixel.g, pixel.b)));
+        tint = mix(vec3(1.0), materialTint, paint * (1.0 - 0.58 * highlight));
+      }
+      vec3 color=daylight(pixel.rgb*tint*broad,world);
+      gl_FragColor=vec4(distanceTint(color,depth),vehicle ? 1.0 : pixel.a);
     }`;
 
   function mount(root){
@@ -236,7 +245,7 @@
       const result=gl.createProgram(),shaders=[];try{for(const[type,source]of[[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){const shader=gl.createShader(type);shaders.push(shader);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error('Shader failed');gl.attachShader(result,shader);}gl.linkProgram(result);if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw Error('Program failed');return result;}catch(error){gl.deleteProgram(result);throw error;}finally{for(const shader of shaders)gl.deleteShader(shader);}
     }
     function upload(vertices,stride,usage=gl.STATIC_DRAW){const buffer=gl.createBuffer();buffers.push(buffer);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,vertices,usage);return {buffer,count:vertices.length/stride};}
-    function texture(source, repeat = false) {
+    function texture(source, repeat = false, filterOblique = repeat) {
       const value=gl.createTexture();
       textures.push(value);
       gl.bindTexture(gl.TEXTURE_2D,value);
@@ -251,7 +260,7 @@
       const wrap=repeat?gl.REPEAT:gl.CLAMP_TO_EDGE;
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
-      if(repeat&&anisotropic) {
+      if(filterOblique&&anisotropic) {
         const level=Math.min(8,gl.getParameter(anisotropic.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
         gl.texParameterf(gl.TEXTURE_2D,anisotropic.TEXTURE_MAX_ANISOTROPY_EXT,level);
       }
@@ -262,7 +271,7 @@
       if (materialTextures.has(key)) return materialTextures.get(key);
       let value;
       if (descriptor) {
-        value = texture(Materials.pixels(material), !descriptor.cutout);
+        value = texture(Materials.pixels(material), !descriptor.cutout && !descriptor.vehicle, !descriptor.cutout);
         if (descriptor.asset && typeof win.Image === 'function') {
           const image = new win.Image(), epoch = textureEpoch;
           image.addEventListener('load', () => {
@@ -273,7 +282,7 @@
             gl.bindTexture(gl.TEXTURE_2D, value);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
             gl.generateMipmap(gl.TEXTURE_2D);
-            if (descriptor.cutout) shadowDirty = true;
+            if (descriptor.cutout || descriptor.vehicle) shadowDirty = true;
             schedule();
           }, { once: true });
           image.src = '/assets/branch-webgl/' + descriptor.asset + '.webp';
@@ -334,9 +343,9 @@
         parts.sky=upload(new Float32Array([-1,-1,3,-1,-1,3]),2);
         for(const name of['opaque','glass','shadows'])parts[name]=upload(scene[name],7);
         parts.staffDoor = upload(staffDoor.vertices, 7, gl.DYNAMIC_DRAW);
-        for(const {material,group,vertices,light} of scene.surfaces) {
+        for(const {material,group,vertices,light,paint} of scene.surfaces) {
           const descriptor = Materials.surfaces[material];
-          const tint = (descriptor?.tint ?? [1, 1, 1]).map(channel => channel * light);
+          const tint = (paint ?? descriptor?.tint ?? [1, 1, 1]).map(channel => channel * light);
           surfaceParts.push({...upload(vertices,5),group,descriptor,tint,texture:surfaceTexture(material)});
         }
         const cache=new Map();for(const label of scene.labels){const key=[label.text,label.theme,label.vertical].join('|');if(!cache.has(key))cache.set(key,labelTexture(label));
@@ -398,18 +407,18 @@
         gl.drawArrays(gl.TRIANGLES, 0, part.count);
       }
       for (const part of surfaceParts) {
-        const leaves = part.descriptor?.cutout === true;
-        if (!leaves && part.group !== 'shopRoof' && part.group !== 'neighborRoof') continue;
+        const masked = part.descriptor?.cutout || part.descriptor?.vehicle;
+        if (!masked && part.group !== 'shopRoof' && part.group !== 'neighborRoof') continue;
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
         gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 20, 0);
-        if (leaves) {
+        if (masked) {
           gl.enableVertexAttribArray(uv);
           gl.vertexAttribPointer(uv, 2, gl.FLOAT, false, 20, 12);
           gl.bindTexture(gl.TEXTURE_2D, part.texture);
         } else {
           gl.disableVertexAttribArray(uv);
         }
-        gl.uniform1i(cutout, leaves ? 1 : 0);
+        gl.uniform1i(cutout, masked ? 1 : 0);
         gl.drawArrays(gl.TRIANGLES, 0, part.count);
       }
       gl.disableVertexAttribArray(uv);
@@ -438,10 +447,12 @@
       gl.uniform1i(gl.getUniformLocation(textureProgram,'image'),0);
       gl.uniform1i(gl.getUniformLocation(textureProgram,'mirrorBack'),mirrorBack?1:0);
       const cutout = gl.getUniformLocation(textureProgram, 'cutout');
+      const vehicle = gl.getUniformLocation(textureProgram, 'vehicle');
       const tint = gl.getUniformLocation(textureProgram, 'materialTint');
       const variation = gl.getUniformLocation(textureProgram, 'variation');
       for(const part of collection){
         gl.uniform1i(cutout, part.descriptor?.cutout ? 1 : 0);
+        gl.uniform1i(vehicle, part.descriptor?.vehicle ? 1 : 0);
         gl.uniform3fv(tint, part.tint ?? [1, 1, 1]);
         gl.uniform1f(variation, part.descriptor?.variation ?? 0);
         gl.bindTexture(gl.TEXTURE_2D,part.texture);gl.bindBuffer(gl.ARRAY_BUFFER,part.buffer);
