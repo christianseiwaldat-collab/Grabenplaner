@@ -1,6 +1,8 @@
 # Grabenweg in 3D
 
-The aerial views supplied by the owner guide the footprint, tenancy boundary, façades and exterior layout. The owner supplied the outer dimensions of 62 × 40 m. The model uses an estimated total height of 3.80 m and a concrete ceiling at 3.46 m. The partition position, door position and arrangement of the site are estimates.
+The aerial views supplied by the owner guide the footprint, tenancy boundary, façades and exterior layout. The owner supplied the outer dimensions of 62 × 40 m. The model uses an estimated total height of 3.80 m and a concrete ceiling at 3.46 m. The partition position, customer entrance offset and arrangement of the site are estimates.
+
+The owner confirmed solid walls around Foto Lamprechter, an entrance on the parking side and an outward-opening staff door in the recessed wall beside the Lamprechter sign. The marked elevation locates the staff door within that bay. Door dimensions, finish and hinge side are model estimates. The private apron in front of the customer entrance is unstriped asphalt.
 
 The street alignment and surrounding footprints use the existing [OpenStreetMap](https://www.openstreetmap.org/copyright) extract in `public/branch-webgl-map-data.js` (ODbL). The 3D model places independently drawn façades and exterior details along those geometries.
 

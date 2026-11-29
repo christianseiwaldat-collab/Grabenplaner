@@ -17,6 +17,7 @@
     grass: { tileMetres: 3.5, rgb: [107, 96, 68], aggregate: .9, grass: true, seed: 53, asset: "grass", tint: [.80, 1.13, .87], variation: .23 },
     paint: { tileMetres: 1.8, rgb: [223, 222, 207], aggregate: .48, seed: 79 },
     facade: { tileMetres: 2.4, rgb: [184, 184, 176], aggregate: .27, panels: 2, seed: 83 },
+    plaster: { tileMetres: 1.6, rgb: [199, 199, 188], aggregate: .32, seed: 71 },
     ceramic: { tileMetres: 2.1, rgb: [217, 215, 201], aggregate: .24, joints: 3, seed: 89 },
     wood: { tileMetres: 2.4, rgb: [154, 119, 88], aggregate: .36, wood: true, seed: 97 },
     roof: { tileMetres: 3.4, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.27, 2.39, 2.51], variation: .10 },

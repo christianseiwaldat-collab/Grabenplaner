@@ -9,7 +9,8 @@
 }(globalThis, function (Plotter, Materials, Site) {
   'use strict';
 
-  const { buildingFootprint, dimensions, tenancy, shopEntrance: entrance, walkway, sunOffset } = Site;
+  const { buildingFootprint, dimensions, tenancy, shopEntrance: entrance, staffEntrance, walkway, sunOffset } = Site;
+  const jamb = .055;
   const assumptions = Object.freeze({
     status: 'owner_exterior_dimensions', scaleVerified: true, interiorLayoutVerified: false, heightVerified: false,
     provisionalHeight: dimensions.height, clearCeilingHeight: dimensions.ceiling,
@@ -88,6 +89,55 @@
   };
   const plotters = [{ x: 19.55, z: 2.9, art: 'fine-art-colour' }, { x: 21.95, z: 2.9, art: 'fine-art-mono' }];
 
+  function createStaffDoor(box) {
+    const [cx, z] = staffEntrance.center, bottom = .022, thickness = .05;
+    const width = staffEntrance.width - 2 * jamb - .012, height = staffEntrance.height - jamb - .007;
+    const hinge = [cx + staffEntrance.width / 2 - jamb - .006, z - .04];
+    const latchX = hinge[0] - width, tip = [latchX, hinge[1]];
+    const rest = [], steel = [.56, .58, .58];
+    box(latchX, bottom, hinge[1] - thickness / 2, width, height - bottom, thickness, [.245, .264, .27], rest);
+    for (const side of [-1, 1]) {
+      const face = hinge[1] + side * thickness / 2;
+      box(latchX + .095, .93, face + Math.min(0, side * .012), .058, .18, .012, steel, rest);
+      box(latchX + .107, 1.05, face + Math.min(0, side * .055), .033, .027, .055, steel, rest);
+      box(latchX + .108, 1.049, face + side * .056 - .011, .14, .029, .022, steel, rest);
+    }
+    const vertices = new Float32Array(rest);
+    let angle = 0, target = 0;
+    function reachable(player) {
+      return distanceToSegment(player.x, player.z, hinge, tip) < 1.85;
+    }
+    return {
+      hinge, tip, height, vertices, reachable,
+      get moving() { return angle !== target; },
+      get opening() { return target > 0; },
+      toggle(player) {
+        if (!reachable(player)) return false;
+        target = target === 0 ? Math.PI / 2 : 0;
+        return true;
+      },
+      blocks(x, z, radius) { return distanceToSegment(x, z, hinge, tip) < radius + thickness / 2; },
+      advance(seconds, player) {
+        if (angle === target || seconds <= 0) return false;
+        const remaining = target - angle, step = Math.min(seconds, .05) * 2.1;
+        const next = Math.abs(remaining) <= step ? target : angle + Math.sign(remaining) * step;
+        const c = Math.cos(next), s = Math.sin(next);
+        const end = [hinge[0] - width * c, hinge[1] - width * s];
+        // The leaf waits if a walker is standing in its swing.
+        if (player && distanceToSegment(player.x, player.z, hinge, end) < .25 + thickness / 2) return false;
+        angle = next;
+        tip[0] = end[0];
+        tip[1] = end[1];
+        for (let i = 0; i < vertices.length; i += 7) {
+          const dx = rest[i] - hinge[0], dz = rest[i + 2] - hinge[1];
+          vertices[i] = hinge[0] + dx * c - dz * s;
+          vertices[i + 2] = hinge[1] + dx * s + dz * c;
+        }
+        return true;
+      },
+    };
+  }
+
   function create() {
     const opaque = [], glass = [], shadows = [], labels = [];
     const obstacles = [], exteriorObstacles = [], walls = [], equipment = [];
@@ -130,12 +180,12 @@
       const vertices = surface(material, group);
       for (const index of [0, 1, 2, 0, 2, 3]) vertices.push(...points[index], ...uv[index]);
     }
-    function box(x, y, z, w, h, d, tint) {
-      quad(opaque, [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], tint);
-      quad(opaque, [x + w, y, z + d], [x, y, z + d], [x, y + h, z + d], [x + w, y + h, z + d], shade(tint, .86));
-      quad(opaque, [x, y, z + d], [x, y, z], [x, y + h, z], [x, y + h, z + d], shade(tint, .92));
-      quad(opaque, [x + w, y, z], [x + w, y, z + d], [x + w, y + h, z + d], [x + w, y + h, z], shade(tint, .78));
-      quad(opaque, [x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d], shade(tint, 1.04));
+    function box(x, y, z, w, h, d, tint, bucket = opaque) {
+      quad(bucket, [x, y, z], [x + w, y, z], [x + w, y + h, z], [x, y + h, z], tint);
+      quad(bucket, [x + w, y, z + d], [x, y, z + d], [x, y + h, z + d], [x + w, y + h, z + d], shade(tint, .86));
+      quad(bucket, [x, y, z + d], [x, y, z], [x, y + h, z], [x, y + h, z + d], shade(tint, .92));
+      quad(bucket, [x + w, y, z], [x + w, y, z + d], [x + w, y + h, z + d], [x + w, y + h, z], shade(tint, .78));
+      quad(bucket, [x, y + h, z], [x + w, y + h, z], [x + w, y + h, z + d], [x, y + h, z + d], shade(tint, 1.04));
     }
     function wall(a, b, tint, height, base = 0, collide = true, bucket = opaque) {
       quad(bucket, at(a, base), at(b, base), at(b, height), at(a, height), tint);
@@ -196,19 +246,13 @@
     function mullion(point, height, base) {
       box(point[0] - .034, base, point[1] - .034, .068, height - base, .068, colors.trim);
     }
-    function windows(a, b, tenant, outward) {
-      const paneTop = tenant === 'photo' ? 2.59 : 2.49;
-      const cladding = tenant === 'photo' ? colors.plaster : tenant === 'jysk' ? colors.blue : colors.dark;
+    function neighborWindows(a, b, tenant, outward) {
+      const paneTop = 2.49, cladding = tenant === 'jysk' ? colors.blue : colors.dark;
       wall(a, b, colors.base, .19, -.035, false);
       wall(a, b, cladding, 3.54, paneTop, false);
-      const panelA = shifted(a, outward, tenant === 'photo' ? .002 : -.026);
-      const panelB = shifted(b, outward, tenant === 'photo' ? .002 : -.026);
-      if (tenant === 'photo') {
-        wall(panelA, panelB, [.47, .65, .72, .24], paneTop, .19, false, glass);
-      } else {
-        wall(panelA, panelB, tenant === 'orion' ? [.139, .19, .22] : [.225, .304, .359], paneTop, .19, false);
-        wall(a, b, [.45, .60, .67, .22], paneTop, .19, false, glass);
-      }
+      wall(shifted(a, outward, -.026), shifted(b, outward, -.026),
+        tenant === 'orion' ? [.139, .19, .22] : [.225, .304, .359], paneTop, .19, false);
+      wall(a, b, [.45, .60, .67, .22], paneTop, .19, false, glass);
       const divisions = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.43));
       for (let i = 0; i <= divisions; i++) mullion(shifted(mix(a, b, i / divisions), outward, -.034), paneTop + .015, .18);
       for (const y of [.194, 1.96, paneTop - .044]) {
@@ -220,6 +264,7 @@
       wall(a, b, tint, 3.54, -.035);
       if (panelMaterial) clad(shifted(a, outward, .004), shifted(b, outward, .004), panelMaterial, 3.53, .29);
       wall(shifted(a, outward, .013), shifted(b, outward, .013), colors.base, .28, -.035, false);
+      if (panelMaterial === 'plaster') return;
       const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let t = 1.24; t < length - .28; t += 1.24) {
         const p = shifted(mix(a, b, t / length), outward, .006);
@@ -234,8 +279,8 @@
       const outward = edgeNormal(a, b);
       fascia(a, b, outward);
       if (a[0] === 40 && b[0] === 40) {
-        windows(east(1.86), east(entryLow), 'photo', outward);
-        windows(east(entryHigh), east(tenancy.shopEnd), 'photo', outward);
+        solidFacade(a, east(entryLow), outward, colors.plaster, 'plaster');
+        solidFacade(east(entryHigh), east(tenancy.shopEnd), outward, colors.plaster, 'plaster');
         const p = east(entryLow), q = east(entryHigh);
         wall(p, q, colors.red, 3.54, 2.60, false);
         band(p, q, outward, 'EINGANG', 'red', 3.20, 2.74, .10, .90);
@@ -243,9 +288,9 @@
           box(39.82, -.032, z - .072, .18, 2.68, .144, colors.red);
         }
         ground(rectangle(39.36, entryLow, 1.08, entrance.width), .013, 'pavers');
-        windows(east(tenancy.shopEnd), east(27.7), 'orion', outward);
+        neighborWindows(east(tenancy.shopEnd), east(27.7), 'orion', outward);
         band(east(tenancy.shopEnd), east(27.7), outward, 'ORION', 'burgundy', 3.40, 2.69, .19, .67);
-        windows(east(27.7), east(53.4), 'jysk', outward);
+        neighborWindows(east(27.7), east(53.4), 'jysk', outward);
         band(east(27.7), east(53.4), outward, 'JYSK', 'blue', 3.42, 2.63, .31, .67);
         solidFacade(east(53.4), b, outward, colors.green);
         const awnings = [[12.0, 26.8, .96, 2.65], [37.0, 46.2, 1.65, 3.12]];
@@ -263,21 +308,39 @@
         continue;
       }
       if (a[1] === 0 && b[1] === 0) {
-        const p = [24.5, 0], q = [33.15, 0];
-        solidFacade(a, p, outward, colors.plaster, 'facade');
-        windows(p, q, 'photo', outward);
-        solidFacade(q, b, outward, colors.plaster, 'facade');
+        solidFacade(a, b, outward, colors.plaster, 'plaster');
         band(a, b, outward, 'FOTO LAMPRECHTER', 'red', 3.44, 2.69, .04, .57);
         band(a, b, outward, 'FOTOWELT', 'dark', 3.43, 2.70, .64, .97);
         continue;
       }
       if (Math.max(a[1], b[1]) <= tenancy.shopEnd) {
-        windows(a, b, 'photo', outward);
-        const span = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.floor(span / 1.56);
-        for (let n = 0; n < count; n++) {
-          const p = mix(a, b, (n + .20) / count), q = mix(a, b, (n + .48) / count);
-          wall(shifted(p, outward, .035), shifted(q, outward, .035), n % 2 ? colors.plaster : colors.red, 3.53, .56, false);
+        const [x, z] = staffEntrance.center;
+        const staffBay = a[1] === z && b[1] === z && a[0] < x && x < b[0];
+        if (staffBay) {
+          const left = [x - staffEntrance.width / 2, z], right = [x + staffEntrance.width / 2, z];
+          solidFacade(a, left, outward, colors.plaster, 'plaster');
+          solidFacade(right, b, outward, colors.plaster, 'plaster');
+          wall(left, right, colors.plaster, 3.54, staffEntrance.height, false);
+          clad(shifted(left, outward, .004), shifted(right, outward, .004), 'plaster', 3.53, staffEntrance.height);
+          for (const frameX of [left[0], right[0] - jamb]) {
+            box(frameX, .008, z - .038, jamb, staffEntrance.height, .16, colors.dark);
+            walls.push([[frameX, z], [frameX + jamb, z]]);
+          }
+          box(left[0], staffEntrance.height - jamb, z - .038, staffEntrance.width, jamb, .16, colors.dark);
+          ground(rectangle(left[0], z - .08, staffEntrance.width, .25), .015, 'concrete');
+        } else {
+          solidFacade(a, b, outward, colors.plaster, 'plaster');
         }
+        const span = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.floor(span / 1.56);
+        for (let n = 0; n < count; n += 2) {
+          const p = mix(a, b, (n + .20) / count), q = mix(a, b, (n + .48) / count);
+          if (staffBay && q[0] > x - staffEntrance.width / 2 && p[0] < x + staffEntrance.width / 2) continue;
+          wall(shifted(p, outward, .009), shifted(q, outward, .009), colors.red, 3.53, .56, false);
+        }
+      } else if (b[1] < tenancy.shopEnd && a[1] > tenancy.shopEnd) {
+        const seam = mix(a, b, (tenancy.shopEnd - a[1]) / (b[1] - a[1]));
+        solidFacade(a, seam, outward, colors.plaster, 'facade');
+        solidFacade(seam, b, outward, colors.plaster, 'plaster');
       } else if (Math.min(a[1], b[1]) > 47 || Math.min(a[0], b[0]) > 36) {
         solidFacade(a, b, outward, colors.green);
         const span = Math.hypot(b[0] - a[0], b[1] - a[1]), count = Math.floor(span / 3.7);
@@ -290,7 +353,7 @@
       } else {
         const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
         if (span > 7.0) {
-          windows(a, b, 'jysk', outward);
+          neighborWindows(a, b, 'jysk', outward);
           if (span > 25) band(a, b, outward, 'JYSK', 'blue', 3.42, 2.65, .42, .66);
         } else {
           solidFacade(a, b, outward, colors.plaster, 'facade');
@@ -323,6 +386,7 @@
 
     return {
       opaque: new Float32Array(opaque), glass: new Float32Array(glass),
+      staffDoor: createStaffDoor(box),
       shadows: new Float32Array(shadows), surfaces: Array.from(surfaces.values(), item =>
         ({ ...item, vertices: new Float32Array(item.vertices) })),
       labels, obstacles, exteriorObstacles, walls, equipment, footprint, buildingFootprint, neighborFootprint,
@@ -337,6 +401,7 @@
   }
   function blocked(scene, x, z, radius = .25) {
     if (!Number.isFinite(x) || !Number.isFinite(z) || x < -98 || x > 154 || z < -132 || z > 129) return true;
+    if (scene.staffDoor?.blocks(x, z, radius)) return true;
     if (scene.walls.some(([a, b]) => distanceToSegment(x, z, a, b) < radius)) return true;
     const overlaps = o => x > o.minX - radius && x < o.maxX + radius && z > o.minZ - radius && z < o.maxZ + radius;
     return scene.obstacles.some(overlaps) || scene.exteriorObstacles.some(overlaps);

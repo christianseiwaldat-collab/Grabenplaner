@@ -22,6 +22,8 @@
     center: Object.freeze([40, 6.15]), tangent: Object.freeze([0, 1]), normal: Object.freeze([1, 0]),
     width: 2.8, type: 'sliding', state: 'open', positionVerified: false, widthVerified: false,
   });
+  // The owner's marked bay is the recessed 4.20 m face beside the Lamprechter sign.
+  const staffEntrance = Object.freeze({ center: Object.freeze([14.65, 2.04]), width: 1.30, height: 2.18 });
 
   // Express the surrounding OSM features in the same locally calibrated axes.
   const angle = Math.atan2(-6.56, 20.16);
@@ -291,10 +293,6 @@
     }
 
     // Forecourt traffic, flush gutters and marks embedded in the asphalt.
-    const forecourtCrossing = [2.1, 8.45];
-    for (let x = 40.6; x < 46.6; x += .71) {
-      ground(rectangle(x, forecourtCrossing[0] + 2.25, x + .31, forecourtCrossing[1] - 1.1), paintY(walkwayY), 'paint');
-    }
     for (let z = 10.8; z <= 59; z += 2.53) ground(rectangle(43.05, z, 48.45, z + .095), paintY(lotY), 'paint');
     ground(rectangle(48.36, 10.8, 48.45, 58.91), paintY(lotY), 'paint');
     for (let x = 64; x < 130; x += 2.57) {
@@ -505,5 +503,5 @@
     }
   }
 
-  return Object.freeze({ dimensions, tenancy, buildingFootprint, shopEntrance, walkway, sunOffset, streetRise, groundElevation, landscape });
+  return Object.freeze({ dimensions, tenancy, buildingFootprint, shopEntrance, staffEntrance, walkway, sunOffset, streetRise, groundElevation, landscape });
 }));

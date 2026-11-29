@@ -63,6 +63,17 @@ test('the grassy banks meet the lower path and the upper street along three side
   }
 });
 
+test('the customer entrance opens onto unstriped asphalt', () => {
+  for (let x = 40.65; x < 47; x += .16) {
+    for (const z of [4.55, 5.55, 6.55, 7.25]) {
+      assert.equal(surfaceHeight('paint', x, z), -Infinity, `paint outside the entrance at ${x}, ${z}`);
+      assert.ok(Math.abs(Math.max(surfaceHeight('parking', x, z), surfaceHeight('worn', x, z))) < .02);
+    }
+  }
+  assert.ok(Number.isFinite(surfaceHeight('paint', 44, 10.84)), 'parking bay');
+  assert.ok(Number.isFinite(surfaceHeight('paint', 66, -15.55)), 'public crossing');
+});
+
 test('only the green verge lies between the two marked edges, including the narrow neck and the rounded tip', () => {
   // Independent cross sections read off the registered overhead, in metres.
   for (const [inner, outer] of [
