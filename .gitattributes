@@ -6,6 +6,8 @@ public/fonts/price-labels/*/*.txt -whitespace
 # The password corpus manifest binds the exact LF bytes, not checkout line endings.
 lib/password-policy/common-sha256.txt -text
 *.sh text eol=lf
+# Historical upload-only transition binds the original installer bytes.
+test/fixtures/offsite-module13-installer.fixture -text
 pnpm-workspace.yaml text eol=lf
 lib/database-lock-linux.py text eol=lf
 # Qualified PostgreSQL contracts and SQL bind exact source bytes on every host.
@@ -29,6 +31,8 @@ server-tools/linux/hardening/lib/*.js text eol=crlf
 server-tools/linux/hardening/module-schema.json text eol=crlf
 server-tools/linux/*.sh.in text eol=lf
 server-tools/linux/*.service.in text eol=lf
+server-tools/linux/drive-control/*.service text eol=lf
+server-tools/linux/drive-control/*.socket text eol=lf
 server-tools/linux/offsite/systemd/*.service.in text eol=lf
 server-tools/linux/offsite/systemd/*.timer.in text eol=lf
 server-tools/linux/hardening/systemd/*.service.in text eol=lf
@@ -53,5 +57,17 @@ scripts/security/fixtures/license-declarations/* -text -whitespace
 lib/vendor-patches/*.patch text eol=lf whitespace=-blank-at-eol
 test/security-msal-auth-code-backport.test.js text eol=lf
 test-support/runtime-v6/installed-addd4c3-pnpm-workspace.yaml text eol=lf
+test-support/runtime-v6/qualified-e4d8139-pnpm-workspace.yaml text eol=lf
+test-support/runtime-v6/qualified-e4d8139-package.json text eol=lf
+test-support/runtime-v6/qualified-e4d8139-pnpm-lock.yaml text eol=lf
 scripts/security/fixtures/license-extra-sources/** -text -whitespace
 scripts/security/fixtures/bsd-compat-headers/** -text -whitespace
+# Exact verifier build inputs retain pinned upstream and own compiler bytes.
+scripts/security/import-verifier-assets/** -text -whitespace
+lib/import-verifier-runtime-assets.json text eol=lf
+.github/security-semgrep-core-reuse.json text eol=lf
+
+# Release entrypoints and source-bound SAST policy require exact LF checkouts.
+server-tools/linux/lib/offsite-upload-hardening-compat.js text eol=lf
+server-tools/linux/lib/private-workspace-preflight.py text eol=lf
+scripts/security/sast-dispositions.json text eol=lf

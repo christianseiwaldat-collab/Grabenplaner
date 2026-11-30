@@ -1,6 +1,47 @@
 # Versionsstatus
 
-## v0.92.101 Beta · Quellstand
+## v0.92.107 Beta · Quellstand
+
+Im grafischen Dienstplan lassen sich Dienste an den Kanten verlängern und kürzen sowie in der Mitte verschieben. Das Verschieben in eine andere Tages­spalte behält die Person und die Dauer bei.
+
+Filialkonten zeigen die Dauer einer Sperre nach fünf falschen Passworteingaben an. Nach 30 Minuten ist die Anmeldung wieder möglich. Ein Rücksetzlink kann an die hinterlegte Adresse gesendet werden.
+
+Die Recovery-Statusanzeige übernimmt den ursprünglichen Nachttermin beim Deploy. Enthält den bisherigen Quellstand v0.92.106 Beta.
+
+Dienstplan, Urlaubsplanung, Filialbestellungen und Standortpflege können je Filiale freigegeben werden. Branding und mobile Standortübersicht nutzen die verfügbare Breite.
+
+Neue Passwörter benötigen mindestens acht Zeichen, eine Ziffer und ein Sonderzeichen. Die Prüfung gegen häufige und kompromittierte Passwörter berücksichtigt auch kürzere Kennwörter.
+
+Enthält den bisherigen Quellstand v0.92.105 Beta.
+
+Kassenbelege verlinken die Gerätehistorie. Abgeschlossene Datenbankimporte bieten Berichte als HTML, Markdown und PDF.
+Der filialbezogene Artikelbericht prüft die Artikelzuordnung zum Berichtszeitraum.
+Core Plus kann seinen Wiederherstellungsnachweis eigenständig aus Google Drive führen.
+
+Enthält den bisherigen Quellstand v0.92.104 Beta:
+
+Die Filiale Grabenweg lässt sich mit Filialplan, Ich-Perspektive und zwei Canon PRO-2000 in WebGL erkunden.
+
+Die Wochenmatrix rückt die Teamsitzung bei Platzmangel neben die Bemerkungen, damit sechs oder sieben Mitarbeiter auf eine Seite passen können.
+
+Kassenbelege und Verkaufsansichten übernehmen vorhandene Quell-Uhrzeiten. Der Beleg zeigt geprüfte Steuerbeträge, Kameranummer, Journal-Zusatztext und Verkäufer je Position unter den bestehenden Zugriffsrechten.
+
+Der Trade-Import fängt vorübergehende Fehler bei der Statusabfrage ab. Die Freigabe historischer Bestände verwendet den geprüften Fremdschlüssel für die Referenzprüfung.
+
+Enthält den bisherigen Quellstand v0.92.103 Beta:
+
+Updates können GP Core und eigene Inhalte mit einem kleineren Sicherungspunkt prüfen. Die vollständige Sales-Sicherung und nächtliche Recovery Assurance bleiben unabhängig davon erhalten.
+
+Die Einstellungen bieten manuelle vollständige Google-Drive-Sicherungen, eine bestätigte Sicherungsliste und das geschützte Löschen älterer manueller Sicherungspunkte.
+
+Eigene Artikelbilder, manuelle Änderungen und erforderliche GP-Identitäten bleiben im kleineren Sicherungspunkt enthalten. Rekonstruierbare Access-Importdaten werden bei Bedarf aus aktuellen Exporten aufgebaut.
+
+Enthält den bisherigen Quellstand v0.92.102 Beta:
+
+Importkorrekturen fuer die unabhaengige Pruefung bekannter ARTIKEL_FILIALEN-Zaehlerabweichungen und den Umgang mit optionalen Zweit-EANs.
+Die gepruefte Compilerwiederverwendung vermeidet einen unnoetigen Neubau; aktuelle Qualifikation und vollstaendige Sicherheitsscans bleiben erforderlich.
+
+Enthaelt den bisherigen Quellstand v0.92.101 Beta:
 
 Geprüfte Kassenstatistiken bleiben bei offenen Quellbelegen mit deutlich gekennzeichneten Teilvergleichen nutzbar.
 Bestätigte Kassenregeln bleiben bei Wiederimporten stabil; Berichts-PDFs weisen die betroffenen Fälle aus.
