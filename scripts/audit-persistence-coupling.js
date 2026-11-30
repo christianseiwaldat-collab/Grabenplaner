@@ -80,6 +80,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/core/emma-absence-requests.js',
   'test/emma-absence-requests-postgresql.test.js',
   'lib/persistence/postgresql/core/staffing-reservations.js',
+  'test/staffing-reservations.test.js',
   // Exact synthetic native import/recovery qualifications; no driver grant.
   "test/postgresql-import-trade-ready-validation.test.js",
   "test/postgresql-import-dynamic-af-proof-compatibility.test.js",
@@ -160,6 +161,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/operations/access-fresh-rebuild.js',
   'lib/persistence/postgresql/operations/access-replay-order.js',
   // Synthetic relational adapter qualification; no productive database access.
+  'test/postgresql-cash-rehydration.test.js',
   'test/postgresql-access-value-recipes.test.js',
   'test/access-recipe-disk-index.test.js',
   'test/postgresql-access-recovery-projection.test.js',
