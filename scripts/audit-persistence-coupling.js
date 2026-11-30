@@ -167,6 +167,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'test/postgresql-access-source-replay.test.js',
   'test/postgresql-access-fresh-rebuild.test.js',
   'test/postgresql-access-content-proof.test.js',
+  'test/postgresql-access-owned-state.test.js',
   'test/postgresql-access-replay-order.test.js',
   // Exact update-scope preference and synthetic API/UI/client contracts.
   // These pure/source-extracted tests grant no database driver or schema access.

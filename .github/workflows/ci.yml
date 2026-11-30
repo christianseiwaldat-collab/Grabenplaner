@@ -221,6 +221,7 @@ jobs:
           test/postgresql-access-source-replay.test.js
           test/postgresql-access-fresh-rebuild.test.js
           test/postgresql-access-content-proof.test.js
+          test/postgresql-access-owned-state.test.js
           test/postgresql-access-replay-order.test.js
           test/deploy-backup-scope.test.js
           test/deploy-backup-scope-api.test.js
