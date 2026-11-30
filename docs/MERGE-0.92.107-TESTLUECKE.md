@@ -21,6 +21,12 @@ Sie sind im Merge nicht enthalten. Den Originalstand liefert
 | `test/trade-customer-history.test.js` | Reparaturen und Gerätehistorie (Datei entfernt, Fixture `trade-insights-sqlite` existiert nicht mehr) |
 | `test/postgresql-access-owned-state.test.js` | Export und Import des Access-Owned-State (lief mit `node:sqlite` im Speicher; entfernt, ebenso aus CI und Audit) |
 | `test/postgresql-access-source-replay.test.js` | Echte Engine spielt generische Kassenhistorien ohne Änderung der Core-Registry ein; gewöhnlicher Trade-Replay mit GP-Ankern und gehaltener AF-Publikation; abweichender AF-Kopf ohne letzte Bestandspublikation (alle drei öffneten `openSqliteApplicationPersistence(':memory:')` und schlugen unter `--no-experimental-sqlite` in CI fehl; entfernt, die übrigen 8 Tests der Datei bleiben) |
+| `test/postgresql-cash-rehydration.test.js` | Gesamte Datei (5 Tests zur Cash-Recovery, offen über `openSqliteApplicationPersistence`; entfernt nach CI-Lauf auf `27a0283a`) |
+| `test/staffing-reservations.test.js` | Gesamte Datei (3 Tests: Emma-Grant/Topologie, stündliche Reservierung, überlappende Reservierungen) |
+| `test/data-import-af-server-composition.test.js` | Gesamte Datei (Server-Runtime behält die Verifier-Policy der Node-Asset-Factory) |
+| `test/data-import-ready-plan-validation.test.js` | Gesamte Datei (schneidet die gelöschte SQLite-Fixture aus `data-import-foundation.test.js` heraus) |
+| `test/data-import-known-af-proof.test.js` | 5 Tests ab „SQLite dynamic new-hash proof…“ (die ersten 3 Tests bleiben) |
+| `test/trade-supplier-invoices.test.js` | Quell-Zeitstempel der Lieferantenrechnungen ohne UTC-Verschiebung (nutzte die gelöschte `fixture`) |
 | `test-support/postgresql-deploy-owned-application.cjs` | Native Owned-HTTP-Hilfe (brauchte das gelöschte `sqlite-source.js`; entfernt) |
 
 ## 2. SAST-Freigaben, die neu geprüft werden müssen
