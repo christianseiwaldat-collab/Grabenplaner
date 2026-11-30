@@ -81,11 +81,11 @@ test('Native PostgreSQL article commit re-inspects fresh state and writes prices
     assert.equal(reviewed.rows[0].action, 'update');
     await repo.archiveManual(mutation({ articleNumber: article(1).articleNumber, expectedRevision: 1 }));
     const revisions = () => f.client.query('SELECT product_id,revision,description FROM trade.sales_article_revisions ORDER BY product_id,revision');
-    const before = (await revisions()).rows;
+    const before = (await revisions()).rows, pricesBefore = await count('sales_article_price_snapshots');
     await assert.rejects(importSnapshot(repo, changed, { expectedStateSha256: reviewed.stateSha256 }),
       error => error.code === PERSISTENCE_ERROR_CODES.RETRYABLE_TRANSACTION);
     assert.deepEqual((await revisions()).rows, before);
-    assert.equal(await count('sales_article_price_snapshots'), 1);
+    assert.equal(await count('sales_article_price_snapshots'), pricesBefore, 'the rejected import writes no price');
     const fresh = await repo.inspectImportSnapshot({ snapshot: changed });
     assert.notEqual(fresh.stateSha256, reviewed.stateSha256);
     assert.ok(fresh.rows[0].issueCodes.includes('archived_head'));
