@@ -20,6 +20,7 @@ Sie sind im Merge nicht enthalten. Den Originalstand liefert
 | `test/trade-movements.test.js` | Uhrzeit (`WEDatum`) und `date_only`-Status bei Warenbewegungen |
 | `test/trade-customer-history.test.js` | Reparaturen und Gerätehistorie (Datei entfernt, Fixture `trade-insights-sqlite` existiert nicht mehr) |
 | `test/postgresql-access-owned-state.test.js` | Export und Import des Access-Owned-State (lief mit `node:sqlite` im Speicher; entfernt, ebenso aus CI und Audit) |
+| `test/postgresql-access-source-replay.test.js` | Echte Engine spielt generische Kassenhistorien ohne Änderung der Core-Registry ein; gewöhnlicher Trade-Replay mit GP-Ankern und gehaltener AF-Publikation; abweichender AF-Kopf ohne letzte Bestandspublikation (alle drei öffneten `openSqliteApplicationPersistence(':memory:')` und schlugen unter `--no-experimental-sqlite` in CI fehl; entfernt, die übrigen 8 Tests der Datei bleiben) |
 | `test-support/postgresql-deploy-owned-application.cjs` | Native Owned-HTTP-Hilfe (brauchte das gelöschte `sqlite-source.js`; entfernt) |
 
 ## 2. SAST-Freigaben, die neu geprüft werden müssen
