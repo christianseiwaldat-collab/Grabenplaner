@@ -129,7 +129,9 @@ function nativeCash(work) {
       cashBackendFactory: require('../lib/persistence/repositories/cash-history-backend').createCashHistoryBackend });
     const publish = createCashPublicationRuntime({ access: f.access, vault: f.vault, scopeId: f.cash.actor.scopeId, enabled: true, policies: CASH_SOURCE_POLICIES });
     const query = (extra = {}) => ({ sourceId: 'compact-cash', dateFrom: '2026-08-01', dateTo: '2026-08-31', ...extra });
-    await work({ ...f, session, get: async () => session, plain, publish, query });
+    // Whole-source import rights are personal and never part of a role wildcard.
+    const importer = { ...session, isEmployee: true, permissions: [...new Set([...session.permissions, ...Object.values(require('../lib/data-import-access').DATA_IMPORT_PERMISSIONS)])] };
+    await work({ ...f, session, get: async () => session, importer, getImporter: async () => importer, plain, publish, query });
   });
 }
 
@@ -178,17 +180,17 @@ test('receipt device history requires the exact article and device on the same p
 test('cash completion follows durable publications and is visible only to the importing owner on native PostgreSQL', live, () => nativeCash(async f => {
   const { receipt, sourceRows, TIME: FIXTURE_TIME } = require('../test-support/postgresql-migration/cash-fixture');
   const first = await f.cash.build(sourceRows([receipt(1, '120', [{}])]));
-  assert.equal((await f.publish.operation(f.get, 'status', { sourceId: first.id })).completion, null);
+  assert.equal((await f.publish.operation(f.getImporter, 'status', { sourceId: first.id })).completion, null);
   await f.cash.activate(f.cash.request(first.id));
   const second = await f.cash.build(sourceRows([receipt(1, '150', [{ VK_Preis: '150' }])]));
   assert.notEqual(second.id, first.id);
   await f.cash.activate(f.cash.request(second.id, 1));
-  const active = (await f.publish.operation(f.get, 'status', { sourceId: second.id })).completion;
+  const active = (await f.publish.operation(f.getImporter, 'status', { sourceId: second.id })).completion;
   assert.equal(active.active, true);
   assert.equal(active.finishedAt, FIXTURE_TIME);
   assert.equal(active.previous.sourceId, first.id);
-  assert.equal((await f.publish.operation(f.get, 'status', { sourceId: first.id })).completion.active, false);
-  assert.equal((await f.publish.operation(async () => ({ ...f.session, employeeNumber: 'other-owner' }), 'status', { sourceId: second.id })).completion, null);
+  assert.equal((await f.publish.operation(f.getImporter, 'status', { sourceId: first.id })).completion.active, false);
+  assert.equal((await f.publish.operation(async () => ({ ...f.importer, employeeNumber: 'other-owner' }), 'status', { sourceId: second.id })).completion, null);
 }));
 
 test('daily reports and cash journal keep date-only times and supplements separate from revenue totals on native PostgreSQL', live, () => nativeCash(async f => {
