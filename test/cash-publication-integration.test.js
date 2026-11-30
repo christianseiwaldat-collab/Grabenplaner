@@ -115,3 +115,112 @@ async function customerMaster(f, sourceId = '00031', options = {}) {
   const synced = await source.masters.syncCustomer(input, (await source.masters.previewCustomer(input)).planHash);
   return { source, record, synced, customerId: synced.targetId };
 }
+
+// Native PostgreSQL forms of the release cash checks. The historical in-memory
+// fixture is gone on main; these run on the synthetic Core/Sales pair through
+// the real snapshot store, publication and both receipt history backends.
+const live = { skip: process.env.GP_PG_MIGRATION_LIVE !== '1' };
+function nativeCash(work) {
+  const { withReportFixture } = require('../test-support/postgresql-migration/report-fixture');
+  return withReportFixture(async f => {
+    const session = await f.resolvePrincipal('00001');
+    if (!session.permissions.includes('sales:history:finance:read')) session.permissions.push('sales:history:finance:read');
+    const plain = require('../lib/persistence/repositories/sales-history-runtime').createManagedSalesHistoryRuntime({ ...f.runtimeOptions,
+      cashBackendFactory: require('../lib/persistence/repositories/cash-history-backend').createCashHistoryBackend });
+    const publish = createCashPublicationRuntime({ access: f.access, vault: f.vault, scopeId: f.cash.actor.scopeId, enabled: true, policies: CASH_SOURCE_POLICIES });
+    const query = (extra = {}) => ({ sourceId: 'compact-cash', dateFrom: '2026-08-01', dateTo: '2026-08-31', ...extra });
+    await work({ ...f, session, get: async () => session, plain, publish, query });
+  });
+}
+
+test('receipt timestamps, device lookup and checked tax survive publication, warm summary cache and restricted sellers on native PostgreSQL', live, () => nativeCash(async f => {
+  const { receipt, sourceRows } = require('../test-support/postgresql-migration/cash-fixture');
+  const sale = receipt(1, '120', [{ KameraNr: 'DEVICE-000042' }]); sale.head.Bonzeit = '1899-12-30T16:40:27.000';
+  const built = await f.cash.build(sourceRows([sale])); await f.cash.activate(f.cash.request(built.id));
+  for (const runtime of [f.plain, f.runtime]) {
+    const find = extra => runtime.run(f.get, w => w.receipts.search(f.query(extra)));
+    const cold = await find({ deviceNumber: 'DEVICE-000042' }), warm = await find({ query: 'DEVICE-000042' });
+    assert.equal(cold.items.length, 1); assert.equal(warm.items.length, 1);
+    for (const page of [cold, warm]) {
+      assert.equal(page.items[0].time, '16:40:27.000'); assert.equal(page.items[0].dateTime, '2026-08-01T16:40:27.000');
+      assert.equal(page.items[0].net, '100.00'); assert.equal(page.items[0].tax, '20.00');
+      assert.equal(page.items[0].reconciliation.difference, '0.00');
+    }
+    assert.equal((await find({ deviceNumber: 'OTHER' })).items.length, 0);
+  }
+  const id = (await f.plain.run(f.get, w => w.receipts.search(f.query({ deviceNumber: 'DEVICE-000042' })))).items[0].id;
+  const document = runtime => runtime.run(f.get, w => w.receipts.documents({ ids: [id] }));
+  const full = (await document(f.plain)).items[0];
+  assert.deepEqual((await document(f.runtime)).items[0], full);
+  assert.equal(full.lines[0].deviceNumber, 'DEVICE-000042'); assert.equal(full.lines[0].vatRate, '20');
+  assert.equal(full.lines[0].net, '100.00'); assert.equal(full.lines[0].tax, '20.00');
+  assert.equal(full.personnel, '00002'); assert.equal(full.lines[0].personnel, '00003');
+  // The receipt workers re-read Core rights; the in-process backend honours the
+  // narrowed caller principal exactly as the historical fixture did.
+  f.session.permissions = f.session.permissions.filter(p => p !== 'sales:history:sellers:read');
+  const restricted = (await document(f.plain)).items[0];
+  assert.ok(!Object.hasOwn(restricted, 'personnel')); assert.ok(!Object.hasOwn(restricted.lines[0], 'personnel'));
+  assert.equal(restricted.time, '16:40:27.000');
+}));
+
+test('receipt device history requires the exact article and device on the same position on native PostgreSQL', live, () => nativeCash(async f => {
+  const { receipt, sourceRows } = require('../test-support/postgresql-migration/cash-fixture');
+  const built = await f.cash.build(sourceRows([receipt(1, '240', [{ EAN: '00042', KameraNr: 'DEVICE*042' }, { EAN: '00424', KameraNr: 'DEVICE-OTHER' }])]));
+  await f.cash.activate(f.cash.request(built.id));
+  for (const runtime of [f.plain, f.runtime]) {
+    const find = extra => runtime.run(f.get, w => w.receipts.search(f.query(extra)));
+    assert.equal((await find({ deviceNumber: 'DEVICE*042', deviceArticle: '00042' })).items.length, 1);
+    assert.equal((await find({ deviceNumber: 'DEVICE*042', deviceArticle: '00424' })).items.length, 0);
+    assert.equal((await find({ deviceNumber: 'DEVICE*', deviceArticle: '00042' })).items.length, 0);
+  }
+}));
+
+test('cash completion follows durable publications and is visible only to the importing owner on native PostgreSQL', live, () => nativeCash(async f => {
+  const { receipt, sourceRows, TIME: FIXTURE_TIME } = require('../test-support/postgresql-migration/cash-fixture');
+  const first = await f.cash.build(sourceRows([receipt(1, '120', [{}])]));
+  assert.equal((await f.publish.operation(f.get, 'status', { sourceId: first.id })).completion, null);
+  await f.cash.activate(f.cash.request(first.id));
+  const second = await f.cash.build(sourceRows([receipt(1, '150', [{ VK_Preis: '150' }])]));
+  assert.notEqual(second.id, first.id);
+  await f.cash.activate(f.cash.request(second.id, 1));
+  const active = (await f.publish.operation(f.get, 'status', { sourceId: second.id })).completion;
+  assert.equal(active.active, true);
+  assert.equal(active.finishedAt, FIXTURE_TIME);
+  assert.equal(active.previous.sourceId, first.id);
+  assert.equal((await f.publish.operation(f.get, 'status', { sourceId: first.id })).completion.active, false);
+  assert.equal((await f.publish.operation(async () => ({ ...f.session, employeeNumber: 'other-owner' }), 'status', { sourceId: second.id })).completion, null);
+}));
+
+test('daily reports and cash journal keep date-only times and supplements separate from revenue totals on native PostgreSQL', live, () => nativeCash(async f => {
+  const { receipt, sourceRows, raw: cashRaw } = require('../test-support/postgresql-migration/cash-fixture');
+  const data = sourceRows([receipt(1, '120', [{}])]);
+  data.KassenJournal = [cashRaw('KassenJournal', { Vorgang: '7', Filiale: '18', Datum: '2026-08-01T00:00:00.000' })];
+  data.KassenJournal_Details = [cashRaw('KassenJournal_Details', { Vorgang: '7', Filiale: '18', Datum: '2026-08-01T00:00:00.000', Beleg: '003', Bezeichnung: 'Synthetic journal', Beschreibung: 'Zusatztext Wechselgeld', Einzahlung: '5', Auszahlung: '3' })];
+  data.Tagesbericht = [cashRaw('Tagesbericht', { ZBon: '001', KoBeschreibung: 'Synthetic daily', Bondatum: '2026-08-01T00:00:00.000', Filialid: '18', Einnahmen: '12', Ausgaben: '0' })];
+  const built = await f.cash.build(data); await f.cash.activate(f.cash.request(built.id));
+  for (const [kind, description] of [['daily', 'Synthetic daily'], ['journal', 'Synthetic journal']]) {
+    const result = await f.plain.run(f.get, w => w.search(f.query({ kind, snapshot: built.manifest.fileSha256 })));
+    assert.equal(result.items.length, 1); assert.equal(result.items[0].description, description);
+    assert.equal(result.items[0].time, null); assert.equal(result.items[0].timeStatus, 'date_only');
+    if (kind === 'journal') assert.equal(result.items[0].descriptionSupplement, 'Zusatztext Wechselgeld');
+    assert.equal(result.totals, null); assert.ok(result.coverage.issues.includes('SEPARATE_CASH_DATA_NOT_SALES'));
+    const documents = await f.plain.run(f.get, async w => {
+      const search = await w.receipts.search(f.query({ kind, query: 'Synthe*' }));
+      assert.equal(search.items.length, 1); assert.equal(search.items[0].description, description); assert.equal(search.items[0].gross, null);
+      assert.equal(search.items[0].time, null); assert.equal(search.items[0].dateTime, null);
+      if (kind === 'journal') {
+        assert.equal(search.items[0].descriptionSupplement, 'Zusatztext Wechselgeld');
+        assert.equal((await w.receipts.search(f.query({ kind, query: 'Wechselgeld' }))).items.length, 1);
+      }
+      assert.equal(search.items[0].personnel, undefined);
+      return w.receipts.documents({ ids: [search.items[0].id] });
+    });
+    assert.equal(documents.items[0].inflow, kind === 'daily' ? '12.000000000000' : '5');
+    assert.equal(documents.items[0].outflow, kind === 'daily' ? '0.000000000000' : '3');
+    if (kind === 'journal') assert.equal(documents.items[0].descriptionSupplement, 'Zusatztext Wechselgeld');
+    const granted = f.session.permissions;
+    f.session.permissions = granted.filter(p => p !== 'sales:history:finance:read');
+    await assert.rejects(f.plain.run(f.get, w => w.receipts.documents({ ids: [documents.items[0].id] })), e => e.code.startsWith('IMPORT_'));
+    f.session.permissions = granted;
+  }
+}));

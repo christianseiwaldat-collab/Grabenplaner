@@ -53,3 +53,40 @@ test('Native PostgreSQL article inspection uses five SQL packets and preserves s
     assert.notEqual(fresh.stateSha256, scalar.stateSha256);
     assert.ok(fresh.rows[0].issueCodes.includes('archived_head'));
   }));
+
+test('Native PostgreSQL article commit re-inspects fresh state and writes prices through one bounded packet',
+  { skip: process.env.GP_PG_MIGRATION_LIVE !== '1' }, () => withSalesFixture(8, async f => {
+    const repo = createSalesArticleCatalogRepository(f.postgres), value = snapshot([article(1)]);
+    const { CATALOG } = require('../lib/persistence/postgresql/sales/article-price-batches');
+    assert.equal(CATALOG[0].statement, INSERT_ARTICLE_PRICES);
+    const preview = await repo.inspectImportSnapshot({ snapshot: value });
+    const { Client } = require('pg'), original = Client.prototype.query, queries = [];
+    Client.prototype.query = function (...args) {
+      const sql = typeof args[0] === 'string' ? args[0] : args[0]?.text || '';
+      queries.push({ sql, values: Array.isArray(args[1]) ? args[1] : args[0]?.values });
+      return original.apply(this, args);
+    };
+    try { await importSnapshot(repo, value, { expectedStateSha256: preview.stateSha256 }); }
+    finally { Client.prototype.query = original; }
+    const packets = queries.filter(query => query.sql === CATALOG[0].sql);
+    assert.equal(packets.length, 1);
+    const packet = packets[0].values[0], rows = typeof packet === 'string' ? JSON.parse(packet) : packet;
+    assert.ok(rows.length > 0 && rows.length <= 200);
+    assert.equal(rows.length, 1);
+    const count = async table => (await f.client.query('SELECT count(*)::int AS n FROM trade.' + table)).rows[0].n;
+    assert.equal(await count('sales_article_price_snapshots'), 1);
+    assert.equal(await count('sales_article_revisions'), 1);
+    const changed = snapshot([article(1, { description: 'Incoming update' })], 'c');
+    const reviewed = await repo.inspectImportSnapshot({ snapshot: changed });
+    assert.equal(reviewed.rows[0].action, 'update');
+    await repo.archiveManual(mutation({ articleNumber: article(1).articleNumber, expectedRevision: 1 }));
+    const revisions = () => f.client.query('SELECT product_id,revision,description FROM trade.sales_article_revisions ORDER BY product_id,revision');
+    const before = (await revisions()).rows;
+    await assert.rejects(importSnapshot(repo, changed, { expectedStateSha256: reviewed.stateSha256 }),
+      error => error.code === PERSISTENCE_ERROR_CODES.RETRYABLE_TRANSACTION);
+    assert.deepEqual((await revisions()).rows, before);
+    assert.equal(await count('sales_article_price_snapshots'), 1);
+    const fresh = await repo.inspectImportSnapshot({ snapshot: changed });
+    assert.notEqual(fresh.stateSha256, reviewed.stateSha256);
+    assert.ok(fresh.rows[0].issueCodes.includes('archived_head'));
+  }));
