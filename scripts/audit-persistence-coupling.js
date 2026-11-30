@@ -178,6 +178,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'test/postgresql-deploy-owned-native.test.js',
   'test/postgresql-cash-rehydration-native.test.js',
   // Native complete-schema owned HTTP smoke on a fixed private synthetic pair.
+  'test-support/postgresql-deploy-owned-application.cjs',
   'test-support/postgresql-deploy-owned-pair.cjs',
   'test-support/postgresql-deploy-owned-bootstrap.cjs',
   'test-support/postgresql-access-recovery-fixture.cjs',
@@ -397,6 +398,7 @@ const MIGRATION_DEVELOPMENT_DRIVER_FILES = new Set([
   // Native-only synthetic selective dump/restore; never consumes GP endpoints.
   'test/postgresql-deploy-owned-native.test.js',
   'test/postgresql-cash-rehydration-native.test.js',
+  'test-support/postgresql-deploy-owned-application.cjs',
   'test-support/postgresql-deploy-owned-pair.cjs',
   'test-support/postgresql-deploy-owned-bootstrap.cjs',
   'lib/persistence/postgresql/operations/access-recovery-projection.js',
