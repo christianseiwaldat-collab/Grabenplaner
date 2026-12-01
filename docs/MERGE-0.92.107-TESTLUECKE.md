@@ -29,18 +29,19 @@ Sie sind im Merge nicht enthalten. Den Originalstand liefert
 | `test/trade-supplier-invoices.test.js` | Quell-Zeitstempel der Lieferantenrechnungen ohne UTC-Verschiebung (nutzte die gelöschte `fixture`) |
 | `test-support/postgresql-deploy-owned-application.cjs` | Native Owned-HTTP-Hilfe (brauchte das gelöschte `sqlite-source.js`; entfernt) |
 
-## 2. SAST-Freigaben, die neu geprüft werden müssen
+## 2. SAST-Freigaben (erledigt am 01.12.2026)
 
-`scripts/security/sast-dispositions.json` wurde nach Hashes zusammengeführt. Übernommen
-wurden nur Freigaben, deren Quell- und Kontextdateien zum gemergten Stand passen
-(3074 Einträge). Für die folgenden Dateien stimmen die Hashes nicht mehr. Ihre
-Fundstellen meldet der nächste SAST-Lauf als offen:
+`scripts/security/sast-dispositions.json` wurde nach Hashes zusammengeführt (3074 gültige
+Einträge). Der SAST-Lauf auf `cb04070b` meldete 22 offene Fundstellen in
+`scripts/audit-persistence-coupling.js` (11), `public/trade-movements.js` (7),
+`public/trade-article-history.js` (2) und `public/trade-supplier-invoices.js` (2).
+Alle sind byte-gleich mit früher geprüften Stellen und wurden mit Freigabe des
+Repository-Eigentümers neu gebunden. Gültig sind sie bis 31.12.2026.
+Die Begründungen der `trade-*`-Stellen nennen Zeitstempel-Regressionstests aus Abschnitt 1.
+Diese kommen mit dem Portierungs-Branch zurück.
 
-- `scripts/audit-persistence-coupling.js`: 22 Freigaben (Datei auf beiden Seiten geändert)
-- `public/trade-movements.js`: 7 (Kontext `test/trade-movements.test.js`)
-- `public/trade-article-history.js`: 2 (Kontext `test/tradefoto-history.test.js`)
-- `public/trade-supplier-invoices.js`: 2 (Kontext `test/trade-supplier-invoices.test.js`)
-- `lib/persistence/postgresql/transfer/history.js`: 2 (Release-Freigaben; die Datei hat den `main`-Stand)
+Der Empfängerschlüssel für die verschlüsselten Sicherheitsbelege wurde am 30.11.2026
+erneuert, weil der alte private Schlüssel nicht mehr vorhanden war.
 
 ## 3. Sonstige Anpassungen im Merge
 

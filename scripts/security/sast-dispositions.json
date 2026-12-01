@@ -116110,6 +116110,974 @@
         "d41029069d2d23b8db1833c854ee81640cada4512719e1414c7642f18d608e66"
       ],
       "fingerprint": "81c90ddea4663ddb8acd51ba2f6dc82310424078e547b0fb7d8667e0f1097b9e"
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-article-history.js",
+      "start": {
+        "line": 8,
+        "column": 58
+      },
+      "end": {
+        "line": 8,
+        "column": 665
+      },
+      "fingerprint": "8b4021056dbf16e3260b96d4b70e8de86a7ad63782b35e9236b0f1b91a6e2bc8",
+      "sourceSha256": "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+      "sourceSha256Variants": [
+        "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+        "9d5be81e03ccd480e4b998c84ab948c8f72fedbafe9273ac98e8d04e621ebfec"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "Candidate provenance, source descriptions and added timestamp labels pass esc before entering the authored section/dl template. Archive-only labels are fixed conditional strings. The date helper produces strict clock text or a fixed placeholder, never HTML. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 8b4021056dbf, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-article-history.js",
+          "sha256": "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+          "sha256Variants": [
+            "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+            "9d5be81e03ccd480e4b998c84ab948c8f72fedbafe9273ac98e8d04e621ebfec"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Source and deletion timestamps are strictly formatted and then escaped. Candidate labels, article descriptions and all provenance strings retain esc."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/tradefoto-history.test.js",
+          "sha256": "394f36bb78b6fc929cd795b1bb5c9d365ec3b291661b6033386839ab81fa57b6",
+          "sha256Variants": [
+            "394f36bb78b6fc929cd795b1bb5c9d365ec3b291661b6033386839ab81fa57b6",
+            "4ea4494df2493d451adca5d9b65b917b7fe2e7f974990e1777fe705313c984ff"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-article-history.js",
+      "start": {
+        "line": 8,
+        "column": 380
+      },
+      "end": {
+        "line": 8,
+        "column": 443
+      },
+      "fingerprint": "08c4b7131c8a1b62e923f2e81a5d2c083752730e3178f1ea3b1b7ea4bed68e61",
+      "sourceSha256": "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+      "sourceSha256Variants": [
+        "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+        "9d5be81e03ccd480e4b998c84ab948c8f72fedbafe9273ac98e8d04e621ebfec"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "Candidate provenance, source descriptions and added timestamp labels pass esc before entering the authored section/dl template. Archive-only labels are fixed conditional strings. The date helper produces strict clock text or a fixed placeholder, never HTML. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 08c4b7131c8a, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-article-history.js",
+          "sha256": "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+          "sha256Variants": [
+            "8c4a496b44c65855fcba2a8ce16602e643deaa3e3a7b4306d9e2e0b3563a55fe",
+            "9d5be81e03ccd480e4b998c84ab948c8f72fedbafe9273ac98e8d04e621ebfec"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Source and deletion timestamps are strictly formatted and then escaped. Candidate labels, article descriptions and all provenance strings retain esc."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/tradefoto-history.test.js",
+          "sha256": "394f36bb78b6fc929cd795b1bb5c9d365ec3b291661b6033386839ab81fa57b6",
+          "sha256Variants": [
+            "394f36bb78b6fc929cd795b1bb5c9d365ec3b291661b6033386839ab81fa57b6",
+            "4ea4494df2493d451adca5d9b65b917b7fe2e7f974990e1777fe705313c984ff"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 15,
+        "column": 34
+      },
+      "end": {
+        "line": 15,
+        "column": 230
+      },
+      "fingerprint": "1962adb8cffa509ac2e09976d5e76016d45598ab1fa71df0871cf158e8087f1c",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 1962adb8cffa, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 15,
+        "column": 127
+      },
+      "end": {
+        "line": 15,
+        "column": 215
+      },
+      "fingerprint": "21c8e265c17797e16f941c9718c587310917fdaea8c2477998e1367520a573b6",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 21c8e265c177, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 16,
+        "column": 10
+      },
+      "end": {
+        "line": 16,
+        "column": 2271
+      },
+      "fingerprint": "ddea9f33b80dd278ddd04f0662a7de96652fb9e79c4f7f58b54c1698db46fe4f",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition ddea9f33b80d, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 16,
+        "column": 982
+      },
+      "end": {
+        "line": 16,
+        "column": 1102
+      },
+      "fingerprint": "8c32c32d6991a91f0099b8821e624879c71817fa91d24c79699ff0685b3447d0",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 8c32c32d6991, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 16,
+        "column": 1058
+      },
+      "end": {
+        "line": 16,
+        "column": 1077
+      },
+      "fingerprint": "e1c85869aa7a89e1eb76d2ef5fa12cc08fedf9e45fc99d8b51f0a279bf5be801",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition e1c85869aa7a, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 16,
+        "column": 1278
+      },
+      "end": {
+        "line": 16,
+        "column": 1375
+      },
+      "fingerprint": "d0d37db8bef789e308fe60d587a2be2830c3ad29ed9276941e347483759c729d",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition d0d37db8bef7, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/trade-movements.js",
+      "start": {
+        "line": 16,
+        "column": 1403
+      },
+      "end": {
+        "line": 16,
+        "column": 1495
+      },
+      "fingerprint": "1827e29df4cbc61aa01803b5b026c04c349274c6303b3bd3e939790a321aecc6",
+      "sourceSha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+      "sourceSha256Variants": [
+        "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+        "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "WEUM movement fields, issues, reference numbers and new clock labels pass esc. The reference label parameter is supplied only by fixed authored call-site labels, and tag output uses a closed class palette plus encoded text. The additional sections introduce no raw source markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 1827e29df4cb, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-movements.js",
+          "sha256": "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd",
+          "sha256Variants": [
+            "b657ef7b5851b739f105347017a0129d930dbb6e0859045cb1fec35f67156ea0",
+            "d6d828154f74558da325f39165117324f1956310e911eca1d15394eafb3328cd"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Movement data and source-clock strings remain escaped. Reference labels are authored call-site constants; tag classes are selected from finite internal variants."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-movements.test.js",
+          "sha256": "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+          "sha256Variants": [
+            "87b62572c84343a8129d91caddc4052c8c499242220ab03c38526a89e72bf957",
+            "b303ff3eb302ab0591863337d818f67493f37cbba7d7aa04c3c7fdb8274c6887"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.browser.security.insecure-document-method",
+      "path": "public/trade-supplier-invoices.js",
+      "start": {
+        "line": 40,
+        "column": 4
+      },
+      "end": {
+        "line": 40,
+        "column": 1060
+      },
+      "fingerprint": "59771aa9a0720072bdb4ebf495aede5cd8c3ad4b36f5e2078e81a3a6910c4e58",
+      "sourceSha256": "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+      "sourceSha256Variants": [
+        "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+        "bc54e10ac54a2f7579778f568194fed4156d1251652e34bd6f5525159bf504bb"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "Supplier-invoice table headings come from fixed column tuples, sort attributes from finite enums, and cells/clock labels from the existing escaping cell renderer. The source-data and row identifier paths remain encoded; the timestamp addition cannot introduce executable markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 59771aa9a072, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-supplier-invoices.js",
+          "sha256": "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+          "sha256Variants": [
+            "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+            "bc54e10ac54a2f7579778f568194fed4156d1251652e34bd6f5525159bf504bb"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Result columns and sort directions come from fixed tuples/enums. Cells, identifiers, source text and formatted dates pass through esc or the existing cell encoder."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-supplier-invoices.test.js",
+          "sha256": "ff8fa4cebbcb0b0f3c65291693d887c56e1a5491270e2c85dae098aea894446d",
+          "sha256Variants": [
+            "2eee712a06321cd60fe8fe8d5b6c6108913d6e52ff635d999d3a130fadb979b4",
+            "ff8fa4cebbcb0b0f3c65291693d887c56e1a5491270e2c85dae098aea894446d"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.browser.security.insecure-innerhtml",
+      "path": "public/trade-supplier-invoices.js",
+      "start": {
+        "line": 40,
+        "column": 4
+      },
+      "end": {
+        "line": 40,
+        "column": 1060
+      },
+      "fingerprint": "b91104d2f88811abc35009e4173d1a632af9cb0bcfd6144cdfefc0a256f4d35d",
+      "sourceSha256": "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+      "sourceSha256Variants": [
+        "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+        "bc54e10ac54a2f7579778f568194fed4156d1251652e34bd6f5525159bf504bb"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "Supplier-invoice table headings come from fixed column tuples, sort attributes from finite enums, and cells/clock labels from the existing escaping cell renderer. The source-data and row identifier paths remain encoded; the timestamp addition cannot introduce executable markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition b91104d2f888, same-position; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "public/trade-supplier-invoices.js",
+          "sha256": "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+          "sha256Variants": [
+            "7e1b93bc729d6924f9db05ff3624aab33f81205bdaa0710831f2373eed70ce14",
+            "bc54e10ac54a2f7579778f568194fed4156d1251652e34bd6f5525159bf504bb"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Result columns and sort directions come from fixed tuples/enums. Cells, identifiers, source text and formatted dates pass through esc or the existing cell encoder."
+        },
+        {
+          "path": "public/source-date-time.js",
+          "sha256": "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+          "sha256Variants": [
+            "24378c6e39aee211b52d25c705d84282b4a46f24d4b5b6b62f63df0f6a8bfeef",
+            "90a0645164ff00024fb85f8199e25f79dd6d41d2e572075e427285ca2d3fc425"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        },
+        {
+          "path": "test/trade-supplier-invoices.test.js",
+          "sha256": "ff8fa4cebbcb0b0f3c65291693d887c56e1a5491270e2c85dae098aea894446d",
+          "sha256Variants": [
+            "2eee712a06321cd60fe8fe8d5b6c6108913d6e52ff635d999d3a130fadb979b4",
+            "ff8fa4cebbcb0b0f3c65291693d887c56e1a5491270e2c85dae098aea894446d"
+          ],
+          "reason": "Exact source boundary reviewed for this finding. Strictly formatted/escaped values and the named existing regression boundary are retained."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2597,
+        "column": 42
+      },
+      "end": {
+        "line": 2600,
+        "column": 16
+      },
+      "fingerprint": "3bc60e2b129ebb80c3876a81720db26d67aeae94f4d38322ca379a13f6eae440",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2675:42. Historical individual producer/guard rationale: argumentIdentifier is produced by readJavaScriptIdentifier, whose grammar permits only identifier characters. Its only regex metacharacter ($) is escaped before constructing the declaration matcher. Checked-in source text is the subject. Reachability boundary: Repository coupling scanner resolves JavaScript variable declarations. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition a6418099b385, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2522: identifier escape Lines 1938: identifier lexer Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-redos",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2744,
+        "column": 10
+      },
+      "end": {
+        "line": 2744,
+        "column": 150
+      },
+      "fingerprint": "3124380dba50d564aedfd1d283648932f920a9db87008bcbc9f70d32364de35c",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2822:10. Historical individual producer/guard rationale: The fixed expression recognizes optional command prefixes, whitespace-delimited environment assignments and one optional executable-directory component. Whitespace separates assignment iterations; no input-defined regex or recursively ambiguous repetition is present. Malicious repository code is already executable by CI tests and is not a runtime HTTP input. Reachability boundary: The developer/CI coupling scanner inspects trusted checkout shell text. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition c9a794609ab4, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2668: reviewed exact recognizer Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2755,
+        "column": 21
+      },
+      "end": {
+        "line": 2755,
+        "column": 77
+      },
+      "fingerprint": "16519e38c8c8fc87ee96e9bf01acee1031c01240e3c133e759e8be4431ba0633",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2833:21. Historical individual producer/guard rationale: delimiter is capture2 of a fixed identifier-only opener ([A-Za-z_][A-Za-z0-9_]*). It cannot include regex operators. The closing expression adds only fixed whitespace/anchors. Reachability boundary: Repository coupling scanner reads shell heredoc delimiters. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 9f6875a0d02f, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2673: opener grammar precedes constructor Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2773,
+        "column": 21
+      },
+      "end": {
+        "line": 2773,
+        "column": 74
+      },
+      "fingerprint": "5d36b987ab05be3dd7a57db6de799223ff9565044444b1cdd172a139edb3482c",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2851:21. Historical individual producer/guard rationale: quote is one of two quote characters captured by the fixed opener, then passed through regex escaping. No arbitrary source text is included in the regex. Reachability boundary: Repository coupling scanner reads PowerShell here-string endings. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition a8380106de53, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2692: two-value quote source and escaping Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2893,
+        "column": 18
+      },
+      "end": {
+        "line": 2893,
+        "column": 94
+      },
+      "fingerprint": "2daef80edf0c885405b425773a0306ecfab7588751c06502d879b8527faad7bf",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2971:18. Historical individual producer/guard rationale: functionName is supplied by literal internal audit function lists/call sites. Runtime/HTTP input does not select the regex pattern. This is not a generic public search API. Reachability boundary: The internal audit extracts known JavaScript functions from checked-in source. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition dfddaa028694, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2817: constructor Lines 4794: fixed literal invocation Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-regexp",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 2906,
+        "column": 42
+      },
+      "end": {
+        "line": 2906,
+        "column": 83
+      },
+      "fingerprint": "26edb73a142cd357037b954cfce2750d991abf97b4b7403f58f64a739457c9c0",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:2984:42. Historical individual producer/guard rationale: countMatches clones pattern.source/flags; each caller supplies an internal RegExp literal/object, not a request string. This preserves a known matcher rather than compiling external syntax. Reachability boundary: The internal audit counts matches from RegExp objects passed by its own code. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition 4cf9f929e828, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 2830: internal regex clone Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-require",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 3217,
+        "column": 14
+      },
+      "end": {
+        "line": 3217,
+        "column": 52
+      },
+      "fingerprint": "6d7883969644f2cf9730aad80fadfafd87ce1b8e4d3f26780ed385c9ed13bb56",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:3292:14. Historical individual producer/guard rationale: safeRequire is a local tool helper; its current callers use fixed repository-relative paths. No HTTP handler exposes root/relativeFile and no imported backup/application data determines executable module paths. Reachability boundary: Phase4 repository audit imports fixed persistence modules from its selected checkout root. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition e44584a15ef5, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 3127: local tool wrapper Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-require",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 3470,
+        "column": 30
+      },
+      "end": {
+        "line": 3470,
+        "column": 57
+      },
+      "fingerprint": "13d62e858a33e2b4772947476257a5ac19e9e039b2fbc0fda99abe08badb81e0",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:3545:30. Historical individual producer/guard rationale: implementationPath is resolved below the reviewed SQLite operations root and rejected unless it stays within that root. binding.modulePath/exportName are checked-in migration descriptors. This is intentional audit execution of repository code, not untrusted runtime loading. Reachability boundary: Phase4 audit verifies SQLite migration bindings from an internal catalogue. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition ac173860fcc4, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 3372: containment check Lines 3382: require after containment Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-require",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 3622,
+        "column": 14
+      },
+      "end": {
+        "line": 3622,
+        "column": 52
+      },
+      "fingerprint": "bab41a50b07c14c60f02880b828b075f657e416a380fe9a4206b248742be0f45",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:3292:14. Historical individual producer/guard rationale: safeRequire is a local tool helper; its current callers use fixed repository-relative paths. No HTTP handler exposes root/relativeFile and no imported backup/application data determines executable module paths. Reachability boundary: Phase4 repository audit imports fixed persistence modules from its selected checkout root. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition e44584a15ef5, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 3127: local tool wrapper Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.unsafe-dynamic-method",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 3696,
+        "column": 14
+      },
+      "end": {
+        "line": 3698,
+        "column": 9
+      },
+      "fingerprint": "1368808942c6ef684f2252cea73510dd734ddcbf178510db065f44987d2cacb5",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:3771:14. Historical individual producer/guard rationale: module comes from a fixed internal source file and factoryName is a literal at the call sites. typeof is checked before invocation. This is repository-tool execution, not an application request method. Reachability boundary: Coupling audit creates development-only persistence adapters in its own process. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition d57f944eb3ff, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 3605: fixed internal factory dispatcher Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.audit.detect-non-literal-require",
+      "path": "scripts/audit-persistence-coupling.js",
+      "start": {
+        "line": 4402,
+        "column": 22
+      },
+      "end": {
+        "line": 4402,
+        "column": 60
+      },
+      "fingerprint": "6aafd1d6ab9d00208fff43a1e0e666da24b9dccd23928b0812654b7f1b50d91a",
+      "sourceSha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+      "sourceSha256Variants": [
+        "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+        "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P2",
+      "reason": "2026-11-20 technical continuity review from authenticated run 44805061747, attempt 1. Each complete reported span is byte-identical to the previous reviewed source. Only an exact synthetic SELECT test, an exact native read-only statement registration, and one explanatory comment were added. Existing reviewer, classifications and expiration are retained. A fresh full scan of the final commit is required. 2026-11-15 Codex technical current-source/raw-finding review; no human approval claimed. The full original scanner sink bytes are unchanged; current positions are taken from the authenticated f249 raw finding, not inferred approval. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Existing classification, priority, reviewer identity, reviewedOn and expiresOn are retained without extension. Previous individual rationale (historical source/coordinate statements): 2026-11-08 final architecture review: the sole source addition is the exact test/offsite-upload-hardening-transition.test.js literal in TEST_SPECIAL_GROUPS deployment-operations-verification. Removing that one line reproduces the complete previously reviewed file byte-for-byte after LF/CRLF normalization. This existing group grants no SQLite/PostgreSQL driver, facade, statement, configuration or production capability; the added negative-boundary regression proves those denials for the named test and adjacent unknown files. All executable scanner expressions and complete sink spans remain unchanged; each reported coordinate moves by exactly one line. Original classification/priority/expiry retained; final whole-project scan required, no broad waiver or human approval. Existing individual rationale: 2026-11-08 exact inventory delta review: removing only seven newly added literal-path/comment lines reproduces the complete main7afee472 audit source byte-for-byte after LF/CRLF normalization. The read-only receipt module joins the existing statement inventory; two explicitly named synthetic fixtures join test-only inventories. No scanner function, identifier grammar, escaping, factory caller, filesystem guard, SQL or driver boundary changes. This complete reported sink is byte-identical and its coordinates shift by exactly seven lines. Final full native scan must independently match; original classification/priority/expiry retained, no broad waiver or human approval. Existing individual rationale: 2026-11-04 forward-integration context review. Two inventory-only additions were reviewed. The exact test/sales-report-library.test.js path joins the isolated SQLite-provider test inventory; it creates an in-memory legacy fixture and exercises provider-neutral preferences, not an online adapter. The exact scripts/security/exceptions.json path joins the existing security-review metadata group because its non-executable fixture explanations name database dialects. That group explicitly grants no driver, statement, connection or runtime activation capability. Production-driver grants, runtime-provider boundaries, statement catalogs and rejection of unnamed adjacent files remain unchanged. All audit functions and filesystem guards remain AST-identical. Existing individual producer/guard rationale: Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Prior individual rationale: Complete finding-span bytes verified unchanged from 631ab4fa; surrounding release delta reviewed on 2026-11-01. Expiry retained; fresh full Linux scan must match. Previous individual rationale: Exact complete sink-line continuity verified from a65a0f9b5b6b to the article optimization on 2026-10-31; surrounding delta reviewed without extending expiry. Fresh full Linux SAST must independently match these coordinates. Retained individual rationale (older line anchors are historical): Native D evidence confirms the unchanged complete sink-line span at scripts/audit-persistence-coupling.js:4477:22. Historical individual producer/guard rationale: safeRequire iterates PHASE_6_POSTGRESQL_OPERATIONS_FILES, a fixed repository list, and records module/export errors. No request or database value becomes a module path. Reachability boundary: Phase6 audit imports an explicit list of PostgreSQL operation contract modules. Current source-context delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. This does not assert that an expanded surrounding function is AST-identical. Technical Codex review and independent technical second review; no human approval. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Bounded metadata review 2026-10-31: exactly two literal filenames and one descriptive metadata string register the read-only SAST proof helper and its synthetic tests. Full-file comparison proves all other source bytes and every complete sink span unchanged; the driver, SQL/facade and configuration guards are unmodified. The existing expiry is retained; current Linux CI must independently confirm the finding identity. The 2026-11-09 continuity review independently verified the sole literal addition of test/private-workspace-preflight.test.js to the existing deployment filesystem test set. No function, reported sink, database driver/facade, SQL statement or configuration grant changed; exact source and shifted coordinates are rebound without extending the original review deadline. Revalidated 2026-11-17 by Codex source-bound release review, not human approval: this individual scanner span is byte-exact to the previously reviewed source and the actual five-profile f73 report, with current EA coordinates. Changed shared context is independently reviewed; original classification, priority and rationale remain. A fresh final-head complete scan is still required. Revalidated 2026-11-18 against byte-identical complete finding lines from the pinned deployed source to the actual 3ae diagnostic coordinates. Changed contexts were separately reviewed. This is not a claim of scan completeness; the final candidate must pass the unchanged full scanner. Rebound 2026-12-01 after merging release 0.92.107 into main: the reported line and its guards are byte-identical to the reviewed span; only scanner position and/or bound context hashes changed.",
+      "reviewer": "Claude (rebinding of reviewed disposition a65bbaf6ae0d, same-line-text; finding span unchanged; approved by repository owner 2026-12-01)",
+      "reviewedOn": "2026-12-01",
+      "expiresOn": "2026-12-31",
+      "context": [
+        {
+          "path": "scripts/audit-persistence-coupling.js",
+          "sha256": "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+          "sha256Variants": [
+            "2c00db65aefae8340d33896b5223b462ab39f5019244e807eaf5e17060fcd0cc",
+            "eae93be61072f34f391cd3c839ae187b0e732c5bd93cb5be58a6633afced78c9"
+          ],
+          "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 4296: tool scope Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
+        }
+      ]
     }
   ]
 }
