@@ -59,7 +59,7 @@ test("all four ExcelJS dependency paths resolve the fixed minimatch", () => {
     ["exceljs","archiver","zip-stream","archiver-utils","glob"],
     ["exceljs","unzipper","fstream","rimraf","glob"],
     ["exceljs","archiver","readdir-glob"],
-  ]) assert.equal(consumer(...chain)("minimatch/package.json").version, "11.0.3");
+  ]) assert.equal(consumer(...chain)("minimatch/package.json").version, "11.0.8");
 });
 test("sync and callback glob preserve matching, exclusions, dotfiles and nonmatches", async t => {
   const cwd = fixture(t);

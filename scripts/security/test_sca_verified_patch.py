@@ -8,7 +8,8 @@ from gates import verified_patch_remediations
 
 class VerifiedSecurityBackportTests(unittest.TestCase):
     def fixture(self):
-        policy=json.loads((Path(__file__).parent/'patch-policy.json').read_text())['securityBackports'][0]
+        # Historical MSAL 5.4.0 registration (retired after the upstream 7.2.3 upgrade).
+        policy=json.loads((Path(__file__).parent/'fixtures/msal-backport-registration.json').read_text())
         policy.update(reviewedOn='2026-10-24',expiresOn='2026-11-23')
         record={name:policy[name] for name in ('advisory','package','version','patchSha256','originalTarballIntegrity','originalTarballSha256','upstreamCommit','installedTreeSha256','expiresOn')}
         record.update(status='remediated_by_verified_patch',regressionTestSha256=policy['regressionTestSha256'],regressionPassed=True,regressionPassCount=14,
@@ -26,6 +27,12 @@ class VerifiedSecurityBackportTests(unittest.TestCase):
         self.assertEqual(raw,[finding]);self.assertEqual(result['blockingFindings'],[])
         self.assertEqual(result['remediatedFindings'][0]['status'],'remediated_by_verified_patch')
         self.assertEqual({name:result['remediatedFindings'][0][name] for name in finding},finding)
+
+    def test_without_registered_backports_every_finding_stays_blocking(self):
+        _,_,finding=self.fixture()
+        result=self.apply([finding],{'passed':True,'advisoryWaivers':0,'securityBackports':[]},[])
+        self.assertEqual(result['remediatedFindings'],[]);self.assertEqual(result['blockingFindings'],[finding])
+        self.assertEqual(json.loads((Path(__file__).parent/'patch-policy.json').read_text())['securityBackports'],[])
 
     def test_new_advisory_other_package_or_different_version_stays_blocking(self):
         policy,proof,finding=self.fixture()

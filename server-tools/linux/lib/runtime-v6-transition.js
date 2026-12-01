@@ -10,6 +10,12 @@ const OLD_FINGERPRINT = "21f541a85b74ced5e5b6ec84ff2561badcd6635ad1fceb7438cb323
 const NEW_FINGERPRINT = "f9c09a999f5d6b30c0df35e714d0a5ddf0ca17880ad9190ff4bc5c068c3d95fc";
 const REVIEWED_MSAL_PATCH = Object.freeze({ package: "@azure/msal-node@5.4.0", path: "lib/vendor-patches/@azure__msal-node@5.4.0.patch",
   sha256: "bbdf16bb0cf6a18ab384b515bd8a378cc5c736698c486881c60c1cbb1cbeda01" });
+// The upstream fix (GHSA-xcx6-jx8p-x3h5) supersedes the backport. A predecessor may
+// still carry the reviewed patch; a candidate may drop it only for this exact lock entry.
+const REVIEWED_MSAL_UPGRADE = Object.freeze({ package: "@azure/msal-node", version: "7.2.3",
+  integrity: "sha512-eRIo5XuQAJrubo4514gEnmREKI35045LItjucOEK/YNQYj3LhEpYEbBdqjlu/wmd9Rcqp2c3GJ4ynFoEqby3sg==" });
+// Ordered: a later reviewed minimatch override may replace an earlier one, never the reverse.
+const REVIEWED_MINIMATCH_OVERRIDES = Object.freeze(["11.0.3", "11.0.8"]);
 const REVIEWED_GLOB_PATCH = Object.freeze({ package: "glob@7.2.3", path: "lib/vendor-patches/glob@7.2.3.patch",
   sha256: "a3adbd52146b551c396de60757d254b6a90c1f4dec601cb652096ca65ca0a617" });
 const REVIEWED_WEBAUTHN_DEPENDENCIES = Object.freeze({ "@simplewebauthn/browser": "14.0.0", "@simplewebauthn/server": "14.0.3" });
@@ -216,6 +222,15 @@ function verifyDependencyContinuity(oldRoot, candidateRoot, { requireRoot = proc
   return { exactLock: true, packageManager: previous.packageManager, lockSha256: hash(read(oldRoot, "pnpm-lock.yaml")),
     dependencySource: "qualified-root-owned-installed-tree", ...original, copiedTreeVerified: Boolean(copied) };
 }
+// True only when the candidate lock resolves exactly one MSAL Node release: the reviewed upstream-fixed one.
+function upstreamFixedMsal(lockBytes) {
+  const lock = lockBytes.toString("utf8").replaceAll("\r\n", "\n");
+  const packages = lock.split("\npackages:\n")[1]?.split("\nsnapshots:\n")[0];
+  if (packages === undefined) return false;
+  const entries = packages.split("\n").filter(line => /^  '?@azure\/msal-node@/.test(line));
+  return entries.length === 1 && packages.includes("\n  '" + REVIEWED_MSAL_UPGRADE.package + "@" + REVIEWED_MSAL_UPGRADE.version
+    + "':\n    resolution: {integrity: " + REVIEWED_MSAL_UPGRADE.integrity + "}\n");
+}
 function verifyFrozenDependencyPlan(oldRoot, candidateRoot, { requireRoot = process.platform === "linux" } = {}) {
   const metadata = root => {
     const files = {};
@@ -226,7 +241,7 @@ function verifyFrozenDependencyPlan(oldRoot, candidateRoot, { requireRoot = proc
       files[relative] = read(root, relative);
     }
     return { package: JSON.parse(files["package.json"]), packageSha256: hash(files["package.json"]), lockSha256: hash(files["pnpm-lock.yaml"]),
-      workspace: files["pnpm-workspace.yaml"], workspaceSha256: hash(files["pnpm-workspace.yaml"]) };
+      lock: files["pnpm-lock.yaml"], workspace: files["pnpm-workspace.yaml"], workspaceSha256: hash(files["pnpm-workspace.yaml"]) };
   };
   const previous = metadata(oldRoot), candidate = metadata(candidateRoot);
   for (const key of ["packageManager", "optionalDependencies", "peerDependencies", "pnpm"]) {
@@ -277,10 +292,10 @@ function verifyFrozenDependencyPlan(oldRoot, candidateRoot, { requireRoot = proc
         assert(section === "patchedDependencies:" && msalPatch === null, "The reviewed MSAL patch must occur once inside patchedDependencies");
         msalPatch = REVIEWED_MSAL_PATCH.sha256;
       } else if (value === "  # GHSA-g3hv-75wg-m249: qualify the ExcelJS glob/ZIP consumers against the fixed API.") {
-        assert(section === "overrides:" && lines[index + 1]?.replace(/\r?\n$/, "") === "  minimatch: 11.0.3");
-      } else if (value === "  minimatch: 11.0.3") {
+        assert(section === "overrides:" && REVIEWED_MINIMATCH_OVERRIDES.some(version => lines[index + 1]?.replace(/\r?\n$/, "") === "  minimatch: " + version));
+      } else if (REVIEWED_MINIMATCH_OVERRIDES.some(version => value === "  minimatch: " + version)) {
         assert(section === "overrides:" && minimatch === null, "The reviewed minimatch override must occur once inside overrides");
-        minimatch = "11.0.3";
+        minimatch = value.slice("  minimatch: ".length);
       } else if (value === "  glob@7.2.3: lib/vendor-patches/glob@7.2.3.patch") {
         assert(section === "patchedDependencies:" && globPatch === null, "The reviewed glob patch must occur once inside patchedDependencies");
         globPatch = REVIEWED_GLOB_PATCH.sha256;
@@ -294,8 +309,12 @@ function verifyFrozenDependencyPlan(oldRoot, candidateRoot, { requireRoot = proc
   assert(!before.rootOnlyWorkspace || after.rootOnlyWorkspace, "Removing the reviewed root-only workspace declaration is not permitted");
   assert(before.bodyParser === after.bodyParser || after.bodyParser === "2.4.0", "Only the reviewed body-parser security override is permitted");
   assert(before.canvas === after.canvas || after.canvas === "1.0.13", "Removing the reviewed Canvas override is not permitted");
-  assert(before.msalPatch === after.msalPatch || after.msalPatch === REVIEWED_MSAL_PATCH.sha256, "Removing the reviewed MSAL security patch is not permitted");
-  assert(!before.minimatch || after.minimatch === "11.0.3", "Removing the reviewed minimatch security override is not permitted");
+  const msalUpgrade = upstreamFixedMsal(candidate.lock);
+  assert(before.msalPatch === after.msalPatch || after.msalPatch === REVIEWED_MSAL_PATCH.sha256 || (after.msalPatch === null && msalUpgrade),
+    "Removing the reviewed MSAL security patch is not permitted");
+  assert(!after.msalPatch || !msalUpgrade, "The MSAL backport cannot be declared for the upstream-fixed MSAL release");
+  assert(!before.minimatch || REVIEWED_MINIMATCH_OVERRIDES.indexOf(after.minimatch) >= REVIEWED_MINIMATCH_OVERRIDES.indexOf(before.minimatch),
+    "Removing or downgrading the reviewed minimatch security override is not permitted");
   for (const [root, workspace] of [[oldRoot, before], [candidateRoot, after]]) if (workspace.globPatch) {
     const file = path.join(root, REVIEWED_GLOB_PATCH.path), info = fs.lstatSync(file);
     assert(info.isFile() && !info.isSymbolicLink() && info.nlink === 1 && fs.realpathSync(file) === path.resolve(file));
@@ -317,6 +336,7 @@ function verifyFrozenDependencyPlan(oldRoot, candidateRoot, { requireRoot = proc
     reviewedCanvasOverride: { previous: before.canvas, candidate: after.canvas },
     reviewedMinimatchOverride: { previous: before.minimatch, candidate: after.minimatch },
     reviewedMsalPatch: { package: REVIEWED_MSAL_PATCH.package, path: REVIEWED_MSAL_PATCH.path, previous: before.msalPatch, candidate: after.msalPatch },
+    reviewedMsalUpgrade: { package: REVIEWED_MSAL_UPGRADE.package + "@" + REVIEWED_MSAL_UPGRADE.version, candidate: msalUpgrade },
     requirements: { originalZipByteBinding: true, unprivilegedFrozenProductionBuild: true,
       freshRootPostgresqlClosureBeforePreflight: true, freshRootPostgresqlClosureAfterBuild: true } };
 }
