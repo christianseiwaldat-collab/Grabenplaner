@@ -80,6 +80,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/core/emma-absence-requests.js',
   'test/emma-absence-requests-postgresql.test.js',
   'lib/persistence/postgresql/core/staffing-reservations.js',
+  'test/staffing-reservations.test.js',
   // Exact synthetic native import/recovery qualifications; no driver grant.
   "test/postgresql-import-trade-ready-validation.test.js",
   "test/postgresql-import-dynamic-af-proof-compatibility.test.js",
@@ -160,6 +161,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/operations/access-fresh-rebuild.js',
   'lib/persistence/postgresql/operations/access-replay-order.js',
   // Synthetic relational adapter qualification; no productive database access.
+  'test/postgresql-cash-rehydration.test.js',
   'test/postgresql-access-value-recipes.test.js',
   'test/access-recipe-disk-index.test.js',
   'test/postgresql-access-recovery-projection.test.js',
@@ -167,6 +169,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'test/postgresql-access-source-replay.test.js',
   'test/postgresql-access-fresh-rebuild.test.js',
   'test/postgresql-access-content-proof.test.js',
+  'test/postgresql-access-owned-state.test.js',
   'test/postgresql-access-replay-order.test.js',
   // Exact update-scope preference and synthetic API/UI/client contracts.
   // These pure/source-extracted tests grant no database driver or schema access.
@@ -178,6 +181,7 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'test/postgresql-deploy-owned-native.test.js',
   'test/postgresql-cash-rehydration-native.test.js',
   // Native complete-schema owned HTTP smoke on a fixed private synthetic pair.
+  'test-support/postgresql-deploy-owned-application.cjs',
   'test-support/postgresql-deploy-owned-pair.cjs',
   'test-support/postgresql-deploy-owned-bootstrap.cjs',
   'test-support/postgresql-access-recovery-fixture.cjs',
@@ -397,6 +401,7 @@ const MIGRATION_DEVELOPMENT_DRIVER_FILES = new Set([
   // Native-only synthetic selective dump/restore; never consumes GP endpoints.
   'test/postgresql-deploy-owned-native.test.js',
   'test/postgresql-cash-rehydration-native.test.js',
+  'test-support/postgresql-deploy-owned-application.cjs',
   'test-support/postgresql-deploy-owned-pair.cjs',
   'test-support/postgresql-deploy-owned-bootstrap.cjs',
   'lib/persistence/postgresql/operations/access-recovery-projection.js',

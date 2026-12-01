@@ -39,6 +39,10 @@ Alle sind byte-gleich mit früher geprüften Stellen und wurden mit Freigabe des
 Repository-Eigentümers neu gebunden. Gültig sind sie bis 31.12.2026.
 Die Begründungen der `trade-*`-Stellen nennen Zeitstempel-Regressionstests aus Abschnitt 1.
 Diese kommen mit dem Portierungs-Branch zurück.
+Mit dem Portierungs-Branch (PR #123) wurden 20 dieser Freigaben erneut gebunden: 11 im
+Audit-Skript (5 neue Listeneinträge verschieben die Zeilen), 9 in `public/trade-*.js` (die
+gebundenen Testdateien enthalten wieder die Zeitstempel-Tests). Der Code der Fundstellen ist
+unverändert; Freigabe des Repository-Eigentümers am 01.12.2026, gültig bis 31.12.2026.
 
 Der Empfängerschlüssel für die verschlüsselten Sicherheitsbelege wurde am 30.11.2026
 erneuert, weil der alte private Schlüssel nicht mehr vorhanden war.

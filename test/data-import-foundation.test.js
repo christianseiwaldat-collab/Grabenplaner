@@ -152,3 +152,37 @@ test("Block 2: profile and encryption context reject unsafe field names and ambi
   })), permissionError("IMPORT_FIELD_INVALID"));
   assert.throws(() => createDataImportProtection({ encryptionKey: Buffer.alloc(32), indexKey: Buffer.alloc(32), keyId: "invalid:envelope" }), permissionError("IMPORT_PROTECTION_KEY_INVALID"));
 });
+
+test('pending evidence from the start needs a separate receipt and cannot appear as an automatic approval on native PostgreSQL',
+  { skip: process.env.GP_PG_MIGRATION_LIVE !== '1' }, () => require('../test-support/postgresql-migration/sales-fixture').withSalesFixture(8, async f => {
+    const profile = C.defineDataImportProfile(profileInput()), context = { who: { scopeId: 'test-scope', ownerId: 'test-owner' }, time: '2026-09-05T10:00:00.000Z' };
+    // Target writes stay in memory: the assertion is that review and the
+    // separate receipt never reach a writer, while run state is native.
+    const targets = [], record = action => async () => { targets.push(action); throw new Error('Synthetic writer must not run: ' + action); };
+    const writer = { read: async () => null, findExisting: async () => [], create: record('create'), update: record('update'), restore: record('restore'),
+      canRestore: async () => false, canRemove: async () => false, remove: record('remove') };
+    const proof = countProof({ context, profile }, 2, 1, { requiresExplicitApproval: true });
+    const registry = T.sourceToleranceRegistry([proof]);
+    const engine = createDataImportEngine({ repository: createDataImportRepository(f.postgres), protection: f.protection, profiles: [profile],
+      writers: { [profile.entity]: writer }, getActor: () => context.who, authorize: () => true, clock: () => context.time, sourceTolerances: registry });
+    const raw = C.normalizeDataImportManifest({ sourceInstance: 'synthetic-ledger', fileSha256: HASH, schemaSha256: profile.schemaSha256,
+      expectedRows: 1, declaredRows: 2, snapshotAt: context.time, gates: [] }, profile);
+    assert.equal(T.acceptSourceTolerances(raw, profile, registry), raw);
+    let run = await engine.start({ profileHash: profile.fingerprint, manifest: raw });
+    assert.deepEqual(run.gates, ['SOURCE_ROW_COUNT_MISMATCH']);
+    assert.equal(run.acceptedDeviations, undefined);
+    assert.deepEqual(run.availableSourceTolerances, [proof]);
+    run = await engine.stage(run.id, { expectedRevision: run.revision, startRow: 1, rows: [sourceRow()] });
+    run = await engine.seal(run.id, run.revision);
+    do { run = await engine.review(run.id, run.revision); } while (run.status === 'reviewing');
+    assert.equal(run.canApply, false);
+    const manifest = async () => (await f.client.query('SELECT manifest FROM integration.data_import_runs WHERE id=$1', [run.id])).rows[0].manifest;
+    const before = await manifest();
+    assert.equal((await engine.events(run.id)).filter(event => event.action.startsWith('import.source-tolerance.accepted')).length, 0);
+    const accepted = await engine.acceptSourceTolerance(run.id, run.revision);
+    assert.deepEqual(accepted.gates, []); assert.deepEqual(accepted.acceptedDeviations, [proof]);
+    assert.equal(accepted.id, run.id);
+    assert.equal(await manifest(), before);
+    assert.equal(accepted.sourceToleranceReceipts[0].fingerprint, proof.fingerprint);
+    assert.deepEqual(targets, []);
+  }));

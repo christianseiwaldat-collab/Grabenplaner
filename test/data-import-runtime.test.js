@@ -122,3 +122,102 @@ test('Productive Block 1: reader rejects unexpected schema and file type and awa
   reader.getTableNames=()=>[...definitions('cash').map(d=>d.name),'UnreviewedBusinessTable'];
   await assert.rejects(readTradeFotoFullSource({buffer:sourceBuffer(),kind:'cash',readerFactory:()=>reader,send:()=>{}}),code('IMPORT_SOURCE_TABLE_UNCLASSIFIED'));
 });
+
+// Native PostgreSQL runtime fixture for the release checks that previously ran
+// on the removed in-memory application database. Core and Sales are the real
+// synthetic pair; only the Access reader is replaced by in-memory tables.
+const live={skip:process.env.GP_PG_MIGRATION_LIVE!=='1'};
+async function nativeRuntimeFixture(work,{kind='trade',values={},counts={}}={}){
+ const {withCoreFixture}=require('../test-support/postgresql-migration/core-fixture');
+ const {withSalesFixture}=require('../test-support/postgresql-migration/sales-fixture');
+ const {openTwoDatabaseDevelopmentApplication}=require('../lib/persistence/postgresql/boundary/application');
+ return withCoreFixture(core=>withSalesFixture(8,async sales=>{
+  await core.application.close();await sales.application.close();
+  const app=await openTwoDatabaseDevelopmentApplication({coreUrl:process.env.GP_CORE_APP_URL,salesUrl:process.env.GP_SALES_APP_URL,stage:8,authorize:async()=>true});
+  const state={session:base()},getSession=async()=>state.session,keyVault=vault();
+  const options={access:app.provider,vault:keyVault,allowApply:true,clock:()=>TIME,
+   readSource:o=>readTradeFotoFullSource({...o,readerFactory:readerFactory(kind,values,counts),send:o.onMessage})};
+  let runtime=createDataImportRuntime(options);
+  const f={core,app,provider:app.provider,state,getSession,keyVault,options,
+   upload:(buffer=sourceBuffer())=>runtime.upload(getSession,{buffer,kind}),
+   async reload(){await runtime.stop();runtime=createDataImportRuntime(options);return runtime;},
+   async finish(source,action){let n=0;do{source=await runtime.sourceOperation(getSession,source.id,action,{expectedRevision:source.revision});
+    if(++n>700)throw new Error('Synthetic loop did not terminate');}while(source.status===({review:'reviewing',apply:'applying',undo:'reverting'}[action]));return source;},
+   async sales(sql,params=[]){return (await sales.client.query(sql,params)).rows;},
+   get runtime(){return runtime;}};
+  try{await work(f);}finally{await runtime.stop();await app.close();}
+ }));
+}
+
+test('import completion keeps the prior successfully applied source and durable phase timestamps on native PostgreSQL',live,()=>nativeRuntimeFixture(async f=>{
+ let at=TIME;f.options.clock=()=>at;await f.reload();
+ const finish=async source=>{
+  at=new Date(Date.parse(at)+60000).toISOString();
+  source=await f.finish(source,'review');assert.equal(source.reportPhases.review.finishedAt,at);
+  at=new Date(Date.parse(at)+120000).toISOString();
+  return f.finish(source,'apply');
+ };
+ const first=await finish(await f.upload());
+ at=new Date(Date.parse(at)+60000).toISOString();
+ const different=sourceBuffer();different[3999]=27;
+ const second=await finish(await f.upload(different));
+ await f.reload();
+ const current=await f.runtime.sourceOperation(f.getSession,second.id,'read');
+ assert.equal(current.status,'applied');
+ assert.equal(current.reportPhases.apply.finishedAt,at);
+ assert.equal((await f.runtime.previousCompletion(f.getSession,current)).id,first.id);
+ assert.equal(await f.runtime.previousCompletion(async()=>({...base(),employeeNumber:'another'}),current),null);
+}));
+
+test('recovery proof metadata stays private in source reads, overview and history on native PostgreSQL',live,()=>nativeRuntimeFixture(async f=>{
+ let source=await f.upload();source=await f.finish(source,'review');
+ const protection=await loadManagedDataImportProtection({access:f.provider,vault:f.keyVault});
+ await f.core.migrator.query('SET ROLE gp_core_owner');
+ try{
+  const row=(await f.core.migrator.query('SELECT id,scope_id,owner_id,revision,payload FROM gp.data_import_sources WHERE id=$1',[source.id])).rows[0];
+  const ctx=['source',row.scope_id,row.owner_id,row.id,Number(row.revision)],data=protection.open(row.payload,ctx);
+  data.complete=false;data.status='interrupted';data.error='IMPORT_SOURCE_REUPLOAD_REQUIRED';
+  data.freshSourceRecovery={format:'internal-recovery-marker',planSha256:'a'.repeat(64),requiresFreshAccess:true,previousIndependentCountProof:{privateEvidence:'PRIVATE_SOURCE_COUNT_PROOF'}};
+  assert.equal((await f.core.migrator.query('UPDATE gp.data_import_sources SET payload=$1 WHERE id=$2',[protection.seal(data,ctx),source.id])).rowCount,1);
+ }finally{await f.core.migrator.query('RESET ROLE');protection.destroy();}
+ await f.reload();
+ const views=[await f.runtime.sourceOperation(f.getSession,source.id,'read'),...(await f.runtime.overview(f.getSession)).items,...(await f.runtime.list(f.getSession,{})).items];
+ assert.equal(views.length,3);
+ for(const view of views){assert.equal(view.status,'interrupted');assert.equal(view.complete,false);assert.equal(view.requiresFreshAccess,true);
+  assert.equal(Object.hasOwn(view,'freshSourceRecovery'),false);assert.equal(JSON.stringify(view).includes('PRIVATE_SOURCE_COUNT_PROOF'),false);assert.equal(JSON.stringify(view).includes('previousIndependentCountProof'),false);
+ }
+}));
+
+{
+ const name='ARTIKEL_FILIALEN',ean='0000000000042';
+ const stock={...Object.fromEntries(H.tableFor('trade',name).columns.map(column=>[column.name,null])),EAN:ean,FilialID:18,FBestand:2};
+ const values={ARTIKEL_STAMM:[rawMaster('ARTIKEL_STAMM',{EAN:ean})],FILIALEN:[rawMaster('FILIALEN',{FilialID:'18'})],[name]:[stock]};
+ test('a new v2 stock source with verified pending evidence remains blocked until separate owner approval on native PostgreSQL',live,()=>nativeRuntimeFixture(async f=>{
+  const proof=runtimeCountProof(name,2,1,{requiresExplicitApproval:true});
+  f.options.sourceTolerances=[proof];await f.reload();
+  let source=await f.upload();source=await f.finish(source,'review');
+  const before=source.tables.find(table=>table.name===name);
+  assert.equal(before.profileHash,H.profileFor('trade',name).fingerprint);
+  assert.equal(source.status,'needs_review');assert.deepEqual(before.run.gates,['SOURCE_ROW_COUNT_MISMATCH']);
+  assert.equal(before.run.acceptedDeviations,undefined);assert.deepEqual(before.run.availableSourceTolerances,[proof]);
+  const manifest=async()=>(await f.sales('SELECT manifest FROM integration.data_import_runs WHERE id=$1',[before.run.id]))[0].manifest;
+  const members=async runId=>(await f.sales('SELECT count(*)::int AS n FROM integration.import_history_snapshot_members'+(runId?' WHERE run_id=$1':''),runId?[runId]:[]))[0].n;
+  const original=await manifest();
+  assert.equal((await f.sales("SELECT count(*)::int AS n FROM integration.data_import_events WHERE action LIKE 'import.source-tolerance.accepted%'"))[0].n,0);
+  await assert.rejects(f.runtime.sourceOperation(f.getSession,source.id,'apply',{expectedRevision:source.revision}),code('IMPORT_DECISION_GATE'));
+  assert.equal(await members(),0);
+  await f.reload();source=await f.runtime.sourceOperation(f.getSession,source.id,'read');
+  assert.deepEqual(source.tables.find(table=>table.name===name).run.gates,['SOURCE_ROW_COUNT_MISMATCH']);
+  source=await f.runtime.sourceOperation(f.getSession,source.id,'approve-counts',{expectedRevision:source.revision});
+  const accepted=source.tables.find(table=>table.name===name).run;
+  assert.equal(accepted.id,before.run.id);assert.deepEqual(accepted.gates,[]);
+  assert.deepEqual(accepted.acceptedDeviations,[proof]);assert.equal(accepted.sourceToleranceReceipts.length,1);
+  assert.equal(await manifest(),original);
+  assert.equal(await members(),0);
+  await f.reload();source=await f.runtime.sourceOperation(f.getSession,source.id,'read');
+  assert.deepEqual(source.tables.find(table=>table.name===name).run.sourceToleranceReceipts,accepted.sourceToleranceReceipts);
+  source=await f.finish(source,'apply');assert.equal(source.status,'applied');
+  assert.equal((await f.sales('SELECT status FROM integration.import_history_snapshots WHERE run_id=$1',[before.run.id]))[0].status,'published');
+  assert.equal(await members(before.run.id),1);
+ },{values,counts:{[name]:2}}));
+}
