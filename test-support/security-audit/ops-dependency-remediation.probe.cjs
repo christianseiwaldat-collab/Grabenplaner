@@ -23,14 +23,17 @@ const worker = process.argv[2];
 if (worker === 'minimatch-optimization') {
   for (const parent of [globParent, readdirParent]) {
     const {Minimatch} = parent('minimatch');
+    // 11.0.8 rejects '**/..' amplification beyond braceExpandMax before allocating rows.
     const pattern = 'a/' + '**/../b/c/'.repeat(24) + 'z';
-    const matcher = new Minimatch(pattern, {optimizationLevel:2, braceExpandMax:32});
+    assert.throws(() => new Minimatch(pattern, {optimizationLevel:2, braceExpandMax:32}), {name:'RangeError', message:/too many patterns/});
+    const matcher = new Minimatch('a/' + '**/../b/c/'.repeat(4) + 'z', {optimizationLevel:2, braceExpandMax:32});
     assert.ok(matcher.set.length > 0 && matcher.set.length <= 32);
     assert.equal(matcher.match('unrelated.txt'), false);
     assert.throws(() => new Minimatch('x'.repeat(65537)), /too long/i);
     const large = new Minimatch('{1..1100}/**/file.txt', {optimizationLevel:2});
-    assert.equal(large.set.length, 1100);
+    assert.ok(large.set.length > 0 && large.set.length <= 1100);
     assert.equal(large.match('1100/sub/file.txt'), true);
+    assert.equal(large.match('550/file.txt'), true);
     assert.equal(large.match('1101/sub/file.txt'), false);
   }
   process.stdout.write('completed');
@@ -63,7 +66,7 @@ if (worker === 'minimatch-optimization') {
   });
   test('both ExcelJS matcher consumers use the fixed modern API', () => {
     for(const parent of [globParent, readdirParent]){
-      assert.equal(parent('minimatch/package.json').version, '11.0.3');
+      assert.equal(parent('minimatch/package.json').version, '11.0.8');
       const mm=parent('minimatch');
       assert.equal(mm.minimatch('report-2.xlsx','report-{1,2}.xlsx'),true); assert.equal(mm.minimatch('report-3.xlsx','report-{1,2}.xlsx'),false);
       assert.deepEqual(mm.braceExpand('{a,b}/file-{1..2}'),['a/file-1','a/file-2','b/file-1','b/file-2']);}

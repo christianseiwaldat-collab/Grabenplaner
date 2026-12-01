@@ -15,10 +15,11 @@ eingerichtet und an einem tatsächlichen Actions-Lauf nachgewiesen werden.
   anderer Plattformen. Übertragen werden Paketmetadaten, keine Kennwörter.
 - SAST: Semgrep 1.181.0 mit vollständig hashgebundenen Python-Abhängigkeiten.
   `install_semgrep_runtime.py` bindet die offiziellen Linux-/Windows-Wheels und
-  einen reproduzierbaren Patch ausschließlich ihrer sechs Abhängigkeitsfelder
-  und des zugehörigen `RECORD`. `mcp` wird auf 1.30.0 und OpenTelemetry auf
-  1.45.1/0.66b1 angehoben. Die bisherigen Hersteller-Pins verhindern diese
-  Sicherheitsupdates auch in Semgrep 1.184.0. Python-Quellen, Binärdateien,
+  einen reproduzierbaren Patch ausschließlich ihrer sieben Abhängigkeitsfelder
+  und des zugehörigen `RECORD`. `mcp` wird auf 1.30.0, OpenTelemetry auf
+  1.45.2/0.66b2 und `wcmatch` auf 11.2 angehoben. Semgrep nutzt aus `wcmatch`
+  nur `glob.globmatch` mit `GLOBSTAR | DOTGLOB`. Die bisherigen Hersteller-Pins
+  verhindern diese Sicherheitsupdates auch in Semgrep 1.184.0. Python-Quellen, Binärdateien,
   Einstiegspunkte und Version bleiben bytegleich. Original und Ergebnis sind
   durch feste SHA256-Werte gebunden; Metadatendrift blockiert. Die Installation
   erfolgt im eigenen Venv mit normaler Pip-Abhängigkeitsauflösung,
@@ -158,18 +159,24 @@ zusätzliche `legacyFingerprint` dient ausschließlich dem Vergleich mit ältere
 Berichten ohne Spaltenbindung und wird nicht zur Freigabe verwendet.
 
 Die gesonderte `patch-policy.json` bindet die vorhandene CJS-Kompatibilitätsanpassung
-von `brace-expansion@5.0.12` sowie den konkreten Hersteller-Sicherheitsbackport für
-`@azure/msal-node@5.4.0`. Sie ignoriert keine Schwachstelle. Patch, vollständige
-Workspace-/Lock-Patchliste und installierte Bytes werden geprüft. Für MSAL sind
-Originaltarball-SRI, alle sieben geänderten Dateien, der vollständige installierte
-Paketbaum und 14 tatsächliche CJS-/ESM-Regressionsfälle erforderlich. Der OSV-Rohbefund
-bleibt erhalten; nur exakt nachweislich reparierter Code wird als
+von `brace-expansion@5.0.12`. Sie ignoriert keine Schwachstelle. Patch, vollständige
+Workspace-/Lock-Patchliste und installierte Bytes werden geprüft. Der frühere
+Hersteller-Sicherheitsbackport für `@azure/msal-node@5.4.0` (GHSA-xcx6-jx8p-x3h5) ist
+entfernt: `tedious` löst über `@azure/identity@4.14.1` jetzt `@azure/msal-node@7.2.3`
+mit der Herstellerkorrektur auf. `securityBackports` ist deshalb leer; die 14
+CJS-/ESM-Regressionsfälle laufen weiter gegen das installierte Upstream-Paket. Der
+Registrierungsvertrag bleibt für genau diese historische Identität fail-closed und wird
+über `fixtures/msal-backport-registration.json` getestet. Der OSV-Rohbefund
+bleibt erhalten; nur exakt nachweislich reparierter Code würde als
 `remediated_by_verified_patch` ausgewiesen. Neue Advisories, unvollständige Belege
 und Registry-Meldungen bleiben blockierend. `advisoryExceptions` bleibt leer.
 Alle Registrierungen laufen nach höchstens 30 Tagen ab.
 
-Für GHSA-g3hv-75wg-m249 verwendet der gesamte aktuelle ExcelJS-Abhängigkeitsgraph
-`minimatch@11.0.3`. Der alte `glob@7.2.3`-Aufrufer benötigt dazu einen auf sechs
+Für GHSA-g3hv-75wg-m249 sowie GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75 und
+GHSA-c859-jr93-m5j4 verwendet der gesamte aktuelle ExcelJS-Abhängigkeitsgraph
+`minimatch@11.0.8`. Diese Version weist `**/..`-Vervielfachung oberhalb von
+`braceExpandMax` mit einem `RangeError` ab, statt die Mustermenge stillschweigend
+zu kürzen; die begrenzte Optimierungsregression prüft genau dieses Verhalten. Der alte `glob@7.2.3`-Aufrufer benötigt dazu einen auf sechs
 Zeilen begrenzten Adapter: `Matcher.pattern` und `Matcher.test()` ersetzen die
 frühere RegExp-interne Darstellung in beiden Dateisuchern. Die Prüfung bindet
 Originaltarball-SRI, Patch, beide Dateien, vollständigen Paketbaum, Lizenz und
@@ -180,8 +187,8 @@ decken alle vier ExcelJS-Pfade, Dateiauswahl, ZIP, beide Excel-Schreibweisen,
 Importgrenzen sowie die begrenzte Optimierungsregression ab. Sie laufen auch im
 Linux-Job mit der minimal unterstützten Node-Version 22.13.0.
 
-`minimatch@11.0.3` und dessen neue Abhängigkeit
-`@isaacs/nonrecursive-glob-match@1.0.3` liefern jeweils `LICENSE.md` mit
+`minimatch@11.0.8` und dessen Abhängigkeit
+`@isaacs/nonrecursive-glob-match@1.1.0` liefern jeweils `LICENSE.md` mit
 `BlueOak-1.0.0`; diese Lizenzdateien bleiben im installierten Paket erhalten.
 `glob@7.2.3` behält seine unveränderte ISC-Lizenzdatei. Der vollständige SBOM-Lauf
 erfasst die tatsächlich eingefrorenen Versionen; der Lizenznachweis erfolgt

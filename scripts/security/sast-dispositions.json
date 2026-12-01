@@ -21526,12 +21526,12 @@
         },
         {
           "path": "pnpm-lock.yaml",
-          "sha256": "ecd95231d6a4c8bed3f7199d4b6eedb189fc2f8e9fe8fbe65b1d47201cbd1302",
+          "sha256": "4b319c7f405a48f54cc8c57b0b8a1630e188b2d87868f8e7143e15d377f6c1da",
           "sha256Variants": [
-            "e48b6c38314ab856e56219a687690a8fca4f09d5b55241adee0de84902bfa455",
-            "ecd95231d6a4c8bed3f7199d4b6eedb189fc2f8e9fe8fbe65b1d47201cbd1302"
+            "1b9c20a78ed3202928453c402491f3d0e989db3c4c1b9fe3b72806a23ac4ab4b",
+            "4b319c7f405a48f54cc8c57b0b8a1630e188b2d87868f8e7143e15d377f6c1da"
           ],
-          "reason": "Exact installed htmlparser2 parser dependency graph supporting the reviewed parseDocument call. Dependency delta reviewed 2026-10-31: only minimatch, its nonrecursive matcher, the glob compatibility patch and associated snapshot references changed. htmlparser2 and its full parser dependency graph, sanitizer source and reviewed sink remain unchanged. Existing expiry retained; no new finding pre-approved. Technical review 2026-11-15 for the later current lockfile: only the mdb-reader fast-xml-parser override/subtree changes. Exact packages AND snapshots for htmlparser2@12.0.0, domhandler@6.0.1, domutils@4.0.2, dom-serializer@3.1.1, domelementtype@3.0.0 and entities@8.1.0 are byte-identical. The unchanged schedule-note renderer uses htmlparser2, escapes text, drops blocked tags and emits only authored bounded-size span tags. This is separate from the unchanged f249 lock; final-head CI remains required."
+          "reason": "Exact installed htmlparser2 parser dependency graph supporting the reviewed parseDocument call. Dependency delta reviewed 2026-10-31: only minimatch, its nonrecursive matcher, the glob compatibility patch and associated snapshot references changed. htmlparser2 and its full parser dependency graph, sanitizer source and reviewed sink remain unchanged. Existing expiry retained; no new finding pre-approved. Technical review 2026-11-15 for the later current lockfile: only the mdb-reader fast-xml-parser override/subtree changes. Exact packages AND snapshots for htmlparser2@12.0.0, domhandler@6.0.1, domutils@4.0.2, dom-serializer@3.1.1, domelementtype@3.0.0 and entities@8.1.0 are byte-identical. The unchanged schedule-note renderer uses htmlparser2, escapes text, drops blocked tags and emits only authored bounded-size span tags. This is separate from the unchanged f249 lock; final-head CI remains required. Owner-approved rebinding 2026-12-01 (Claude technical lock review for the Dependabot remediation): only minimatch 11.0.8 with @isaacs/nonrecursive-glob-match 1.1.0, @azure/identity 4.14.1 with @azure/msal-node 7.2.3, @azure/msal-common 16.17.0 and @azure/core-process, open 11 and its helpers (wsl-utils, default-browser, bundle-name, is-in-ssh, powershell-utils, semver 7.8.6) and the dependent snapshot references change; the MSAL patch entry is removed. Exact packages AND snapshots for htmlparser2@12.0.0, domhandler@6.0.1, domutils@4.0.2, dom-serializer@3.1.1, domelementtype@3.0.0 and entities@8.1.0 remain byte-identical. Existing expiry retained; no new finding pre-approved."
         }
       ],
       "rule": "javascript.lang.security.html-in-template-string",
