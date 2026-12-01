@@ -270,7 +270,9 @@ def verified_patch_remediations(findings, verification, registrations, today=Non
             or type(verification.get('advisoryWaivers')) is not int or verification['advisoryWaivers']!=0:
         raise ValueError('Missing or invalid security-patch verification')
     records=verification.get('securityBackports')
-    if not isinstance(records,list) or not isinstance(registrations,list) or len(records)!=1 or len(records)!=len(registrations):
+    # Zero registrations is the normal state once a dependency is fixed upstream; then
+    # nothing is accounted for and every advisory finding stays blocking.
+    if not isinstance(records,list) or not isinstance(registrations,list) or len(records)>1 or len(records)!=len(registrations):
         raise ValueError('Incomplete registered security-backport proof')
     approved={}
     for policy in registrations:

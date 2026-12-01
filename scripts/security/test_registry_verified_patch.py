@@ -9,7 +9,8 @@ from gates import registry_audit_findings, verified_registry_patch_remediations
 
 class RegistryBackportTests(unittest.TestCase):
     def fixture(self):
-        policy=json.loads((Path(__file__).parent/'patch-policy.json').read_text())['securityBackports'][0]
+        # Historical MSAL 5.4.0 registration (retired after the upstream 7.2.3 upgrade).
+        policy=json.loads((Path(__file__).parent/'fixtures/msal-backport-registration.json').read_text())
         policy.update(reviewedOn='2026-10-24',expiresOn='2026-11-23')
         record={name:policy[name] for name in ('advisory','package','version','patchSha256','originalTarballIntegrity',
                 'originalTarballSha256','upstreamCommit','installedTreeSha256','expiresOn')}

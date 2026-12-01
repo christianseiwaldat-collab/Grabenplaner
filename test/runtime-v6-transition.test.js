@@ -208,6 +208,13 @@ test("Core6 permits the exact repaired matcher pair and retains it on later tran
   addReviewedMinimatch(values.oldRoot);
   assert.deepEqual(transition.verifyFrozenDependencyPlan(values.oldRoot,values.candidateRoot,{requireRoot:false}).reviewedMinimatchOverride,{previous:"11.0.3",candidate:"11.0.3"});
 });
+test("Core6 advances the reviewed matcher override from 11.0.3 to 11.0.8 but never back", t => {
+  const values = dependencyFixture(t); addReviewedMinimatch(values.oldRoot); addReviewedMinimatch(values.candidateRoot);
+  const workspace = path.join(values.candidateRoot,"pnpm-workspace.yaml");
+  fs.writeFileSync(workspace,fs.readFileSync(workspace,"utf8").replace("minimatch: 11.0.3","minimatch: 11.0.8"));
+  assert.deepEqual(transition.verifyFrozenDependencyPlan(values.oldRoot,values.candidateRoot,{requireRoot:false}).reviewedMinimatchOverride,{previous:"11.0.3",candidate:"11.0.8"});
+  assert.throws(()=>transition.verifyFrozenDependencyPlan(values.candidateRoot,values.oldRoot,{requireRoot:false}),/downgrading/);
+});
 for (const mutation of ["version","patchVersion","path","duplicateOverride","duplicatePatch","wrongSection","overrideOnly","patchOnly","patchBytes","missingPatch","linkedPatch","hardlinkedPatch","removal"]) {
   test("Core6 rejects an unqualified matcher transition: " + mutation,{skip:mutation === "linkedPatch" && process.platform === "win32" ? "File symlink creation requires Windows privileges; exercised on Linux" : false},t => {
     const values=dependencyFixture(t), files=addReviewedMinimatch(values.candidateRoot);
@@ -349,12 +356,14 @@ test("Core6 frozen plan rejects partial, changed, downgraded and extra WebAuthn 
 
 const msalPatchRelative = "lib/vendor-patches/@azure__msal-node@5.4.0.patch";
 const msalWorkspaceLine = "  '@azure/msal-node@5.4.0': " + msalPatchRelative + "\n";
+// The backport left the product tree; transitions from predecessors that still carry it bind these exact bytes.
+const msalPatchSource = path.join(__dirname, "../test-support/runtime-v6/reviewed-azure__msal-node@5.4.0.patch");
 function addReviewedMsal(root) {
   const workspace = path.join(root, "pnpm-workspace.yaml"), original = fs.readFileSync(workspace, "utf8");
   assert.ok(original.includes("patchedDependencies:\n"));
   fs.writeFileSync(workspace, original.replace("patchedDependencies:\n", "patchedDependencies:\n" + msalWorkspaceLine));
   const patch = path.join(root, msalPatchRelative); fs.mkdirSync(path.dirname(patch), { recursive: true });
-  fs.copyFileSync(path.join(__dirname, "..", msalPatchRelative), patch);
+  fs.copyFileSync(msalPatchSource, patch);
   return patch;
 }
 test("Core6 frozen dependency plan binds only the exact reviewed MSAL compatibility patch and keeps it on later transitions", t => {
@@ -367,6 +376,32 @@ test("Core6 frozen dependency plan binds only the exact reviewed MSAL compatibil
   assert.equal(retained.reviewedMsalPatch.previous, retained.reviewedMsalPatch.candidate);
   fs.writeFileSync(path.join(values.candidateRoot, "pnpm-workspace.yaml"), "allowBuilds:\n  sharp: true\noverrides:\n  qs: 6.16.1\npatchedDependencies:\n");
   assert.throws(() => transition.verifyFrozenDependencyPlan(values.oldRoot, values.candidateRoot, { requireRoot: false }), /Removing/);
+});
+const upstreamMsalLock = "lockfileVersion: '9.0'\n\npackages:\n\n  '@azure/msal-node@7.2.3':\n"
+  + "    resolution: {integrity: sha512-eRIo5XuQAJrubo4514gEnmREKI35045LItjucOEK/YNQYj3LhEpYEbBdqjlu/wmd9Rcqp2c3GJ4ynFoEqby3sg==}\n"
+  + "    engines: {node: '>=20'}\n\nsnapshots:\n\n  '@azure/msal-node@7.2.3': {}\n";
+test("Core6 frozen dependency plan drops the MSAL backport only for the exact upstream-fixed lock entry", t => {
+  const values = dependencyFixture(t); addReviewedMsal(values.oldRoot);
+  fs.writeFileSync(path.join(values.candidateRoot, "pnpm-lock.yaml"), upstreamMsalLock);
+  const actual = transition.verifyFrozenDependencyPlan(values.oldRoot, values.candidateRoot, { requireRoot: false });
+  assert.deepEqual(actual.reviewedMsalPatch, { package: "@azure/msal-node@5.4.0", path: msalPatchRelative,
+    previous: "bbdf16bb0cf6a18ab384b515bd8a378cc5c736698c486881c60c1cbb1cbeda01", candidate: null });
+  assert.deepEqual(actual.reviewedMsalUpgrade, { package: "@azure/msal-node@7.2.3", candidate: true });
+  addReviewedMsal(values.candidateRoot);
+  assert.throws(() => transition.verifyFrozenDependencyPlan(values.oldRoot, values.candidateRoot, { requireRoot: false }), /upstream-fixed/);
+});
+test("Core6 frozen dependency plan keeps the MSAL backport for any other upstream lock", t => {
+  const variants = {
+    otherVersion: upstreamMsalLock.replaceAll("7.2.3", "7.2.2"),
+    otherIntegrity: upstreamMsalLock.replace("sha512-eRIo5", "sha512-AAAA5"),
+    additionalRelease: upstreamMsalLock.replace("\nsnapshots:", "  '@azure/msal-node@5.4.0':\n    resolution: {integrity: sha512-6EZEP}\n\nsnapshots:"),
+    snapshotOnly: "lockfileVersion: '9.0'\n\npackages:\n\nsnapshots:\n\n  '@azure/msal-node@7.2.3':\n    resolution: {integrity: sha512-eRIo5XuQAJrubo4514gEnmREKI35045LItjucOEK/YNQYj3LhEpYEbBdqjlu/wmd9Rcqp2c3GJ4ynFoEqby3sg==}\n",
+  };
+  for (const [name, lock] of Object.entries(variants)) {
+    const values = dependencyFixture(t); addReviewedMsal(values.oldRoot);
+    fs.writeFileSync(path.join(values.candidateRoot, "pnpm-lock.yaml"), lock);
+    assert.throws(() => transition.verifyFrozenDependencyPlan(values.oldRoot, values.candidateRoot, { requireRoot: false }), /Removing/, name);
+  }
 });
 test("Core6 frozen dependency plan rejects other MSAL entries, altered bytes and multiple patch writer paths", t => {
   for (const change of ["version", "path", "outsideSection", "duplicate", "bytes", "hardlink", "missing"]) {
@@ -390,7 +425,7 @@ test("Core6 frozen dependency plan accepts the qualified v0.92.101 metadata secu
   fs.writeFileSync(path.join(values.candidateRoot, "pnpm-workspace.yaml"), qualifiedMetadata("pnpm-workspace.yaml"));
   fs.writeFileSync(path.join(values.candidateRoot, "pnpm-lock.yaml"), qualifiedMetadata("pnpm-lock.yaml"));
   const patch = path.join(values.candidateRoot, msalPatchRelative); fs.mkdirSync(path.dirname(patch), { recursive: true });
-  fs.copyFileSync(path.join(root, msalPatchRelative), patch);
+  fs.copyFileSync(msalPatchSource, patch);
   const actual = transition.verifyFrozenDependencyPlan(values.oldRoot, values.candidateRoot, { requireRoot: false });
   assert.equal(actual.reviewedBodyParserOverride.candidate, "2.4.0");
   assert.equal(actual.reviewedMsalPatch.candidate, sha(patch));
@@ -409,7 +444,7 @@ function actualWorkspaceFixture(t, previousCurrent = false) {
   assert.equal(original.length, 359); assert.equal(sha(actualAdddWorkspace), actualAdddWorkspaceSha256);
   for (const directory of [values.oldRoot, values.candidateRoot]) {
     const target = path.join(directory, msalPatchRelative); fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.copyFileSync(path.join(root, msalPatchRelative), target);
+    fs.copyFileSync(msalPatchSource, target);
   }
   fs.writeFileSync(path.join(values.oldRoot, "pnpm-workspace.yaml"), previousCurrent
     ? qualifiedMetadata("pnpm-workspace.yaml") : original);
@@ -424,7 +459,7 @@ test("Core6 actual installed addd workspace accepts exactly the qualified Canvas
   assert.equal(result.candidate.workspaceSha256, QUALIFIED_METADATA["pnpm-workspace.yaml"].sha256);
   assert.deepEqual(result.reviewedCanvasOverride, { previous: null, candidate: "1.0.13" });
   assert.deepEqual(result.reviewedBodyParserOverride, { previous: null, candidate: "2.4.0" });
-  assert.equal(result.reviewedMsalPatch.candidate, sha(path.join(root, msalPatchRelative)));
+  assert.equal(result.reviewedMsalPatch.candidate, sha(msalPatchSource));
   assert.equal(fs.existsSync(path.join(values.candidateRoot, "node_modules")), false);
   assert.equal(sha(actualAdddWorkspace), actualAdddWorkspaceSha256);
 });
