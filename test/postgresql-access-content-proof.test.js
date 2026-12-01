@@ -21,7 +21,8 @@ function fixture(tag,{changed=false,identityChanged=false,missing=false,tampered
  const data={quantity:'2.5',memo:'synthetic history'};
  version.payload=protection.seal({dataHash:protection.digest(data)},context);
  const hsegment={record_id:history.id,revision:history.revision,data_class:'facts',payload:protection.seal(data,[...context,'segment','facts'])};
- if(tampered)hsegment.payload=hsegment.payload.slice(0,-2)+'xx';
+ // Always change the final character; a fixed suffix is a no-op when the random ciphertext already ends with it.
+ if(tampered)hsegment.payload=hsegment.payload.slice(0,-1)+(hsegment.payload.endsWith('A')?'B':'A');
  const sales={async query(sql,args){
   if(sql.startsWith('SELECT * FROM trade.import_master_records'))return {rows:masters.filter(r=>r.id>args[0]).sort((a,b)=>a.id.localeCompare(b.id)).slice(0,args[1])};
   if(sql.startsWith('SELECT * FROM trade.import_master_segments'))return {rows:segments.filter(r=>args[0].includes(r.record_id))};
