@@ -87,8 +87,9 @@ test('native PostgreSQL separate owner receipt, shared retention and paired-key 
  const R=require('../lib/persistence/postgresql/operations/import-retention'),protection=await require('../lib/data-import-managed-protection').loadManagedDataImportProtection({access:f.provider,vault:f.keyVault,clock:()=>F.TIME});
  let row=await sourceRow(f,applied.id);row={...row,revision:Number(row.revision)};
  const data=protection.open(row.payload,['source',row.scope_id,row.owner_id,row.id,row.revision]);
- const runs=new Map((await f.sales('SELECT * FROM integration.data_import_runs')).map(run=>[run.id,run]));
- for(const event of await f.sales('SELECT * FROM integration.data_import_events WHERE action LIKE $1',[T.SOURCE_TOLERANCE_EVENT_PREFIX+'%'])){
+ // Same typed projection as the retention reader: bigint counters as integers.
+ const runs=new Map((await f.sales('SELECT id,scope_id,owner_id,profile_hash,manifest,status,revision::integer AS revision,received_count::integer AS received_count FROM integration.data_import_runs')).map(run=>[run.id,run]));
+ for(const event of await f.sales('SELECT run_id,actor_id,revision::integer AS revision,action,at::text AS at FROM integration.data_import_events WHERE action LIKE $1',[T.SOURCE_TOLERANCE_EVENT_PREFIX+'%'])){
   (runs.get(event.run_id).sourceToleranceEvents??=[]).push({runId:event.run_id,actorId:event.actor_id,revision:event.revision,action:event.action,at:event.at});}
  assert.equal(R.completeSuccessor({row,data},runs,{protection,acceptedVerifierAssets:[policy]}),false,'catalog completion remains required');
  // Isolate retention from the separately qualified catalog: this fixture supplies its completed predicate.
