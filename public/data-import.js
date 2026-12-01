@@ -3,11 +3,17 @@
   'use strict';
   const progressUI=typeof module==='object'&&module.exports?require('./data-import-progress'):globalThis.GrabenplanerImportProgress;
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const archiveErrorMessages={
+    IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED:'Die für diesen Auftrag hinterlegte Wiederherstellungsdatei fehlt. Bitte dieselbe Access-Datei erneut hochladen und danach „Übernehmen“ wählen. Die bereits eingelesenen GP-Daten bleiben erhalten.',
+    IMPORT_SOURCE_ARCHIVE_FULL:'Die Ablage für noch nicht übernommene Access-Dateien ist voll. Bitte einen nicht benötigten Import endgültig löschen oder einen geprüften Import übernehmen.',
+    IMPORT_SOURCE_ARCHIVE_INVALID:'Die gespeicherte Wiederherstellungsdatei konnte nicht geprüft werden. Bitte die Verwaltung verständigen. Die bereits bestätigten GP-Daten bleiben erhalten.',
+    IMPORT_SOURCE_ARCHIVE_NOT_APPLIED:'Die Wiederherstellungsdatei kann erst nach vollständig bestätigter Übernahme freigegeben werden. Bitte den Status aktualisieren.',
+  };
   const labels={dating:'Datenstand wird ermittelt',queued:'Wartet auf Verarbeitung',retrying:'Automatischer Wiederholungsversuch geplant',paused:'Auftrag pausiert',failed:'Auftrag benötigt Aufmerksamkeit',reading:'Datei wird bereitgestellt',interrupted:'Bereitstellung unterbrochen',staging:'Zwischenspeicherung',reviewing:'Prüfung läuft',rechecking:'Prüfung wird vorbereitet',
     needs_review:'Vorschau abgeschlossen · Prüffälle offen',ready:'Vorschau geprüft',applying:'Übernahme läuft',applied:'Übernommen',reverting:'Rücknahme läuft',reverted:'Zurückgenommen',deleting:'Endgültige Löschung begonnen',purged:'Ersetzte Importkopien bereinigt',retiring:'Importbereinigung noch nicht abgeschlossen'};
   const label=state=>labels[state]||'Prüfung erforderlich';
   const sourceState=source=>source.retirement?source.retirement.complete?'purged':'retiring':source.cashPublication?.active?'applied':source.background?.status||source.status;
-  const sourceStateLabel=source=>sourceState(source)==='applied'&&source.storage!=='cash-compact-v1'&&((source.tables||[]).some(t=>t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'||t.run?.counts?.invalid||t.run?.counts?.conflict))?'Übernommen · Prüffälle zurückgestellt':label(sourceState(source));
+  const sourceStateLabel=source=>source.background?.independentCountVerification?'Quellenzähler werden unabhängig geprüft':sourceState(source)==='applied'&&source.storage!=='cash-compact-v1'&&((source.tables||[]).some(t=>t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'||t.run?.counts?.invalid||t.run?.counts?.conflict))?'Übernommen · Prüffälle zurückgestellt':label(sourceState(source));
   const number=value=>Number(value||0).toLocaleString('de-AT');
   const sourceLabel=kind=>({cash:'Kassen-Umsätze',trade:'Stammdaten und Historie',bestell:'Bestellungen, Rechnungen und Reparaturen'})[kind]||'Unbekannte Quelle';
   const sourceFileName=source=>source.fileName||({cash:'Kassen_Umsätze.accdb',trade:'Trade_Daten.accdb',bestell:'Trade_DatenBestell.accdb',weum:'WEUM.accdb',inventur:'InventurProtokoll.accdb'})[source.kind]||'Unbekannte Datenbank';
@@ -21,6 +27,12 @@
     const approvable=!invalid&&blocked.length>0&&blocked.every(t=>t.run.gates.includes('SOURCE_ROW_COUNT_MISMATCH')&&t.run.gates.every(g=>['SOURCE_ROW_COUNT_MISMATCH','SOURCE_TOLERANCE_UNAVAILABLE'].includes(g))&&t.run.availableSourceTolerances?.length);
     return {blocked,invalid,pending,approvable};
   }
+  function renderPendingCountVerification(source,projection) {
+    if(!source.independentCountVerification?.required)return '<p>Ohne passenden unabhängigen Prüfnachweis ist keine Zählerfreigabe möglich.</p>';
+    if(source.background?.independentCountVerification)return '<p role="status">Die unabhängige Quellenprüfung läuft. Das Ergebnis erscheint hier.</p>';
+    if(source.uploadFileAvailable)return '<p>Die Quelldatei ist noch gespeichert. Mit „Prüfung fortsetzen“ kann die unabhängige Quellenprüfung erneut gestartet werden.</p>';
+    return `<p>Für die unabhängige Quellenprüfung wird derselbe Dateistand noch einmal benötigt. Bereits eingelesene Daten bleiben erhalten. Eine inzwischen geänderte Datei wird als neuer Import behandelt.</p><button type="button" data-i-upload="${escape(source.kind)}" ${!projection.prepare||source.active||projection.pendingAction?'disabled':''}>Dateistand zur Quellprüfung auswählen</button>`;
+  }
   function renderSourceAdmission(source,projection) {
     const admission=sourceAdmission(source);
     if(!source.complete||source.retirement||source.cashPublication?.active||!['ready','needs_review'].includes(source.status))return '';
@@ -28,8 +40,8 @@
     return `<aside class="data-import-review-summary"><strong>Übernahme gesperrt</strong>
       ${admission.invalid?'<p>Ungültige Daten müssen vor der Freigabe des Kassenstands korrigiert werden.</p>':''}
       ${admission.blocked.length?`<p>Quellprüfung: ${admission.blocked.map(t=>`${escape(t.name)} · ${t.run.gates.map(g=>g==='SOURCE_ROW_COUNT_MISMATCH'?'abweichender Quellzähler':escape(g)).join(', ')}`).join('; ')}.</p>`:''}
-      ${admission.pending.length?`<p>Ein unabhängiger Prüfnachweis liegt für diesen Dateistand vor:</p><ul>${admission.pending.map(({table,proof})=>`<li>${escape(table)}: ${number(proof.expectedRows)} gelesene / ${number(proof.declaredRows)} deklarierte Zeilen.<small>Nachweis: ${escape(proof.evidenceReference)}</small></li>`).join('')}</ul>
-      <button type="button" data-i-action="approve-counts" ${!projection.apply||!projection.prepare||source.active||!admission.approvable||projection.pendingAction?'disabled':''}>Geprüfte Zählerabweichung freigeben</button><p>Die Freigabe wird protokolliert. Ungültige Zeilen und offene Prüffälle bleiben zurückgestellt.</p>`:'<p>Ohne passenden unabhängigen Prüfnachweis ist keine Zählerfreigabe möglich.</p>'}</aside>`;
+      ${admission.pending.length?`<p>Ein unabhängiger Prüfnachweis liegt für diesen Dateistand vor:</p><ul>${admission.pending.map(({table,proof})=>`<li>${escape(table)}: ${number(proof.expectedRows)} gelesene / ${number(proof.declaredRows)} deklarierte Zeilen.<small>${proof.requiresExplicitApproval?`Prüfdatum: ${escape(dateTime(proof.recordedAt))} · Persönliche Freigabe ausstehend.<br>`:''}Nachweis: ${escape(proof.evidenceReference)}</small></li>`).join('')}</ul>
+      <button type="button" data-i-action="approve-counts" ${!projection.apply||!projection.prepare||source.active||!admission.approvable||projection.pendingAction?'disabled':''}>Geprüfte Zählerabweichung freigeben</button><p>Die Freigabe wird protokolliert. Ungültige Zeilen und offene Prüffälle bleiben zurückgestellt.</p>`:renderPendingCountVerification(source,projection)}</aside>`;
   }
   function renderReviewSummary(source,pendingAction,uncertainApply) {
     if(pendingAction==='apply'&&source.storage==='cash-compact-v1')return '<aside class="data-import-review-summary" role="status"><strong>Kassenstand wird übernommen …</strong><p>Die Rückmeldung des Servers steht noch aus. Der angezeigte Stand wird danach aktualisiert.</p></aside>';
@@ -54,7 +66,7 @@
     else if(invoice&&issue==='HISTORY_PARENT_KEY_MISSING')issue='Die Zuordnung zum Rechnungskopf ist unvollständig. Rechnungsnummer und Lieferant in der Quelldatei prüfen.';
     return `Zeile ${row.rowNumber} · ${states[row.state]||row.state||'Unbekannter Status'}${issue?' · '+issue:''}`;
   }
-  const errorMessage=error=>error?.name==='AbortError'?'Die Anfrage wurde unterbrochen. Bitte den Status aktualisieren; eine bereits gesendete Übernahme kann am Server weiterlaufen.':error?.message||'Der Status konnte nicht geladen werden. Bitte erneut aktualisieren.';
+  const errorMessage=error=>archiveErrorMessages[error?.code]||(error?.name==='AbortError'?'Die Anfrage wurde unterbrochen. Bitte den Status aktualisieren; eine bereits gesendete Übernahme kann am Server weiterlaufen.':error?.message||'Der Status konnte nicht geladen werden. Bitte erneut aktualisieren.');
   const issueTables=source=>(source.tables||[]).filter(t=>t.run?.counts?.invalid>0||t.run?.counts?.conflict>0);
   const issueKey=(source,runId)=>JSON.stringify([source.id,...(source.tables||[]).filter(t=>t.run?.id===runId||t.name==='ARTIKEL_STAMM').map(t=>[t.run?.id,t.run?.status,t.run?.counts?.invalid,t.run?.counts?.conflict])]);
   function renderIssues(source,projection) {
@@ -91,6 +103,12 @@
     return `<div class="data-import-scroll data-import-source-table" tabindex="0" role="region" aria-label="Datenquellen und Datenstand"><table><caption>Datenquellen · Details mit Klick auf den Namen</caption><thead><tr><th scope="col">Datenquelle</th><th scope="col">Datenstand</th></tr></thead><tbody>${items.map(s=>`<tr${s.id===selectedId?' class="is-selected"':''}><th scope="row"><button type="button" data-i-source="${escape(s.id)}"${s.id===selectedId?' aria-current="true"':''}>${escape(sourceFileName(s))}</button><small>${escape(sourceStateLabel(s))}${s.uploadFileAvailable?' · Access-Datei noch vorhanden':''}</small>${!s.fileName?'<small>Bei älteren Importen ohne Originalnamen wird der Dateityp angezeigt.</small>':''}</th><td>${contentDate(s)}</td></tr>`).join('')}</tbody></table></div>`;
   }
   const defaultCatalog=[['trade','Trade_Daten.accdb'],['cash','Kassen_Umsätze.accdb'],['bestell','Trade_DatenBestell.accdb']].map(([kind,fileName])=>({kind,fileName,purpose:sourceLabel(kind),group:'recommended',available:true}));
+  const fileSelectionIssue=(name,kind,catalog=defaultCatalog)=>{
+    const known=catalog.find(source=>typeof source.fileName==='string'&&source.fileName.toLowerCase()===name.toLowerCase());
+    if(known?.available===false)return 'IMPORT_SOURCE_UNSUPPORTED';
+    const recognized=known?.kind||kindForFile(name);
+    return recognized&&recognized!==kind?'IMPORT_SOURCE_FILE_KIND_MISMATCH':null;
+  };
   function renderOverview(items=[],selectedId,context={},complete=true) {
     const catalog=context.sourceCatalog||defaultCatalog;
     const latest=new Map(items.map(source=>[source.kind,source]));
@@ -106,22 +124,36 @@
       (catalog.some(s=>s.group==='local')?`<details class="data-import-other"><summary>Lokal behalten · kein Import vorgesehen</summary><ul>${catalog.filter(s=>s.group==='local').map(s=>`<li><strong>${escape(s.fileName)}</strong><small>${escape(s.purpose)}</small></li>`).join('')}</ul></details>`:'')+
       (!complete?'<p class="data-import-note">Die Übersicht enthält die neuesten gefundenen Importe. Nicht gefundene Quellen können in älteren Importen liegen; bitte den Importverlauf prüfen.</p>':'');
   }
+  function renderCountEvidence(table,proof) {
+    if(!proof.requiresExplicitApproval)return `<aside class="data-import-tolerance"><strong>Bestätigte Quellzähler-Abweichung · ${escape(table.name)}</strong><p>${number(proof.expectedRows)} lesbare / ${number(proof.declaredRows)} deklarierte Zeilen. Nur für diesen Dateistand akzeptiert.</p><small>Freigabe: ${escape(proof.approvalReference)} · ${escape(proof.recordedAt)}<br>Prüfnachweis: ${escape(proof.evidenceReference)} · ${escape(proof.id)}</small></aside>`;
+    const approved=!!table.run?.sourceToleranceReceipts?.some(receipt=>receipt.fingerprint===proof.fingerprint);
+    return `<aside class="data-import-tolerance"><strong>${approved?'Bestätigte':'Geprüfte'} Quellzähler-Abweichung · ${escape(table.name)}</strong><p>${number(proof.expectedRows)} lesbare / ${number(proof.declaredRows)} deklarierte Zeilen. ${approved?'Persönliche Freigabe für diesen Dateistand protokolliert.':'Persönliche Freigabe ausstehend.'}</p><small>Prüfdatum: ${escape(dateTime(proof.recordedAt))}<br>Prüfnachweis: ${escape(proof.evidenceReference)} · ${escape(proof.id)}</small></aside>`;
+  }
   function renderSource(source,projection={}) {
     if(source.retirement) return `<header><h3>${escape(sourceFileName(source))}</h3><p>${escape(label(sourceState(source)))} · Datenstand: ${contentDate(source)}</p></header><p class="data-import-note">${source.retirement.complete?'Die ersetzten Roh-, Prüf- und Rücknahmekopien wurden entfernt.':'Die Bereinigung ist noch nicht abgeschlossen. Der gespeicherte Stand kann unter Einstellungen → System &amp; Backups → VPS-Speicher erneut geprüft werden.'} Geschäftsdaten und benötigte Zuordnungen bleiben erhalten. Für diesen Vorgänger ist keine Rücknahme mehr verfügbar.</p>`;
     const tables=source.tables||[], received=tables.reduce((n,t)=>n+(t.run?.receivedRows||0),0), expected=tables.reduce((n,t)=>n+t.declaredRows,0),job=source.background;
     const totals=progressUI.summarize(source),applied=totals.confirmed,takingOver=job?.phase==='applying'||['applying','applied'].includes(source.status),jobName=job?.phase==='content-date'?'Ermittlung des Datenstands':job?.phase==='applying'?'Übernahme':'Prüfung';
-    const fileDeleted=job?.error==='IMPORT_JOB_FILE_DELETED';
+    const fileDeleted=job?.error==='IMPORT_JOB_FILE_DELETED'||job?.error==='IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED',archiveIssue=archiveErrorMessages[job?.error];
     const cashTakeover=takingOver&&source.storage==='cash-compact-v1';
+    const reportAvailable=source.complete&&!source.retirement&&!source.catalogUpdatePending&&(source.status==='applied'||
+      source.cashPublication?.active||source.cashPublication?.reportAvailable);
     return `<header><h3>${escape(sourceFileName(source))}</h3><p>${escape(sourceStateLabel(source))} · Datenstand: ${contentDate(source)}</p></header>
+      ${reportAvailable?`<div class="data-import-actions" role="group" aria-label="Import-Abschlussbericht">
+        <strong>Abschlussbericht</strong>
+        <button type="button" data-i-report="html">HTML</button>
+        <button type="button" data-i-report="md">Markdown</button>
+        <button type="button" data-i-report="pdf">PDF</button>
+      </div>`:''}
       ${progressUI.render(source,projection.progressTracker)}
       ${cashTakeover?'<p>Die Zuordnungen werden geprüft und der gesamte Kassenstand gemeinsam freigegeben. Bis zum erfolgreichen Abschluss bleibt der bisherige Kassenstand aktiv.</p>':takingOver?`<p>${number(applied)} / ${number(totals.eligible)} Zeilen übernommen oder unverändert bestätigt · ${number(tables.filter(t=>t.run?.status==='applied'&&t.deferred!=='INCOMPLETE_STOCK_SNAPSHOT').length)} / ${number(tables.filter(t=>t.deferred!=='INCOMPLETE_STOCK_SNAPSHOT').length)} Tabellen abgeschlossen.</p>`:''}
       ${source.currentStep&&!tables.some(t=>t.name===source.currentStep.table)&&source.currentStep.table!=='Artikelkatalog'&&source.status!=='applied'?`<p>${escape(source.currentStep.table)} · ${escape(label(source.currentStep.phase))}</p>`:''}
-      <p class="data-import-note">${source.uploadFileAvailable?'Die Access-Datei ist für diesen Auftrag vorübergehend gespeichert.':'Keine Access-Datei auf dem Server gespeichert.'} Die Daten und Importprotokolle im GP bleiben erhalten.</p>
+      <p class="data-import-note">${source.sourceRecoveryError?escape(archiveErrorMessages[source.sourceRecoveryError]||archiveErrorMessages.IMPORT_SOURCE_ARCHIVE_INVALID):source.uploadFileAvailable?'Die Access-Datei ist für diesen Auftrag vorübergehend gespeichert.':source.sourceRecoveryAvailable===true?'Die ursprüngliche Access-Datei ist verschlüsselt für die Wiederherstellung hinterlegt.':source.sourceRecoveryAvailable===false?'Für diesen Dateistand ist noch keine ursprüngliche Access-Datei zur Wiederherstellung hinterlegt. Sie können dieselbe Datei erneut hochladen; die Übernahme bleibt auch ohne erneuten Upload möglich.':'Keine Access-Datei auf dem Server gespeichert.'} Die Daten und Importprotokolle im GP bleiben erhalten.</p>
       ${source.selection?`<p class="data-import-note">${source.kind==='lieferantenrechnungen'?'Lieferantenrechnungen: nur benötigte Kopf- und Artikeldaten. Teilzahlungen, Zahlungsstatus und Adressdaten werden nicht übernommen.':source.kind==='inventur'?'Kompakter Inventurimport: belegte Inventuren als Zusammenfassung; auf Positionsebene nur Differenzen und Mengenprüffälle. Unveränderte Zählstände bleiben in Ihrer lokalen Quelldatei.':'Begrenzter Import: Warenbewegungen und historische Artikelreferenzen. Gelöschte Artikel werden als Historie gespeichert und nicht wieder aktiviert.'}</p><p class="data-import-note">${(source.selection.tables||[]).map(t=>`${escape(t.name)}: ${number(t.selectedRows)} ausgewählt aus ${number(t.sourceRows)} Quellzeilen`).join(' · ')}</p>`:''}
       ${source.uploadFileAvailable?`<button type="button" data-i-delete-upload ${!projection.prepare||source.active?'disabled':''}>Access-Datei löschen</button>`:''}
       ${projection.prepare&&!source.cashPublication?.active&&!['applying','applied','reverting','reverted'].includes(source.status)&&!tables.some(t=>['applying','applied','reverting','reverted'].includes(t.run?.status))?`<button type="button" data-i-delete-source ${source.active?'disabled':''}>${source.status==='deleting'?'Endgültige Löschung fortsetzen':'Nicht übernommenen Import endgültig löschen'}</button><p class="data-import-note">Entfernt auch die eingelesenen Importdaten dieser Quelle vom Server. Bereits übernommene oder freigegebene Datenquellen sind geschützt.</p>`:''}
       ${source.storage==='cash-compact-v1'?'<p class="data-import-note">Gesamte Kassenhistorie · alle Zeiträume · alle Filialen in einem Import.</p>':''}
-      ${job?`<p role="status">${fileDeleted?'Die Access-Datei ist gelöscht. Zum Fortsetzen dieselbe Datei erneut hochladen; bereits eingelesene GP-Daten bleiben erhalten.':['queued','reading','reviewing','applying','dating'].includes(job.status)?'Der Server arbeitet selbstständig weiter. Sie können den GP schließen.':job.status==='retrying'?`Ein vorübergehender Fehler ist aufgetreten. Wiederholungsversuch ${number(job.retries)} von ${number(job.maxRetries)} ist für ${escape(new Date(job.nextAt).toLocaleString('de-AT'))} geplant; kein erneuter Upload nötig.`:job.status==='paused'?`Die ${jobName} ist pausiert. Sie können sie ohne erneuten Upload fortsetzen.`:'Die automatischen Versuche wurden angehalten. Sie können den Auftrag am gespeicherten Stand erneut versuchen.'}</p>
+      ${job?`<p role="status">${archiveIssue?escape(archiveIssue):fileDeleted?'Die Access-Datei ist gelöscht. Zum Fortsetzen dieselbe Datei erneut hochladen; bereits eingelesene GP-Daten bleiben erhalten.':['queued','reading','reviewing','applying','dating'].includes(job.status)?'Der Server arbeitet selbstständig weiter. Sie können den GP schließen.':job.status==='retrying'?`Ein vorübergehender Fehler ist aufgetreten. Wiederholungsversuch ${number(job.retries)} von ${number(job.maxRetries)} ist für ${escape(new Date(job.nextAt).toLocaleString('de-AT'))} geplant; kein erneuter Upload nötig.`:job.status==='paused'?`Die ${jobName} ist pausiert. Sie können sie ohne erneuten Upload fortsetzen.`:'Die automatischen Versuche wurden angehalten. Sie können den Auftrag am gespeicherten Stand erneut versuchen.'}</p>
+        ${job.error==='IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED'?`<button type="button" data-i-upload="${escape(source.kind)}" ${!projection.prepare||source.active?'disabled':''}>Dieselbe Access-Datei auswählen</button>`:''}
         ${job.error?`<details><summary>Technischer Hinweis</summary><p>${escape(job.error)}</p></details>`:''}
         <div class="data-import-actions">${fileDeleted?'':['paused','failed'].includes(job.status)?`<button type="button" data-i-job="retry" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} fortsetzen</button>`:`<button type="button" data-i-job="pause" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} pausieren</button>`}</div>`
         :source.error?`<p role="status">Unterbrechung: ${escape(source.error)}. Bitte denselben Dateistand erneut auswählen; bereits geprüfte Pakete bleiben erhalten.</p>`:''}
@@ -142,14 +174,14 @@
       ${source.storage==='cash-compact-v1'?`<p class="data-import-note">${number(source.verifiedRows)} gespeicherte Zeilen vollständig zurückgelesen und verglichen. Die Filialzuordnung dient nur der Auswertung; sie schränkt den Import nicht ein.</p>`:''}
       <p class="data-import-note">${number(received)} gelesene / ${number(expected)} ${source.selection?'ausgewählte':'deklarierte'} Zeilen · Hochgeladen: ${escape(dateTime(source.createdAt))} · GP-Bearbeitung: ${escape(dateTime(source.updatedAt||source.createdAt))}</p><p class="data-import-note">Dateifingerabdruck <code>${escape(source.fileSha256)}</code></p>
       ${source.contentDate?.evidence?`<p class="data-import-note">Datenstand ermittelt aus ${escape(source.contentDate.evidence.table)} · ${escape(source.contentDate.evidence.field)}.</p>`:''}
-      ${tables.flatMap(t=>(t.run?.acceptedDeviations||[]).map(p=>`<aside class="data-import-tolerance"><strong>Bestätigte Quellzähler-Abweichung · ${escape(t.name)}</strong><p>${number(p.expectedRows)} lesbare / ${number(p.declaredRows)} deklarierte Zeilen. Nur für diesen Dateistand akzeptiert.</p><small>Freigabe: ${escape(p.approvalReference)} · ${escape(p.recordedAt)}<br>Prüfnachweis: ${escape(p.evidenceReference)} · ${escape(p.id)}</small></aside>`)).join('')}
+      ${tables.flatMap(t=>(t.run?.acceptedDeviations||[]).map(p=>renderCountEvidence(t,p))).join('')}
       ${tables.flatMap(t=>(t.run?.sourceToleranceReceipts||[]).map(r=>`<p class="data-import-note">Freigabe protokolliert · ${escape(t.name)} · ${escape(dateTime(r.recordedAt))} · Akteur ${escape(r.actorId)} · Revision ${number(r.revision)}<br>Nachweis-Fingerabdruck: <code>${escape(r.fingerprint)}</code></p>`)).join('')}
       ${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-action="undo" ${!projection.undo||source.active||!['applied','applying','reverting'].includes(source.status)?'disabled':''}>Rücknahme starten / fortsetzen</button>`}
       <div class="data-import-scroll" tabindex="0" role="region" aria-label="Tabellen und Prüfstatus"><table><thead><tr><th scope="col">Quelltabelle</th><th scope="col">Gelesen / ${source.selection?'ausgewählt':'deklariert'}</th><th scope="col">Status / Hinweise</th><th scope="col">Prüfung</th></tr></thead><tbody>
       ${tables.map(t=>`<tr><td>${escape(t.name)}</td><td>${number(t.run?.receivedRows)} / ${number(t.declaredRows)}</td><td>${escape(t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'?'Bestandsaufnahme zurückgestellt':label(t.run?.status||'staging'))}${t.run?.counts?.invalid?` · ${number(t.run.counts.invalid)} ungültig`:''}${t.run?.counts?.conflict?` · ${number(t.run.counts.conflict)} offene Prüffälle`:''}${source.kind==='lieferantenrechnungen'&&t.name==='Rechnungsdetails_A'&&t.run?.status==='needs_review'&&invoiceHeads(source)&&invoiceHeads(source).run?.status!=='applied'?'<small class="data-import-table-hint">Erneute Prüfung nach Übernahme der Rechnungsköpfe aus derselben Datei. Einzelne Gründe: „Zeilenstatus“.</small>':''}${t.run?.gates?.length?` · ${t.run.gates.map(escape).join(', ')}`:''}</td><td>${t.run?`${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-log="${escape(t.run.id)}">Protokoll</button> `}<button type="button" data-i-rows="${escape(t.run.id)}">Zeilenstatus</button>${projection.undo&&['applied','applying','reverting'].includes(t.run.status)?` <button type="button" data-i-undo-preview="${escape(t.run.id)}">Rücknahme prüfen</button>`:''}`:'–'}</td></tr>`).join('')}
       </tbody></table></div><p class="data-import-note">Nicht übernommene technische Tabellen: ${(source.excludedTableNames||[]).map(escape).join(', ')||'Noch nicht ermittelt'}.</p></details>`;
   }
-  function mount(root,{api,confirmAction=message=>globalThis.confirm(message)}) {
+  function mount(root,{api,rawApi,confirmAction=message=>globalThis.confirm(message)}) {
     const body=root.querySelector('[data-import-body]');
     let disposed=false,generation=0,controller=null,timer=null,context=null,selected=null,cursor=null,sourcePage={},working=false,pendingAction=null,unconfirmedCashSource=null,logState=null,publicationView=null,uploadPolicySave=null;
     const progressTracker=progressUI.createTracker();let issueView=null;
@@ -161,7 +193,11 @@
     const cancel=()=>{generation++;controller?.abort();controller=null;clearTimeout(timer);working=false;pendingAction=null;uploadPolicySave=null;if(issueView?.loading)issueView=null;};
     async function request(url,options={}) {return api(url,{...options,signal:controller?.signal});}
     const post=(url,data={})=>request(url,{method:'POST',body:JSON.stringify(data)});
-    const message=text=>{if(el('message'))el('message').textContent=text;};
+    // A successful status read must not clear unrelated upload or action feedback.
+    const refreshErrors=new WeakSet();
+    let refreshMessage=false;
+    const message=(text,fromRefresh=false)=>{refreshMessage=fromRefresh;if(el('message'))el('message').textContent=text;};
+    const showError=error=>message(errorMessage(error),refreshErrors.has(error));
     const uploadPolicy=()=>context?.uploadPolicy||{minutes:30,minMinutes:1,maxMinutes:120};
     const updateUploadTimeout=()=>{const field=el('upload-timeout');if(field)field.disabled=working||!!uploadPolicySave||!context?.projection?.prepare;};
     async function saveUploadPolicy() {
@@ -207,7 +243,7 @@
       const detail=el('detail');if(!detail)return;
       const sameSource=selected?.id===renderedSourceId,technicalOpen=sameSource&&detail.querySelector('.data-import-technical')?.open;
       const focused=globalThis.document?.activeElement,restoreFocus=sameSource&&focused&&detail.contains(focused);
-      const attributes=['data-i-action','data-i-job','data-i-delete-upload','data-i-delete-source','data-i-publish','data-i-log','data-i-rows','data-i-issues','data-i-issues-next','data-i-undo-preview','data-i-check-status'];
+      const attributes=['data-i-upload','data-i-action','data-i-job','data-i-delete-upload','data-i-delete-source','data-i-publish','data-i-log','data-i-rows','data-i-issues','data-i-issues-next','data-i-undo-preview','data-i-check-status'];
       const focusedAttribute=restoreFocus&&attributes.find(name=>focused.hasAttribute(name)),focusedValue=focusedAttribute&&focused.getAttribute(focusedAttribute);
       const focusedSummary=restoreFocus&&focused.matches('.data-import-technical > summary');
       detail.innerHTML=selected?renderSource(selected,{...context.projection,issuePreviewAvailable:context.issuePreviewAvailable,issueView,progressTracker,apply:context.projection.apply&&!working,pendingAction,uncertainApply:selected.id===unconfirmedCashSource}):'';renderedSourceId=selected?.id;
@@ -217,26 +253,41 @@
     }
     async function refresh(next=false) {
       const ticket=generation;
-      if(next&&cursor)sourcePage=cursor;
-      const [result,overview]=await Promise.all([post('/api/data-import/sources/search',sourcePage),context.sourceCatalog?request('/api/data-import/overview'):Promise.resolve(null)]);
-      if(disposed||ticket!==generation)return;
-      cursor=result.next;el('next').hidden=!cursor;
-      el('sources').innerHTML=renderSources(result.items,selected?.id);
-      const overviewElement=el('overview');
-      if(overviewElement) {
-        const opened=Array.from(overviewElement.querySelectorAll('details')).map(d=>d.open);
-        const focused=globalThis.document?.activeElement,attribute=overviewElement.contains(focused)&&['data-i-upload','data-i-source'].find(a=>focused.hasAttribute(a)),value=attribute&&focused.getAttribute(attribute);
-        overviewElement.innerHTML=renderOverview(overview?.items||result.items,selected?.id,context,overview?.complete!==false);
-        Array.from(overviewElement.querySelectorAll('details')).forEach((d,i)=>{d.open=!!opened[i];});
-        if(attribute)Array.from(overviewElement.querySelectorAll('button')).find(b=>!b.disabled&&b.getAttribute(attribute)===value)?.focus({preventScroll:true});
-      }
-      if(selected) {const selectedId=selected.id;const latest=await request(`/api/data-import/sources/${selectedId}`);if(disposed||ticket!==generation||selected?.id!==selectedId)return;selected=latest;renderSelected();await loadIssues(issueView?.sourceId===selected.id?issueView.runId:null);if(disposed||ticket!==generation)return;}
+      let poll=false;
       clearTimeout(timer);
-      if(!working && visible() && !globalThis.document?.hidden && (selected?.active||result.items.some(s=>s.active)||overview?.items?.some(s=>s.active))) timer=setTimeout(refreshQuietly,2500);
+      try {
+        if(next&&cursor)sourcePage=cursor;
+        const [result,overview]=await Promise.all([post('/api/data-import/sources/search',sourcePage),context.sourceCatalog?request('/api/data-import/overview'):Promise.resolve(null)]);
+        if(disposed||ticket!==generation)return;
+        cursor=result.next;el('next').hidden=!cursor;
+        el('sources').innerHTML=renderSources(result.items,selected?.id);
+        const overviewElement=el('overview');
+        if(overviewElement) {
+          const opened=Array.from(overviewElement.querySelectorAll('details')).map(d=>d.open);
+          const focused=globalThis.document?.activeElement,attribute=overviewElement.contains(focused)&&['data-i-upload','data-i-source'].find(a=>focused.hasAttribute(a)),value=attribute&&focused.getAttribute(attribute);
+          overviewElement.innerHTML=renderOverview(overview?.items||result.items,selected?.id,context,overview?.complete!==false);
+          Array.from(overviewElement.querySelectorAll('details')).forEach((d,i)=>{d.open=!!opened[i];});
+          if(attribute)Array.from(overviewElement.querySelectorAll('button')).find(b=>!b.disabled&&b.getAttribute(attribute)===value)?.focus({preventScroll:true});
+        }
+        if(selected) {const selectedId=selected.id;const latest=await request(`/api/data-import/sources/${selectedId}`);if(disposed||ticket!==generation||selected?.id!==selectedId)return;selected=latest;renderSelected();await loadIssues(issueView?.sourceId===selected.id?issueView.runId:null);if(disposed||ticket!==generation)return;}
+        if(refreshMessage)message('');
+        poll=selected?.active||result.items.some(s=>s.active)||overview?.items?.some(s=>s.active);
+      }catch(error){
+        const status=Number(error?.status)||0;
+        poll=error?.name!=='AbortError'&&error?.code!=='PORTAL_SESSION_CHANGED'&&(!status||status>=500||status===408||status===429);
+        if(error&&typeof error==='object')refreshErrors.add(error);
+        throw error;
+      }finally{
+        if(!disposed&&ticket===generation){
+          clearTimeout(timer);
+          if(poll&&!working&&visible()&&!globalThis.document?.hidden&&context?.available)timer=setTimeout(refreshQuietly,2500);
+        }
+      }
     }
-    async function refreshQuietly() {
+    async function refreshQuietly(next=false) {
       const ticket=generation;
-      try{await refresh();}catch(error){if(!disposed&&ticket===generation&&error?.name!=='AbortError')message(errorMessage(error));}
+      try{await refresh(next);return !disposed&&ticket===generation;}
+      catch(error){if(!disposed&&ticket===generation&&error?.name!=='AbortError')showError(error);return false;}
     }
     async function load() {
       if(disposed||!visible())return;cancel();const ticket=generation;controller=new AbortController();body.textContent='Importanbindung wird geprüft …';
@@ -253,7 +304,7 @@
           <details class="data-import-history"><summary>Importverlauf und frühere Dateistände</summary><div data-i="sources"></div><button type="button" data-i="next" hidden>Ältere Importe</button></details>
           <p data-i="message" role="status" aria-live="polite"></p><button type="button" data-i="stop" data-i-stop hidden>Anhalten</button><section data-i="detail"></section><section data-i="publication"></section><section data-i="log"></section>`;
         if(el('upload-timeout'))el('upload-timeout').value=String(uploadPolicy().minutes);
-        if(context.available)await refresh();
+        if(context.available)await refreshQuietly();
       }catch(error){if(!disposed&&ticket===generation)body.textContent=error.message||'Importanbindung nicht verfügbar.';}
     }
     async function runAction(action) {
@@ -267,7 +318,7 @@
           const result=await post(`/api/data-import/sources/${selected.id}/approve-counts`,{expectedRevision:selected.revision});
           if(disposed||ticket!==generation)return;selected=result;
           message('Zählerfreigabe protokolliert. Die Datenübernahme kann jetzt separat gestartet werden.');
-        }catch(error){if(!disposed&&ticket===generation)message(errorMessage(error));}
+        }catch(error){if(!disposed&&ticket===generation)showError(error);}
         finally{if(!disposed&&ticket===generation){working=false;pendingAction=null;renderSelected();}}
         return;
       }
@@ -296,6 +347,7 @@
         message(sourceStateLabel(selected));
       }catch(error){
         if(disposed||ticket!==generation)return;
+        if(archiveErrorMessages[error?.code]){showError(error);return;}
         if(cash){
           unconfirmedCashSource=selected.id;
           message('Die Übernahme wurde nicht bestätigt. Der gespeicherte Kassenstand wird jetzt geprüft …');
@@ -307,7 +359,7 @@
             if(selected.cashPublication?.active)unconfirmedCashSource=null;
             message(selected.cashPublication?.active?'Kassenstand übernommen. Der gespeicherte Status wurde erneut bestätigt.':'Die Rückmeldung zur Übernahme wurde unterbrochen. Der neue Kassenstand ist bisher nicht als übernommen bestätigt. Eine bereits gesendete Übernahme kann noch am Server laufen. Bitte „Status aktualisieren“, bevor Sie die Übernahme erneut versuchen.');
           }catch(statusError){if(!disposed&&ticket===generation)message('Die Rückmeldung zur Übernahme und die Statusabfrage wurden unterbrochen. Das Ergebnis ist noch unklar. Bitte „Status aktualisieren“, sobald die Verbindung wieder besteht.');}
-        }else message(errorMessage(error));
+        }else showError(error);
       }
       finally{if(!disposed&&ticket===generation){working=false;pendingAction=null;el('stop')?.setAttribute('hidden','');renderSelected();}}
     }
@@ -321,9 +373,35 @@
       logState={action,runId,cursor:nextCursor};
       el('log').innerHTML=`<h3>${action==='events'?'Importprotokoll':action==='rows'?'Zeilenstatus':'Rücknahmeprüfung'}</h3><p>Diese Seite zeigt ${rows.length} Einträge.${action==='undo-preview'?' Die Rücknahme prüft jede Änderung erneut.':action==='rows'?' Offene Prüffälle werden hier einzeln erklärt.':''}</p><ul>${rows.map(r=>`<li>${escape(action==='events'?`${r.at} · ${/^import\.source-tolerance\.accepted(?::[a-f0-9]{64})?$/.test(r.action)?'Bestätigte Quellzähler-Abweichung protokolliert':r.action} · Revision ${r.revision}`:action==='rows'?rowStatusText(selected,runId,r):`Zeile ${r.rowNumber} · ${r.canUndo?'rücknehmbar':'nicht rücknehmbar'} ${r.issue||''}`)}</li>`).join('')}</ul>${nextCursor?'<button type="button" data-i-log-next>Weitere Einträge prüfen</button>':''}`;
     }
+    async function downloadReport(button) {
+      if (!selected || !rawApi) return;
+      const { id } = selected, extension = button.dataset.iReport, ticket = generation;
+      button.disabled = true;
+      try {
+        const reply = await rawApi('/api/data-import/sources/' + encodeURIComponent(id) + '/completion-report/' + extension,
+          { signal: controller?.signal });
+        const blob = await reply.blob();
+        if (disposed || ticket !== generation || selected?.id !== id) return;
+        const filename = /filename="(GP-Importabschluss-[a-z0-9.-]+)"/.exec(reply.headers.get('Content-Disposition') || '')?.[1];
+        const url = URL.createObjectURL(blob);
+        const link = root.ownerDocument.createElement('a');
+        try {
+          link.href = url;
+          link.download = filename || 'GP-Importabschluss.' + extension;
+          root.append(link);
+          link.click();
+        } finally {
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      } catch (error) {
+        if (!disposed && ticket === generation && error.name !== 'AbortError') showError(error);
+      } finally { button.disabled = false; }
+    }
     async function click(event) {
       const target=event.target.closest?.('button');if(!target||working&& !target.hasAttribute('data-i-stop'))return;
       if(target.disabled)return;
+      if(target.dataset.iReport)return downloadReport(target);
       if(!target.hasAttribute('data-i-stop')){cancel();controller=new AbortController();}
       const ticket=generation;
       try {
@@ -364,22 +442,22 @@
         if(target.dataset.iAction)return await runAction(target.dataset.iAction);
         if(target.dataset.iIssues){await loadIssues(target.dataset.iIssues,0,true);await refresh();return;}
         if(target.hasAttribute('data-i-issues-next')&&issueView?.result?.next){await loadIssues(issueView.runId,issueView.result.next.after,true);await refresh();return;}
-        if(target.hasAttribute('data-i-check-status')){await refresh();if(disposed||ticket!==generation)return;message(selected.id===unconfirmedCashSource&&!selected.cashPublication?.active?'Status aktualisiert: Der neue Kassenstand ist noch nicht als übernommen bestätigt.':`Status aktualisiert: ${sourceStateLabel(selected)}.`);return;}
-        if(target.hasAttribute('data-i-refresh')){clearTimeout(timer);sourcePage={};return await refresh();}
-        if(target===el('next'))return await refresh(true);
+        if(target.hasAttribute('data-i-check-status')){if(!await refreshQuietly()||disposed||ticket!==generation)return;message(selected.id===unconfirmedCashSource&&!selected.cashPublication?.active?'Status aktualisiert: Der neue Kassenstand ist noch nicht als übernommen bestätigt.':`Status aktualisiert: ${sourceStateLabel(selected)}.`);return;}
+        if(target.hasAttribute('data-i-refresh')){sourcePage={};return await refreshQuietly();}
+        if(target===el('next'))return await refreshQuietly(true);
         if(target.dataset.iSource){publicationView?.destroy();publicationView=null;const result=await request(`/api/data-import/sources/${target.dataset.iSource}`);if(disposed||ticket!==generation)return;selected=result;logState=null;el('log').replaceChildren();renderSelected();await refresh();return;}
         if(target.dataset.iLog)return await log('events',target.dataset.iLog);
         if(target.dataset.iRows)return await log('rows',target.dataset.iRows);
         if(target.dataset.iUndoPreview)return await log('undo-preview',target.dataset.iUndoPreview);
         if(target.hasAttribute('data-i-log-next')&&logState)return await log(logState.action,logState.runId,true);
-      }catch(error){if(!disposed&&ticket===generation)message(errorMessage(error));}
+      }catch(error){if(!disposed&&ticket===generation)showError(error);}
     }
     async function submit(event) {
       if(event.target!==el('form'))return;event.preventDefault();if(working)return;
       const kind=el('kind').value,definition=(context.sourceCatalog||defaultCatalog).find(s=>s.kind===kind&&s.available);
       if(!definition||!context.available||!context.projection?.prepare){message('Für diese Datenbank ist derzeit kein Upload möglich.');return;}
       const file=el('file').files[0];if(!file||file.size<4096||file.size>context.maxBytes||!file.name.toLowerCase().endsWith('.accdb')){message('Bitte eine vollständige ACCDB-Datei bis 512 MiB auswählen.');return;}
-      const recognized=kindForFile(file.name);if(recognized&&recognized!==kind){message(`Die ausgewählte Datei gehört zu einer anderen Datenbank. Bitte ${definition.fileName} auswählen.`);return;}
+      const fileIssue=fileSelectionIssue(file.name,kind,context.sourceCatalog||defaultCatalog);if(fileIssue){message(fileIssue==='IMPORT_SOURCE_UNSUPPORTED'?'Für diese Datenbank ist derzeit kein Import angebunden. Bitte eine unterstützte Datenquelle auswählen.':`Die ausgewählte Datei gehört zu einer anderen Datenbank. Bitte ${definition.fileName} auswählen.`);return;}
       const ticket=generation;working=true;updateUploadTimeout();message('Datei wird geschützt übertragen …');
       let password=el('password').value,uploadStarted=false,uploadAccepted=false;el('password').value='';
       try {
@@ -391,7 +469,7 @@
         if(disposed||ticket!==generation)return;el('file').value='';el('file-name').textContent='';el('upload').hidden=true;
         const source=await request(`/api/data-import/sources/${result.id}`);if(disposed||ticket!==generation)return;selected=source;sourcePage={};working=false;
         message(context.backgroundEnabled?'Datei sicher angenommen. Der Server liest und prüft sie automatisch; Sie können den GP jetzt schließen.':'Datei angenommen. Der Fortschritt wird laufend aktualisiert.');await refresh();
-      }catch(error){if(!disposed&&ticket===generation)message(error.status===408&&uploadStarted&&!uploadAccepted?'Die Dateiübertragung wurde wegen Zeitüberschreitung beendet (HTTP 408). Die Dateiauswahl bleibt erhalten. Bitte das Upload-Zeitlimit erhöhen und erneut hochladen.':error.message);}
+      }catch(error){if(!disposed&&ticket===generation){if(refreshErrors.has(error))showError(error);else message(error.status===408&&uploadStarted&&!uploadAccepted?'Die Dateiübertragung wurde wegen Zeitüberschreitung beendet (HTTP 408). Die Dateiauswahl bleibt erhalten. Bitte das Upload-Zeitlimit erhöhen und erneut hochladen.':error.message);}}
       finally{password='';if(!disposed&&ticket===generation){working=false;updateUploadTimeout();}}
     }
     let wasVisible=false;
@@ -410,8 +488,8 @@
       }
       if(event.target===el('kind')) el('kind-hint').textContent=sourceLabel(el('kind').value);
       if(event.target===el('file')) {
-        const name=el('file').files[0]?.name||'',kind=kindForFile(name);el('file-name').textContent=name;
-        message(kind&&kind!==el('kind').value?'Diese Datei gehört zu einer anderen Datenbank. Bitte die Datei für die ausgewählte Zeile verwenden.':'');
+        const name=el('file').files[0]?.name||'',fileIssue=fileSelectionIssue(name,el('kind').value,context.sourceCatalog||defaultCatalog);el('file-name').textContent=name;
+        message(fileIssue==='IMPORT_SOURCE_UNSUPPORTED'?'Für diese Datenbank ist derzeit kein Import angebunden. Bitte eine unterstützte Datenquelle auswählen.':fileIssue?'Diese Datei gehört zu einer anderen Datenbank. Bitte die Datei für die ausgewählte Zeile verwenden.':'');
       }
     };
     root.addEventListener('toggle',visibility);body.addEventListener('click',click);body.addEventListener('submit',submit);body.addEventListener('change',change);
@@ -429,5 +507,5 @@
     visibility();
     return {destroy(){disposed=true;cancel();publicationView?.destroy();observer?.disconnect();root.removeEventListener('toggle',visibility);body.removeEventListener('click',click);body.removeEventListener('submit',submit);body.removeEventListener('change',change);globalThis.document?.removeEventListener('visibilitychange',documentVisibility);body.replaceChildren();selected=null;logState=null;}};
   }
-  return {mount,renderSource,renderSources,renderOverview,contentDate,kindForFile,rowStatusText};
+  return {mount,renderSource,renderSources,renderOverview,contentDate,kindForFile,fileSelectionIssue,rowStatusText};
 }));

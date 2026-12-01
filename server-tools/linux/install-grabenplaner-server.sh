@@ -104,6 +104,12 @@ normalize_verified_archive_modes() {
     script_count=$((script_count + 1))
   done < <(find "$linux_tools_root" -type f -name '*.sh' -print0)
   (( script_count > 0 )) || fail "Das Serverpaket enthaelt keine freigegebenen Linux-Shellwerkzeuge."
+  # The ZIP bytes and fresh root-owned source were verified before this call.
+  # Restore only the seven individually pinned ELF modes; never execute Java.
+  if [[ -e "$source_root/lib/import-verifier-runtime-assets.json" || -e "$source_root/lib/import-verifier-assets" ]]; then
+    root_node "$source_root/server-tools/linux/lib/import-verifier-assets.js" normalize "$source_root" >/dev/null \
+      || fail "Die gebundenen Import-Verifier-Dateimodi konnten nicht hergestellt werden."
+  fi
 }
 
 usage() {
@@ -1152,6 +1158,11 @@ done
 
 # A successful installation no longer needs automatic cleanup.
 APP_SWAPPED=0
+if [[ $START_AFTER_INSTALL -eq 1 && -f /etc/grabenplaner/offsite/installed-contract.json ]]; then
+  if ! /bin/bash "$APP_ROOT/server-tools/linux/install-manual-drive-control.sh"; then
+    printf '%s\n' 'Die optionale manuelle Google-Drive-Sicherung bleibt bis zur sicheren Einrichtung nicht verfuegbar.' >&2
+  fi
+fi
 if [[ -n "$CADDY_CONFIG_BACKUP" ]]; then
   printf 'Die vorherige Caddy-Konfiguration wurde root-only gesichert: %s\n' "$CADDY_CONFIG_BACKUP"
 fi

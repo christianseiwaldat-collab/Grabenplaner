@@ -75,6 +75,14 @@ const APPLICATION_ALLOWED_DEPENDENCIES = Object.freeze(["mdb-reader", "nodemaile
 const HISTORICAL_SOURCE_DRIVER_FILES = Object.freeze(['lib/persistence/postgresql/transfer/history.js']);
 // User-authorized 2026 migration blocks; isolated environment, never product activation.
 const MIGRATION_DEVELOPMENT_FILES = new Set([
+  // One read-only native request projection and its owned synthetic HTTP test.
+  // Classification grants neither database-driver imports nor schema writes.
+  'lib/persistence/postgresql/core/emma-absence-requests.js',
+  'test/emma-absence-requests-postgresql.test.js',
+  'lib/persistence/postgresql/core/staffing-reservations.js',
+  // Exact synthetic native import/recovery qualifications; no driver grant.
+  "test/postgresql-import-trade-ready-validation.test.js",
+  "test/postgresql-import-dynamic-af-proof-compatibility.test.js",
   "server-tools/linux/postgresql/preflight-install.js",
   // Named CRM reads, article qualifications and protected administrative statistics.
   // Registration grants no driver import, statement declaration or activation.
@@ -134,9 +142,47 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/sales/import-history-snapshots.js',
   'lib/persistence/postgresql/sales/import-history-attestations.js',
   'lib/persistence/postgresql/sales/import-history-publication-performance.js',
+  'lib/persistence/postgresql/sales/import-history-publication-reference-proof.js',
   'lib/persistence/postgresql/sales/import-history-snapshots-catalog.js',
   'test/postgresql-import-history-snapshots-migration.test.js',
   'lib/persistence/postgresql/operations/restore-capacity.js',
+  // Exact reduced-deploy recovery contracts over the existing paired snapshot.
+  // These helpers grant neither a new driver import nor schema activation.
+  'lib/persistence/postgresql/operations/cash-rehydration.js',
+  'lib/persistence/postgresql/operations/deploy-data-policy.js',
+  'lib/persistence/postgresql/operations/deploy-owned-contract.js',
+  'lib/persistence/postgresql/operations/owned-recovery.js',
+  'lib/persistence/postgresql/operations/access-value-recipes.js',
+  'lib/persistence/postgresql/operations/access-recipe-disk-index.js',
+  'lib/persistence/postgresql/operations/access-recovery-projection.js',
+  'lib/persistence/postgresql/operations/access-owned-state.js',
+  'lib/persistence/postgresql/operations/access-source-replay.js',
+  'lib/persistence/postgresql/operations/access-fresh-rebuild.js',
+  'lib/persistence/postgresql/operations/access-replay-order.js',
+  // Synthetic relational adapter qualification; no productive database access.
+  'test/postgresql-access-value-recipes.test.js',
+  'test/access-recipe-disk-index.test.js',
+  'test/postgresql-access-recovery-projection.test.js',
+  'test/postgresql-owned-replay-transport.test.js',
+  'test/postgresql-access-source-replay.test.js',
+  'test/postgresql-access-fresh-rebuild.test.js',
+  'test/postgresql-access-content-proof.test.js',
+  'test/postgresql-access-replay-order.test.js',
+  // Exact update-scope preference and synthetic API/UI/client contracts.
+  // These pure/source-extracted tests grant no database driver or schema access.
+  'lib/deploy-backup-scope.js',
+  'test/deploy-backup-scope.test.js',
+  'test/deploy-backup-scope-api.test.js',
+  'test/deploy-backup-scope-ui.test.js',
+  // Explicit opt-in creates its own fresh Unix-socket-only native cluster.
+  'test/postgresql-deploy-owned-native.test.js',
+  'test/postgresql-cash-rehydration-native.test.js',
+  // Native complete-schema owned HTTP smoke on a fixed private synthetic pair.
+  'test-support/postgresql-deploy-owned-pair.cjs',
+  'test-support/postgresql-deploy-owned-bootstrap.cjs',
+  'test-support/postgresql-access-recovery-fixture.cjs',
+  'test-support/access-recovery-content-proof.cjs',
+  'test-support/postgresql-legacy-cash-seed.cjs',
   // Exact protected maintenance targets; import caches only, with paired backup.
   'lib/persistence/postgresql/operations/import-retention.js',
   'lib/persistence/postgresql/operations/storage-residuals.js',
@@ -227,6 +273,10 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/application-operations/protected-storage.js',
   'lib/persistence/postgresql/application-operations/startup.js',
   'lib/persistence/postgresql/boundary/personal-actions.js',
+  'lib/persistence/postgresql/boundary/import-audit-delivery-policy.js',
+  'test/postgresql-import-audit-delivery.test.js',
+  'lib/persistence/postgresql/sales/article-price-batches.js',
+  'test/postgresql-sales-article-price-batches.test.js',
   'lib/persistence/postgresql/operations/restore-privileges.js',
   'lib/persistence/postgresql/contracts/manifest.json',
   'lib/persistence/postgresql/contracts/source-schema-v09237.json',
@@ -342,6 +392,14 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
 ]);
 const MIGRATION_DEVELOPMENT_DRIVER_FILES = new Set([
   "server-tools/linux/postgresql/preflight-install.js",
+  // The article report regression compares SELECT-only queries on synthetic rows.
+  'test/postgresql-article-report-selection.test.js',
+  // Native-only synthetic selective dump/restore; never consumes GP endpoints.
+  'test/postgresql-deploy-owned-native.test.js',
+  'test/postgresql-cash-rehydration-native.test.js',
+  'test-support/postgresql-deploy-owned-pair.cjs',
+  'test-support/postgresql-deploy-owned-bootstrap.cjs',
+  'lib/persistence/postgresql/operations/access-recovery-projection.js',
   // Only the installed maintenance-lease migration CLI opens the driver.
   'server-tools/linux/postgresql/storage-worker.js',
   'server-tools/linux/lib/vocational-school-migrate.js',
@@ -584,6 +642,7 @@ const PHASE_3_SQLITE_PROVIDER_FILES = Object.freeze([
   "lib/persistence/statements/cash-location-reads.js",
   "lib/persistence/catalogs/cash-location-reads-catalog.js",
   "lib/persistence/statements/import-batches.js",
+  "lib/persistence/statements/sales-article-price-batches.js",
   "lib/persistence/statements/import-reader-batches.js",
   "lib/persistence/statements/data-import-recheck.js",
   "lib/persistence/statements/data-import-issues.js",
@@ -684,6 +743,7 @@ const PHASE_3_SQLITE_PROVIDER_FILES = Object.freeze([
   "lib/persistence/repositories/portal-access.js",
   "lib/persistence/repositories/runtime-recovery.js",
   "lib/persistence/repositories/sales-article-catalog.js",
+  "lib/persistence/repositories/sales-article-price-batches.js",
   "lib/persistence/repositories/sickness-amu-management.js",
   "lib/persistence/repositories/system-center-metrics.js",
   "lib/persistence/repositories/time-tracking.js",
@@ -758,6 +818,7 @@ const PHASE_3_SQLITE_PROVIDER_FILES = Object.freeze([
   "lib/persistence/catalogs/work-rule-governance-catalog.js",
   "lib/persistence/statements/branding-snapshot.js",
   "lib/persistence/statements/absence-management.js",
+  "lib/persistence/statements/emma-absence-requests.js",
   "lib/persistence/statements/collective-agreements.js",
   "lib/persistence/statements/crm-customers.js",
   "lib/persistence/statements/custom-process-management.js",
@@ -883,6 +944,9 @@ const PHASE_3_SQLITE_PROVIDER_TEST_FILES = Object.freeze([
   "test/tradefoto-master-data.test.js",
   "test/tradefoto-crm-maintenance-import.test.js",
   "test/data-import-foundation.test.js",
+  // Known-AF proof tests use only the named isolated SQLite fixture.
+  "test/data-import-known-af-proof.test.js",
+  "test-support/data-import-known-af-fixture.js",
   "test/data-import-payload-storage.test.js",
   "test/schedule-duty-persistence-api.test.js",
   "test/schedule-duty-colors-api.test.js",
@@ -1398,6 +1462,22 @@ const PRODUCTION_DIRECT_GROUPS = Object.freeze([
 
 const PRODUCTION_INDIRECT_GROUPS = Object.freeze([
   Object.freeze({
+    id: "manual-drive-backup-capability",
+    files: Object.freeze([
+      "lib/manual-drive-backups.js",
+      "server-tools/linux/lib/manual-drive-control.js",
+      "server-tools/linux/lib/manual-drive-operation.sh",
+      "server-tools/linux/install-manual-drive-control.sh",
+    ]),
+    scope: "supported-linux-server-operations",
+    owner: "backup-administration",
+    targetLayer: "permission-gated local socket capability over the installed Offsite capture, Restic and repository locks",
+    risk: "critical",
+    transactionContext: "audited asynchronous operation; fixed root-owned job state and exact confirmed snapshot identity",
+    transitionException: "no database driver, statement, provider or raw business-data access; no assurance, restore or retention-policy activation",
+    laterPhase: "not-applicable",
+  }),
+  Object.freeze({
     id: "security-sast-review-metadata",
     files: Object.freeze(["scripts/security/sast-dispositions.json", "scripts/security/exceptions.json", "lib/security-sast-context-evidence.js"]),
     scope: "security-review-metadata",
@@ -1478,6 +1558,7 @@ const PRODUCTION_INDIRECT_GROUPS = Object.freeze([
       "server-tools/linux/lib/hold-database-lock.js",
       "server-tools/linux/lib/backup-metadata.js",
       "server-tools/linux/lib/deploy-policy.js",
+      "server-tools/linux/lib/deploy-owned-policy.js",
       "server-tools/linux/lib/prune-backups.js",
       "server-tools/linux/lib/verify-package.js",
       "server-tools/linux/offsite/grabenplaner-offsite-application-smoke.sh",
@@ -1649,6 +1730,10 @@ const TEST_SPECIAL_GROUPS = Object.freeze({
     "test/workflow-studio-portal-api.test.js",
   ]),
   "deployment-operations-verification": new Set([
+    // Synthetic capability/API/DOM contracts only; no driver or native repository access.
+    "test/manual-drive-backups.test.js",
+    "test/manual-drive-backups-api.test.js",
+    "test/manual-drive-backup-ui.test.js",
     "test/deploy-workflow.test.js",
     // Offline package/evidence fixtures; no database driver or product access.
     "test/prepared-release-package.test.js", "test/security-sast-context-evidence.test.js",
@@ -2894,6 +2979,7 @@ function architectureBoundaryViolationsForText(file, text) {
     "lib/persistence/postgresql/boundary/catalog.js",
     "lib/persistence/postgresql/boundary/transaction-activity.js",
     "lib/persistence/postgresql/reporting/catalog.js",
+    "lib/persistence/postgresql/reporting/article-stock-selection.js",
     "lib/persistence/postgresql/boundary/personal-actions.js",
   ]);
   // Installed operations select the provider but never consume web-supplied
@@ -3013,7 +3099,8 @@ function architectureBoundaryViolationsForText(file, text) {
     {
       id: "postgresql-runtime-provider",
       pattern: /\b(?:createPostgres(?:ql)?(?:Persistence)?Provider|Postgres(?:ql)?(?:Persistence)?Provider)\b/g,
-      allowedFiles: new Set([...PHASE_5_POSTGRESQL_RUNTIME_FILE_SET,'lib/persistence/postgresql/core/application.js','lib/persistence/postgresql/sales/application.js']),
+      allowedFiles: new Set([...PHASE_5_POSTGRESQL_RUNTIME_FILE_SET,'lib/persistence/postgresql/core/application.js','lib/persistence/postgresql/sales/application.js',
+        'test/postgresql-cash-rehydration-native.test.js','lib/persistence/postgresql/operations/access-recovery-projection.js']),
       source: "code",
     },
     {

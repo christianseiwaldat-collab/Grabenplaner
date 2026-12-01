@@ -30,6 +30,10 @@ Es erfolgt kein automatisches `chmod` oder `chown`. Als root ausgeführte VPS-Te
 Rechte gemeinsamer Elternverzeichnisse werden niemals verändert.
 
 `server-tools/package/New-GrabenplanerLinuxServerPackage.ps1` akzeptiert nur einen sauberen Git-Checkout und freigegebene Laufzeitdateien.
+Die versionierten kleinen Verifier-Eingaben enthalten Descriptor, Prüfsummen, eigene Java-Klassen und Lizenz-/Provenienzmetadaten. Temurin-JRE und vier Maven-JARs bleiben in einem expliziten Build-Cache außerhalb des Checkouts. Sie werden vor dem Paketinventar hashgebunden in den Paketbaum materialisiert; die Anwendung lädt oder entpackt keine Laufzeitdateien nach.
+Der normale Paketaufruf `python server-tools/package/build-release-package.py --source-root <Quelle> --output-root <Ausgabe> --head <Commit> --pin <authentifizierter-CI-Pin> --app-proof <App-CI-Beleg> --preflight <frischer-Preflight> --verifier-assets-cache-root <externer-C-Cache>` prüft den vorhandenen Cache ohne Netzwerk und reicht ihn ausdrücklich als `-VerifierAssetsCacheRoot` an den Paketbauer weiter. Die bestehenden authentifizierten CI-/SAST-, Preflight-, Manifest- und unabhängigen Vollprüfungen bleiben erforderlich. Ein fehlendes oder abweichendes Cacheobjekt beendet den Aufruf vor dem Paketbau.
+Ein fehlender Cache wird ausschließlich durch einen gesondert ausdrücklich gestarteten Build-Werkzeugaufruf `python scripts/security/fetch_import_verifier_cache.py --source-root <Quelle> --cache-root <externer-C-Cache> --fetch-official-pinned-assets` gefüllt. Dieser verwendet die versionierten offiziellen HTTPS-Adressen und exakten Objektprüfsummen. Das ist keine Laufzeit- oder Deployfunktion.
+Rohe Checkout-CI darf die kleinen Eingaben nur mit dem ausdrücklichen Inventarmodus `--runtime-assets-mode declared-source` als Deklaration erfassen. Das behauptet keine vorhandenen JRE-/JAR-Bytes. Normale Paket-/Installationsprüfungen verlangen den vollständigen physischen Baum; der Deklarationsmodus ist für veröffentlichte Paketbäume verboten.
 Das deterministische Linux-Quellpaket enthält Manifest, Quellcommit und SHA-256-Prüfsummen sowie weder produktive Daten noch Geheimnisse.
 ZIP und veröffentlichte Prüfsumme werden vor Entpacken und Installation verglichen. Produktionsabhängigkeiten werden auf dem Zielsystem installiert:
 
@@ -71,6 +75,38 @@ Update, Neustart und Hostneustart sind getrennte administrativ freizugebende Vor
 
 Kompatible kurze Updates binden die vollständige Folgeprüfung an den Nachtablauf; der vollständige Ablauf prüft sie direkt.
 Eine Deploypause bleibt wirksam. Bewusst deaktivierte Timer bleiben deaktiviert; unveränderte Timer werden nicht neu gestartet.
+
+Der neue, noch nicht produktiv qualifizierte Umfang `deploy-owned` trennt einen
+Deploy-Test der Core- und eigenen GP-Inhalte von der vollständigen Sales-Recovery.
+Die aktuelle Auswahl V4 behält Core vollständig und schützt eigene, unbekannte
+und bereits teilweise angewendete Sales-Inhalte samt erforderlichen ursprünglichen Ankern. Exakt 32
+Sales-Tabellendaten werden ausgelassen oder durch eine sparsame geschützte
+Auswahl ersetzt. Authentifizierte, tatsächlich noch nicht angewendete
+Access-Vorschauen werden ebenfalls ausgelassen; GP-Prüfentscheidungen bleiben
+in Core, Laufmanifesten und Ereignissen erhalten. Rekonstruierbare Historien und technische Importgraphen aller
+sechs Access-Importarten dürfen aus sechs frisch bereitgestellten Dateien als
+neue Generation entstehen. Alte Originaldateien, alte Datei-Hashes und ein
+Quellarchiv sind keine Voraussetzung für den Sicherungspunkt. V4 führt keine
+Rezepte für jede Importzeile und verspricht keine bytegleiche frühere
+Importhistorie. Eigene Werte und erforderliche ursprüngliche Anker bleiben
+geschützt. Der kleinere Punkt benötigt für den vollständigen Importneuaufbau
+neue Access-Dateien. Vollständige Nacht-,
+Offsite- und Assurance-Nachweise bleiben getrennt zugeordnet. Auch die erste
+Einführung kann mit einem vollständig geprüften Core-Plus-Punkt und isoliertem
+Restore am genauen Kandidaten erfolgen. Ein gewählter Core-Umfang wechselt
+niemals automatisch auf den vollständigen Sales-Weg. Grenzen, Quellarchiv, Rückfallregeln und der lokale
+Qualifikationsstand stehen unter [Core und eigene GP-Inhalte](docs/DEPLOY-CORE-OWNED-RECOVERY.md).
+Der native durchgängige V4-Test mit sechs neuen Testdateien ist bestanden.
+Der echte kleinere Punkt ist auf einer isolierten Bestandskopie versiegelt und
+gemessen: 580723970 Byte (0,581 GB) gegenüber 14092664854 Byte (14,09 GB) für
+den vollständigen Vergleichspunkt, jeweils einschließlich Manifest und
+Abschlussdatei. Restore und frischer Importneuaufbau werden getrennt geprüft.
+Unter **Einstellungen → System & Backups → Sicherungsumfang
+bei Updates** kann die berechtigte Serveradministration für automatische
+Updates Core mit eigenen Inhalten oder Core mit vollständigem Sales wählen.
+Ohne gespeicherte Auswahl gilt der vollständige Umfang. Bei gewähltem Core-Umfang
+und einem unzulässigen Paket oder fehlgeschlagenen Sicherungspunkt beendet der
+Updater den Lauf. Der frühere exakte Archivweg behält seinen eigenen Nachweis.
 
 ### Lokal vorbereitete Beschleunigung
 

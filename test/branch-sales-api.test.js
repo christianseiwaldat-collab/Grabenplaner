@@ -19,7 +19,7 @@ const openBranchReader = () => require("../lib/persistence/postgresql/boundary/a
 });
 let server, url, hr, branch, accountId, ids;
 const account = permissions => ({ loginName: "suche-demo", displayName: "Suche Demo", accountType: "branch", active: true,
-  password: "Lokale-Suche-Test!", permissions, scopes: [{ locationId: "93" }] });
+  password: "Lokale-Suche-Test7!", permissions, scopes: [{ locationId: "93" }] });
 async function request(route, { method = "GET", body, session = branch, raw = false } = {}) {
   const response = await fetch(url + route, { method, headers: { "Content-Type": "application/json", ...(session?.cookie ? { Cookie: session.cookie } : {}),
     ...(session?.csrf ? { "X-CSRF-Token": session.csrf } : {}) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });

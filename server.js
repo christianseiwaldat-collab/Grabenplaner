@@ -10,12 +10,13 @@ const childProcess = require("node:child_process");
 const crypto = require("node:crypto");
 const { loginFailureParameters, runLoginTransaction, acceptVerifiedLogin } = require("./lib/portal-login-security");
 const { POLICY_VERSION: PORTAL_PASSWORD_POLICY_VERSION, assertNewPassword,
-  assessExistingPassword, metadata: portalPasswordPolicyMetadata } = require("./lib/portal-password-policy");
+  assessExistingPassword, acceptsVerifiedPolicyVersion, MIN_CODE_POINTS: PORTAL_PASSWORD_MIN_CODE_POINTS,
+  metadata: portalPasswordPolicyMetadata } = require("./lib/portal-password-policy");
 const { browserSessionLifetime, isSessionTimeValid, mobileSessionLifetime,
   clampMobileAccessExpiry, isPrivilegedSession, instant: sessionInstant } = require("./lib/portal-session-security");
 const net = require("node:net");
 const zlib = require("node:zlib");
-const { promisify } = require("node:util");
+const { isDeepStrictEqual, promisify } = require("node:util");
 const updateRequestLifecycle = require("./lib/update-request-lifecycle").createUpdateRequestLifecycle();
 const { executeUpdateCommand } = require("./lib/update-command");
 const { completeProcessShutdown } = require("./lib/complete-process-shutdown");
@@ -132,6 +133,8 @@ const {
   writeBackupCommitMarker,
 } = require("./lib/backup-commit");
 const { prepareLocalBackupArchive } = require("./lib/backup-archive-workflow");
+const deployBackupScope = require("./lib/deploy-backup-scope");
+const manualDriveBackups = require("./lib/manual-drive-backups");
 const { localBackupArchiveEnabled } = require("./lib/local-backup-environment");
 const { createSaturdayCreditService } = require("./lib/persistence/repositories/saturday-credit");
 const { createOrganizationPersonnelRepository } = require("./lib/persistence/repositories/organization-personnel");
@@ -489,6 +492,15 @@ const {
   transitionStaffAssignmentRequestHistory,
 } = require("./lib/staff-assignment-requests");
 const {
+  PERMISSION: STAFFING_RESERVATION_PERMISSION,
+  assertReservationReviewer,
+  assertStaffingReservationAllowsAbsence,
+  findStaffingReservationConflict,
+  isStaffingReservation,
+  registerStaffingReservationRoutes,
+  writeWeekOptionWithReservationCheck,
+} = require("./lib/staffing-reservations");
+const {
   assertStaffAssignmentRequestAssignmentAvailable,
   boundAssignmentFromRequest,
   staffAssignmentRequestIdFromAssignmentId,
@@ -639,7 +651,9 @@ const { PRIVACY_ORGANIZATION_CATALOG } = require("./lib/privacy-organization");
 const { createPrivacyOrganizationStore } = require("./lib/privacy-organization-store");
 const { createSecurityAuditStore } = require("./lib/security-audit-store");
 const { isPrivacyOrganizationSettingKey, publicSettingsRows } = require("./lib/privacy-organization-settings");
+const portalLocationFunctions = require("./lib/portal-location-functions");
 const { isSystemNotificationReceiptSettingKey } = require("./lib/system-notification-receipt-settings");
+const branchPasswordReset = require("./lib/branch-account-password-reset");
 const notificationReceiptModule = require("./lib/system-notification-receipt-store");
 const {
   OFFICIAL_LEAVE_SOURCES,
@@ -831,8 +845,6 @@ function normalizeAppFontScalePercent(value, fallback = APP_FONT_SCALE_DEFAULT) 
     : fallback;
 }
 
-const LOCAL_PORTAL_PASSWORD_MIN_LENGTH = 15;
-const SERVER_PORTAL_PASSWORD_MIN_LENGTH = 15;
 const PORTAL_SESSION_COOKIE = "grabenplaner_session";
 const PORTAL_CSRF_COOKIE = "grabenplaner_csrf";
 const MOBILE_ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;
@@ -870,6 +882,7 @@ const delegablePortalPermissionCatalog = Object.freeze([
   { id: CROSS_LOCATION_SCHEDULE_PERMISSIONS.READ, label: "Fremde Dienstpläne eingeschränkt lesen", description: "Aktuelle und nächste Dienstplanwoche anderer Filialen rein lesend und ohne Wochenstunden, Regelprüfungen, Zeitkonten oder Abwesenheitsgründe ansehen.", group: "Dienstplanung", warningLevel: "high", hrDelegable: true, eligibleRoles: ["department_manager", "manager", "hr", "admin", "developer"] },
   { id: CROSS_LOCATION_SCHEDULE_PERMISSIONS.REQUEST_CREATE, label: "Standortübergreifenden Einsatz für die eigene Filiale anfragen", description: "Aus einem fremden Dienstplan einen stundenweisen, ganztägigen oder mehrtägigen Einsatz für die eigene Filiale und den eigenen Abteilungsbereich anfragen; noch keine Einsatzfreigabe.", group: "Dienstplanung", warningLevel: "high", hrDelegable: true, eligibleRoles: ["department_manager", "manager", "hr", "admin", "developer"] },
   { id: CROSS_LOCATION_SCHEDULE_PERMISSIONS.REQUEST_REVIEW, label: "Einsatzanfragen der eigenen Stammfiliale entscheiden", description: "Anfragen zu Teammitgliedern des eigenen Verantwortungsbereichs prüfen und entscheiden; direkte Filialeinsätze bleiben ein getrenntes Recht.", group: "Dienstplanung", warningLevel: "critical", hrDelegable: true, eligibleRoles: ["department_manager", "manager", "hr", "admin", "developer"] },
+  { id: STAFFING_RESERVATION_PERMISSION, label: "Filialreservierungen über Emma verwalten", description: "Individuelle Freigabe für Emmas Konto und zugewiesene ganze Filialen. Aktive Reservierungen sperren die endgültige Urlaubs- und ZA-Freigabe in der Quellfiliale.", group: "Dienstplanung", warningLevel: "critical", eligibleRoles: ["employee", "department_manager", "manager", "hr", "admin"] },
   { id: CROSS_LOCATION_SCHEDULE_PERMISSIONS.SETTINGS_WRITE, label: "Standortübergreifende Einsatzanfragen konfigurieren", description: "PL+-Metarecht für Sicht-, AL- und Benachrichtigungseinstellungen; vermittelt allein keinen Zugriff auf fremde Dienstpläne oder Anfragen.", group: "Dienstplanung", warningLevel: "critical", eligibleRoles: ["hr", "admin", "developer"] },
   { id: SCHEDULE_PDF_SETTINGS_WRITE_PERMISSION, label: "Dienstplan-PDF im eigenen Bereich gestalten", description: "Titel, Dateiname, Designauswahl und Wochenmatrix-Darstellung ausschließlich im freigegebenen Filial- oder Abteilungsbereich bearbeiten.", group: "Dienstplanung", warningLevel: "high", hrDelegable: true, eligibleRoles: ["department_manager", "manager", "hr", "admin", "developer"] },
   { id: PORTAL_BIRTHDAY_PRESENTATION_PERMISSIONS.TEAM_WRITE, label: "Geburtstagsdarstellung im eigenen Team festlegen", description: "Wählt ausschließlich eine freigegebene Darstellungs-ID für das eigene aktive Filial- oder Abteilungsteam; vermittelt keinen Zugriff auf Geburtsdatum, Alter oder Geburtstagslisten.", group: "Mitarbeiterportal", warningLevel: "high", hrDelegable: true, eligibleRoles: ["department_manager", "manager", "developer"] },
@@ -2092,7 +2105,7 @@ const PORTAL_ROLE_ASSIGNMENTS = Object.freeze({
 
 const defaultPortalSettings = {
   login_required: "1",
-  password_min_length: String(LOCAL_PORTAL_PASSWORD_MIN_LENGTH),
+  password_min_length: String(PORTAL_PASSWORD_MIN_CODE_POINTS),
   session_timeout_minutes: "480",
   max_failed_login_attempts: "5",
   account_lock_minutes: "15",
@@ -2283,7 +2296,7 @@ function requestOriginAllowed(request, origin) {
 if (serverModeActive) app.set("trust proxy", trustProxySetting);
 
 function portalPasswordMinLength() {
-  return LOCAL_PORTAL_PASSWORD_MIN_LENGTH;
+  return PORTAL_PASSWORD_MIN_CODE_POINTS;
 }
 
 fs.mkdirSync(path.dirname(databasePath), { recursive: true });
@@ -2500,6 +2513,7 @@ const systemDiagnosticsOperations = (require('./lib/persistence/postgresql/appli
 const auditLogOperations = (require('./lib/persistence/postgresql/application-operations/diagnostics').createPostgresqlAuditLogOperations(applicationPersistence.operations));
 let loanProtectedStorageSnapshot = (Object.freeze({documents:[],photos:[],photoAttachments:[]}));
 let applicationSettingsSnapshot = (Object.freeze({}));
+let portalLocationFunctionAssignments = new Map();
 let planningSettingsReadModel = Object.freeze({
   pdfSettings: Object.freeze([]),
   locationBranding: Object.freeze([]),
@@ -3321,6 +3335,7 @@ async function refreshPortalScopeProjectionSnapshot() {
 }
 
 function updateApplicationSettingsSnapshot(settings) {
+  portalLocationFunctionAssignments = portalLocationFunctions.readAssignments(settings);
   applicationSettingsSnapshot = Object.freeze(Object.fromEntries(
     publicSettingsRows(settings)
       .filter((row) => String(row.key) !== "vacation_count_saturday")
@@ -3466,7 +3481,13 @@ async function authorizePersistenceOperation({readOnly} = {}) {
     'positionId','permissions','explicitScopes','permissionScopes','scopes','amuLocalAccessMode',
     'personnelFieldPermissions','mustChangePassword'];
   const fingerprint = session => JSON.stringify(fields.map(key=>session[key]));
-  return fingerprint(previous) === fingerprint(current);
+  if (!previous.locationFunction) return fingerprint(previous) === fingerprint(current);
+  const rows = await application.authorizationRepositories.planningSettings.listSettings();
+  const access = portalLocationFunctions.readAssignments(rows).get(String(current.employeeNumber)) || {};
+  const scoped = portalLocationFunctions.actorForFeature(
+    current, access, previous.locationFunction, portalScopeProjectionSnapshot.locations,
+  );
+  return Boolean(scoped && fingerprint(previous) === fingerprint(scoped));
 }
 
 function initializeApplicationPersistence({ onProgress } = {}) {
@@ -5123,6 +5144,7 @@ function publicPortalUser(session) {
     grantedPermissions: session.grantedPermissions || [],
     deniedPermissions: session.deniedPermissions || [],
     scopes: session.scopes || [],
+    locationFunctions: locationFunctionsForSession(session),
     salesAnalytics: buildSalesAnalyticsProjection(session),
     salesHistory: buildSalesHistoryProjection(session),
     dataImport: buildDataImportProjection(session),
@@ -5140,7 +5162,28 @@ function publicPortalUser(session) {
 }
 
 function sessionHasGlobalScope(session) {
-  return !session || isLocalSystemSession(session) || GLOBAL_SCOPE_PORTAL_ROLES.has(session.role);
+  return !session || isLocalSystemSession(session)
+    || (!session.locationFunction && GLOBAL_SCOPE_PORTAL_ROLES.has(session.role));
+}
+
+function locationFunctionsForSession(session) {
+  if (!session?.employeeNumber || session.isEmployee === false
+    || session.sessionKind === "organization" || isLocalSystemSession(session)) return {};
+  return portalLocationFunctionAssignments.get(String(session.employeeNumber)) || {};
+}
+
+function requireLocationFunctionActor(session, feature) {
+  const scoped = portalLocationFunctions.actorForFeature(
+    session, locationFunctionsForSession(session), feature, portalScopeProjectionSnapshot.locations,
+  );
+  if (!scoped) return null;
+  if (scoped.mustChangePassword) {
+    throw httpError(428, "Bitte zuerst das persönliche Startpasswort ändern.", "PORTAL_PASSWORD_CHANGE_REQUIRED");
+  }
+  if (!scoped.scopes.length) {
+    throw httpError(403, "Für diese Funktion ist keine aktive Filiale freigegeben.", "PORTAL_SCOPE_DENIED");
+  }
+  return scoped;
 }
 
 function sessionCanReadWorkRules(session) {
@@ -5873,6 +5916,27 @@ function enforceAdminApiAccess(request, _response, next) {
     const status = getPortalStatus();
     if (!status.portalEnabled || request.path.startsWith("/portal/") || request.path.startsWith("/mobile/")) return next();
     const method = String(request.method || "GET").toUpperCase();
+    const locationFeature = portalLocationFunctions.planningFeatureForRoute(request.path, method);
+    const locationDirectory = method === "GET" && /^\/locations\/?$/i.test(request.path);
+    if (locationFeature || locationDirectory) {
+      const session = portalSessionFromRequest(request);
+      const scoped = locationFeature ? requireLocationFunctionActor(session, locationFeature) : null;
+      if (scoped) {
+        assertPortalCsrf(request);
+        if (!/^\/schedule\/search\/?$/i.test(request.path)) {
+          assertSessionContextScope(scoped, { ...request.query, ...request.body });
+        }
+        request.portalSession = scoped;
+        return next();
+      }
+      if (locationDirectory && Object.keys(locationFunctionsForSession(session)).length) {
+        if (session.mustChangePassword) {
+          throw httpError(428, "Bitte zuerst das persönliche Startpasswort ändern.", "PORTAL_PASSWORD_CHANGE_REQUIRED");
+        }
+        request.portalSession = session;
+        return next();
+      }
+    }
     if (/^\/sales\/price-labels(?:\/|$)/.test(request.path)) {
       const session = salesPriceLabelsSession(request);
       if (!["GET", "HEAD", "OPTIONS"].includes(method) && !isLocalSystemSession(session)) assertPortalCsrf(request);
@@ -6268,6 +6332,8 @@ async function pastWeekEditingAllowedForActor(actor, settings = getSettings()) {
 
 function canManageScheduleManualLock(actor, locationId) {
   if (!actor || isLocalSystemSession(actor)) return true;
+  const access = locationFunctionsForSession(actor);
+  if (access.scheduleWrite) return access.scheduleWrite.includes(String(locationId));
   if (!actor.permissions?.includes("schedule:write")) return false;
   try {
     assertSessionContextScope(actor, { locationId });
@@ -6367,7 +6433,7 @@ function installationFeaturesForApiPath(apiPath) {
     required.add("employeePortal");
     if (requestPath.endsWith("/schedule")) required.add("schedule");
   }
-  if (/^\/(?:schedule(?:$|\/|\.pdf$|-note(?:\/|$)|-preview\.pdf$)|shifts(?:\/|$)|week-options(?:\/|$)|global-day-blocks(?:\/|$)|auto-plan(?:\/|$)|portal\/v1\/(?:me\/schedule|location-dashboard\/schedule|cross-location-schedules|cross-location-schedule-settings|staff-assignment-requests)(?:\/|$)|mobile\/v1\/me\/schedule(?:\/|$))/.test(requestPath)) required.add("schedule");
+  if (/^\/(?:schedule(?:$|\/|\.pdf$|-note(?:\/|$)|-preview\.pdf$)|shifts(?:\/|$)|week-options(?:\/|$)|global-day-blocks(?:\/|$)|auto-plan(?:\/|$)|portal\/v1\/(?:me\/schedule|location-dashboard\/schedule|cross-location-schedules|cross-location-schedule-settings|staff-assignment-requests|emma\/staffing-reservations)(?:\/|$)|mobile\/v1\/me\/schedule(?:\/|$))/.test(requestPath)) required.add("schedule");
   if (/^\/(?:vacations?(?:$|\/|\.pdf$|-preview\.pdf$)|vacation-entitlements(?:\/|$))/.test(requestPath)) required.add("vacation");
   if (/^\/personnel-vacations(?:\/|$)/.test(requestPath)) required.add("vacation");
   if (/^\/(?:portal\/v1\/(?:me\/)?(?:absence(?:-|\/|$)|vacation(?:-|\/|$)|approved-vacation(?:s)?(?:\/|$)|time-off(?:-|\/|$)|approved-time-off(?:\/|$)|request-blackouts(?:\/|$)|approval-delegations(?:\/|$))|request-blackouts(?:\/|$)|approval-delegations(?:\/|$))/.test(requestPath)) required.add("requests");
@@ -16019,6 +16085,7 @@ async function insertApprovedTimeOff(
   actor = "system",
   boundRepository = null,
   prepared = null,
+  previous = null,
 ) {
   const {
     shifts,
@@ -16027,6 +16094,15 @@ async function insertApprovedTimeOff(
     evaluations,
   } = prepared || await prepareApprovedTimeOffMutation(entry);
   const mutate = async (absence) => {
+    await assertStaffingReservationAllowsAbsence(absence.staffAssignmentRequests, {
+      optionType: "time_off", employeeNumber: entry.employee_number, locationId: entry.location_id,
+      dateFrom: entry.date_from || entry.request_date, dateTo: entry.date_to || entry.request_date,
+      allDay: entry.all_day, startTime: entry.start_time, endTime: entry.end_time,
+    }, previous && previous.location_id === entry.location_id ? {
+      optionType: "time_off", employeeNumber: previous.employee_number,
+      dateFrom: previous.date_from || previous.request_date, dateTo: previous.date_to || previous.request_date,
+      allDay: previous.all_day, startTime: previous.start_time, endTime: previous.end_time,
+    } : null);
     const repository = absence.workRules;
     await repository.updateTimeOffOriginalShifts(Number(entry.id), shifts);
     for (const shift of shifts) await repository.deletePlanningShift(Number(shift.id));
@@ -18203,6 +18279,15 @@ async function getLocationsForSession(session, includeInactive = true) {
         : location.departments.filter((department) => scope.departmentIds.has(Number(department.id))),
     };
   });
+}
+
+function getLocationDirectoryForSession(session) {
+  const access = locationFunctionsForSession(session);
+  if (sessionHasGlobalScope(session) || !Object.keys(access).length) return getLocationsForSession(session, true);
+  const scopes = Object.values(access).flatMap(selection => portalLocationFunctions
+    .activeLocationIds(selection, portalScopeProjectionSnapshot.locations)
+    .map(locationId => ({ locationId, departmentId: null })));
+  return getLocationsForSession({ ...session, scopes: [...(session.scopes || []), ...scopes] }, true);
 }
 
 function normalizeLocationId(value) {
@@ -20453,6 +20538,7 @@ async function validateWeekOption(body, existingId = 0, actor = null) {
 }
 
 function optionMinutesPerDay(option, contractedHours) {
+  if (option.soft_pending === true) return 0;
   if (option.option_type === "vocational_school" && !optionIsAllDay(option)
       && isTime(option.start_time) && isTime(option.end_time)) {
     if (option.credited_minutes_per_day !== null && option.credited_minutes_per_day !== undefined
@@ -21812,7 +21898,9 @@ async function crossLocationSchedulePayload(session, input = {}) {
     );
   }
   const allLocations = await getLocations(false);
-  const locations = publicCrossLocationScheduleLocations(allLocations, access);
+  const scheduleRead = locationFunctionsForSession(session).scheduleRead;
+  const locations = publicCrossLocationScheduleLocations(allLocations, access)
+    .filter(location => !scheduleRead || scheduleRead.includes(String(location.id)));
   const destinationLocation = allLocations.find((location) => (
     location.active
       && String(location.id || "") === String(access.organizationScope?.locationId || "")
@@ -22215,6 +22303,9 @@ async function decideStaffAssignmentRequest(session, requestId, input = {}) {
           "STAFF_ASSIGNMENT_REQUEST_NOT_FOUND",
           "Die Einsatzanfrage wurde nicht gefunden.",
         );
+      }
+      if (isStaffingReservation(requestId)) {
+        assertReservationReviewer(liveSession, request.createdByEmployeeNumber);
       }
       const [employees, locations, departments] = await Promise.all([
         organization.listEmployees(),
@@ -22853,7 +22944,15 @@ async function getSchedule(weekValue, contextInput = {}, session = null, options
     .filter((employee) => String(employee.home_location_id) === String(context.locationId))
     .map((employee) => employee.personnel_number));
   const shifts = await Promise.all(
-    shiftRows.map(async (shift) => ({ ...shift, ...await shiftMetrics(shift, settings, { saturdayCutover, planning: true }) })),
+    shiftRows.map(async (shift) => {
+      let revision = null;
+      try {
+        revision = planningShiftPrecondition.planningShiftRevision(shift);
+      } catch (error) {
+        if (error.code !== "SHIFT_REVISION_UNAVAILABLE") throw error;
+      }
+      return { ...shift, ...await shiftMetrics(shift, settings, { saturdayCutover, planning: true }), revision };
+    }),
   );
   const externalShiftRows = employeeWeekShiftRows.filter((shift) => (
     visibleEmployeeNumbers.has(shift.employee_number)
@@ -22914,6 +23013,14 @@ async function getSchedule(weekValue, contextInput = {}, session = null, options
     soft_pending: true,
   }));
   weekOptions.push(...employment.clip(pendingTimeOff));
+  const pendingVacation = (await absenceManagementRepository.pendingVacationForRange({
+    dateFrom: weekStart, dateTo: weekEnd,
+  })).filter(item => visibleEmployeeNumbers.has(item.employee_number)).map(item => ({
+    ...item, id: `pending-vacation-${item.id}`, group_id: null, week_start: weekStart,
+    option_type: "vacation", all_day: 1, start_time: null, end_time: null,
+    note: "Beantragt", credited_minutes_per_day: 0, soft_pending: true,
+  }));
+  weekOptions.push(...employment.clip(pendingVacation));
   const sicknessCredits = (await sicknessCreditsForEmployeesInRange(
     employees.map((employee) => employee.personnel_number), weekStart, weekEnd,
   )).filter(credit => employment.allows(credit.employee_number, credit.date))
@@ -23675,7 +23782,10 @@ function createVacationGroupId() {
   return `vac-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-async function insertVacationEntries(vacation, groupId, repository = absenceManagementRepository) {
+async function insertVacationEntries(vacation, groupId, repository = absenceManagementRepository, previous = null) {
+  await assertStaffingReservationAllowsAbsence(repository.staffAssignmentRequests, {
+    ...vacation, optionType: "vacation", allDay: true,
+  }, previous && { ...previous, optionType: "vacation", allDay: true });
   let date = vacation.dateFrom;
   let created = 0;
   while (date <= vacation.dateTo) {
@@ -23834,7 +23944,7 @@ async function replaceVacationGroup(groupId, vacation, actor = "system", options
     const before = await vacationGroupSnapshot(groupId, repository);
     if (!before) throw httpError(404, "Der Urlaubseintrag wurde nicht gefunden.");
     await deleteVacationRows(groupId, repository);
-    const created = await insertVacationEntries(vacation, groupId, repository);
+    const created = await insertVacationEntries(vacation, groupId, repository, before);
     await recordVacationHistory("replaced", groupId, {
       ...await vacationGroupSnapshot(groupId, repository),
       previous: before,
@@ -24050,13 +24160,12 @@ async function serverDiagnostics() {
   let recoverySchedulerObservation;
   if (offsiteConfigured && process.platform === "linux") {
     try {
-      // The protected broker measures the real timer; browser input and a
-      // previously cached status cannot establish a new recovery deadline.
-      const schedules = await readMaintenanceSchedules({ timeoutMs: 1500 });
-      const task = schedules.tasks.find(item => item.id === "complete-backup");
-      if (schedules.available && task?.installed && typeof task.nextRunAt === "string") recoverySchedulerObservation = {
-        observedAt: schedules.checkedAt, nextRunAt: task.nextRunAt,
-        active: task.active, enabled: task.enabled, evidenceTrusted: true,
+      // The recovery broker verifies the timer directly. Its timerEnabled
+      // value requires both an enabled and an active systemd timer.
+      const { scheduler } = await systemCenterControlCache.read();
+      if (scheduler?.evidenceTrusted && scheduler.timerInstalled && scheduler.timerEnabled && scheduler.nextElapse) recoverySchedulerObservation = {
+        observedAt: scheduler.checkedAt, nextRunAt: scheduler.nextElapse,
+        active: true, enabled: true, evidenceTrusted: true,
       };
     } catch { /* The history remains readable; the pending deadline stays unverified. */ }
   }
@@ -26378,6 +26487,7 @@ const dataImportRuntime=createDataImportRuntime({ access: persistenceProvider, v
 const cashPublicationRuntime=createCashPublicationRuntime({ access: persistenceProvider, vault: integrationSecretVault, enabled: true, policies: CASH_SOURCE_POLICIES });
 const dataImportJobs=require('./lib/data-import-jobs').createDataImportJobs({
   directory:path.join(dataRootDirectory,'import-jobs'),vault:integrationSecretVault,runtime:dataImportRuntime,cashPublications:cashPublicationRuntime,
+  sourceArchive:integrationSecretVault?require('./lib/data-import-source-archive').createImportSourceArchive({directory:path.join(privateDataDirectory,'import-sources'),vault:integrationSecretVault}):null,
   lifecycle:dataImportLifecycle,resolvePrincipal:resolveSalesReportPrincipal,
   onError:code=>console.warn('Datenbankimport-Auftrag:',code),
 });
@@ -28563,6 +28673,126 @@ app.put("/api/portal/v1/maintenance-schedules", async (request, response) => {
     response.json(result);
   } catch (error) {
     throw maintenanceScheduleHttpError(error);
+  }
+});
+
+function driveBackupHttpError(error) {
+  const code = manualDriveBackups.CODES.includes(error?.code) ? error.code : "DRIVE_BACKUP_UNAVAILABLE";
+  const messages = {
+    DRIVE_BACKUP_INVALID: "Die Sicherungsanforderung ist unvollständig oder ungültig.",
+    DRIVE_BACKUP_BUSY: "Eine Sicherung oder Wartung läuft bereits. Bitte später erneut versuchen.",
+    DRIVE_BACKUP_NOT_FOUND: "Die ausgewählte Sicherung ist nicht mehr verfügbar. Bitte neu laden.",
+    DRIVE_BACKUP_PROTECTED: "Die neueste Sicherung und automatisch erstellte Sicherungen werden hier nicht gelöscht.",
+    DRIVE_BACKUP_REQUEST_CONFLICT: "Diese Anforderungskennung wurde bereits für eine andere Aktion verwendet.",
+  };
+  return httpError(code === "DRIVE_BACKUP_INVALID" ? 400 : ["DRIVE_BACKUP_BUSY", "DRIVE_BACKUP_NOT_FOUND", "DRIVE_BACKUP_PROTECTED", "DRIVE_BACKUP_REQUEST_CONFLICT"].includes(code) ? 409 : 503,
+    messages[code] || "Die geschützte Google-Drive-Sicherungsverwaltung ist derzeit nicht verfügbar.", code);
+}
+
+async function authorizeDriveBackupMutation(request, action, requestId, snapshotId = null) {
+  const actor = requireMaintenanceScheduleActor(request, { write: true });
+  return persistenceProvider.transaction(async executor => {
+    const repositories = createApplicationRepositories(executor);
+    const live = await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+    if (!live || live.id !== actor.id) throw httpError(401, "Bitte erneut anmelden.", "PORTAL_LOGIN_REQUIRED");
+    if (live.mustChangePassword) throw httpError(428, "Bitte zuerst das Startpasswort ändern.", "PORTAL_PASSWORD_CHANGE_REQUIRED");
+    assertLivePortalRoutePermission(live, "backup:write", { allowedRoles: BACKUP_ADMIN_ROLES });
+    await repositories.organizationPersonnel.insertAudit(live.employeeNumber, `backup.drive.${action}.requested`, "manual_backup", requestId,
+      JSON.stringify({ requestId, ...(snapshotId ? { snapshotId } : {}), scope: "full", restoreRequested: false }));
+    return live;
+  }, { isolation: "serializable" });
+}
+
+function dispatchDriveBackupAfterResponse(response, model) {
+  // The accepted job survives an app restart. A later authorized status read
+  // can dispatch the same queued ID again, without creating another backup.
+  if (model.operation?.state !== "queued") return;
+  const requestId = model.operation.requestId;
+  response.once("finish", () => {
+    manualDriveBackups.exchange("dispatch", { requestId }).catch(() => {
+      console.warn("Google-Drive-Sicherung wartet auf erneute Statusabfrage.");
+    });
+  });
+}
+
+app.get("/api/backup/drive", async (request, response) => {
+  requireMaintenanceScheduleActor(request);
+  try {
+    const model = await manualDriveBackups.exchange("list");
+    response.setHeader("Cache-Control", "no-store");
+    dispatchDriveBackupAfterResponse(response, model);
+    response.json(model);
+  } catch (error) { throw driveBackupHttpError(error); }
+});
+
+app.post("/api/backup/drive", async (request, response) => {
+  requireMaintenanceScheduleActor(request, { write: true });
+  try {
+    const body = manualDriveBackups.body(request.body, "create");
+    await authorizeDriveBackupMutation(request, "create", body.requestId);
+    const model = await manualDriveBackups.exchange("create", { requestId: body.requestId });
+    response.setHeader("Cache-Control", "no-store");
+    dispatchDriveBackupAfterResponse(response, model);
+    response.status(202).json(model);
+  } catch (error) {
+    if (error.status) throw error;
+    throw driveBackupHttpError(error);
+  }
+});
+
+app.delete("/api/backup/drive/:snapshotId", async (request, response) => {
+  requireMaintenanceScheduleActor(request, { write: true });
+  try {
+    const body = manualDriveBackups.body(request.body, "delete"), snapshotId = request.params.snapshotId;
+    if (!manualDriveBackups.SHA.test(snapshotId)) throw Object.assign(new Error("DRIVE_BACKUP_INVALID"), { code: "DRIVE_BACKUP_INVALID" });
+    await requireBackupAdminReauthentication(request, response, { operation: "drive-backup-delete" });
+    await authorizeDriveBackupMutation(request, "delete", body.requestId, snapshotId);
+    const model = await manualDriveBackups.exchange("delete", { requestId: body.requestId, snapshotId });
+    response.setHeader("Cache-Control", "no-store");
+    dispatchDriveBackupAfterResponse(response, model);
+    response.status(202).json(model);
+  } catch (error) {
+    if (error.status) throw error;
+    throw driveBackupHttpError(error);
+  }
+});
+
+app.get("/api/backup/deploy-scope", async (request, response) => {
+  requireMaintenanceScheduleActor(request);
+  const rows = await planningSettingsRepository.listSettings();
+  const value = rows.find(row => row.key === deployBackupScope.KEY)?.value;
+  response.setHeader("Cache-Control", "no-store");
+  response.json(deployBackupScope.response(deployBackupScope.read(value)));
+});
+
+app.put("/api/backup/deploy-scope", async (request, response) => {
+  const actor = requireMaintenanceScheduleActor(request, { write: true });
+  try {
+    const input = deployBackupScope.validateChange(request.body);
+    const state = await persistenceProvider.transaction(async executor => {
+      const repositories = createApplicationRepositories(executor);
+      const live = await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+      if (!live || live.id !== actor.id) throw httpError(401, "Bitte erneut anmelden.", "PORTAL_LOGIN_REQUIRED");
+      if (live.mustChangePassword) throw httpError(428, "Bitte zuerst das Startpasswort ändern.", "PORTAL_PASSWORD_CHANGE_REQUIRED");
+      assertLivePortalRoutePermission(live, "backup:write");
+      if (!BACKUP_ADMIN_ROLES.has(live.role)) throw httpError(403, "Für diese Sicherungseinstellung fehlt die Berechtigung.", "PORTAL_PERMISSION_DENIED");
+      const rows = await repositories.planningSettings.listSettings();
+      const raw = rows.find(row => row.key === deployBackupScope.KEY)?.value;
+      const changed = deployBackupScope.change(raw, input);
+      if (changed.changed) {
+        await repositories.planningSettings.upsertSetting({ key: deployBackupScope.KEY, value: changed.value });
+        await repositories.organizationPersonnel.insertAudit(live.employeeNumber, "backup.deploy_scope.update", "settings", deployBackupScope.KEY,
+          JSON.stringify({ before: deployBackupScope.read(raw).scope, after: changed.state.scope, revision: changed.state.revision }));
+      }
+      return changed.state;
+    }, { isolation: "serializable" });
+    response.setHeader("Cache-Control", "no-store");
+    response.json(deployBackupScope.response(state));
+  } catch (error) {
+    if (error.code === "DEPLOY_BACKUP_SCOPE_INVALID") throw httpError(400, "Bitte einen gültigen Sicherungsumfang wählen.", error.code);
+    if (["DEPLOY_BACKUP_SCOPE_STALE", "PERSISTENCE_RETRYABLE_TRANSACTION", "PERSISTENCE_BUSY"].includes(error.code))
+      throw httpError(409, "Der Sicherungsumfang wurde inzwischen geändert. Bitte neu laden; es wurde nichts überschrieben.", "DEPLOY_BACKUP_SCOPE_STALE");
+    throw error;
   }
 });
 
@@ -32347,7 +32577,8 @@ const planningOptimizer = planningOptimizerModel.createPlanningOptimizer({
   commit: async (entry, scenario, preview, actor, request) => {
     const result = await persistenceProvider.transaction(async executor => {
       const repositories = createApplicationRepositories(executor);
-      const fresh = isLocalSystemSession(actor) || !actor ? actor : await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+      const loaded = isLocalSystemSession(actor) || !actor ? actor : await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+      const fresh = requireLocationFunctionActor(loaded, "scheduleWrite") || loaded;
       if (planningOptimizerAuthority(fresh) !== planningOptimizerAuthority(actor)) throw httpError(403, 'Anmeldung oder Berechtigungen haben sich geändert.', 'PORTAL_PERMISSION_DENIED');
       if (fresh?.mustChangePassword) throw httpError(428, 'Bitte zuerst das Startpasswort ändern.', 'PORTAL_PASSWORD_CHANGE_REQUIRED');
       assertPlanningAssistantPilot(fresh);
@@ -32380,7 +32611,9 @@ const planningOptimizer = planningOptimizerModel.createPlanningOptimizer({
 function planningOptimizerAuthority(actor) { return JSON.stringify([actor?.id, actor?.employeeNumber, actor?.accountId, actor?.permissions, actor?.scopes, actor?.role, actor?.mustChangePassword]); }
 async function planningOptimizerActor(request) {
   if (request.portalSession && !isLocalSystemSession(request.portalSession)) request.portalSession = await loadPortalSessionFromRequest(request, { touch: false });
-  const actor = requirePortalAnyPermissionOrLocal(request, ['schedule:write'], { csrf: true });
+  const actor = requireLocationFunctionActor(request.portalSession, "scheduleWrite")
+    || requirePortalAnyPermissionOrLocal(request, ['schedule:write'], { csrf: true });
+  if (actor.locationFunction) request.portalSession = actor;
   assertPlanningAssistantPilot(actor);
   planningAssistantPreferences.assertEnabled(getSettings());
   if (actor && !isLocalSystemSession(actor) && (!actor.permissions.includes('schedule:read') || !actor.permissions.includes('work_rules:read'))) {
@@ -32449,11 +32682,14 @@ app.get("/api/schedule/assistant", (_request, response, next) => {
   const result = await readPlanningAssistant(request.query.week, request.query, actor);
   const optimizer = await planningOptimizerService.health();
   if (!isLocalSystemSession(actor) && actor) {
-    const fresh = await loadPortalSessionFromRequest(request, { touch: false });
+    const loaded = await loadPortalSessionFromRequest(request, { touch: false });
+    const fresh = requireLocationFunctionActor(loaded, "scheduleRead") || loaded;
     if (!fresh || authority(fresh) !== before) throw httpError(403, "Die Anmeldung oder Berechtigungen haben sich geändert. Bitte erneut laden.", "PORTAL_PERMISSION_DENIED");
     assertSessionContextScope(fresh, result.assessment.context);
   }
-  const canOptimize = optimizer.available && (!actor || isLocalSystemSession(actor) || actor.permissions?.includes('schedule:write') && actor.permissions?.includes('work_rules:read'));
+  const writable = locationFunctionsForSession(actor).scheduleWrite;
+  const canWrite = writable ? writable.includes(result.assessment.context.locationId) : actor?.permissions?.includes("schedule:write");
+  const canOptimize = optimizer.available && (!actor || isLocalSystemSession(actor) || canWrite && actor.permissions?.includes("work_rules:read"));
   planningAssistantPreferences.assertEnabled(getSettings());
   result.assessment.optimization.available = Boolean(canOptimize);
   return { ...result, optimizer, canOptimize,
@@ -32613,7 +32849,8 @@ app.put("/api/schedule/manual-lock", async (request, response) => {
 });
 
 app.get("/api/schedule/search", async (request, response) => {
-  const session = requirePortalReadOrLocal(request, "schedule:read");
+  const session = request.portalSession?.locationFunction === "scheduleRead"
+    ? request.portalSession : requirePortalReadOrLocal(request, "schedule:read");
   response.set("Cache-Control", "private, no-store");
   response.json(await searchScheduleShifts(session, request.query || {}));
 });
@@ -32727,6 +32964,21 @@ app.put("/api/portal/v1/staff-assignment-requests/:requestId/decision", async (r
   });
 });
 
+registerStaffingReservationRoutes(app, {
+  transaction: (work, options) => persistenceProvider.transaction(
+    executor => work(createApplicationRepositories(executor)), options,
+  ),
+  async authorize(request, repositories) {
+    assertAssistantFeatures("employeePortal", "schedule", "requests");
+    const prior = requireEmployeePortalSession(request, STAFFING_RESERVATION_PERMISSION);
+    const actor = await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+    return actor?.id === prior.id ? actor : null;
+  },
+  assertCsrf: assertPortalCsrf,
+  mapError: staffAssignmentRequestHttpError,
+  periodForLocation: staffAssignmentRequestPeriodForLocation,
+});
+
 app.put("/api/schedule-note", async (request, response) => {
   const note = await validateScheduleNote(request.body, request.portalSession);
   assertSessionContextScope(request.portalSession, note.context);
@@ -32763,7 +33015,7 @@ app.delete("/api/schedule-note", async (request, response) => {
 });
 
 app.get("/api/locations", async (request, response) => {
-  response.json(await getLocationsForSession(request.portalSession, true));
+  response.json(await getLocationDirectoryForSession(request.portalSession));
 });
 
 app.post("/api/locations", async (request, response) => {
@@ -32833,7 +33085,9 @@ app.post("/api/locations", async (request, response) => {
 });
 
 app.put("/api/locations/:id", async (request, response) => {
-  const mutationActor = requirePortalAnyPermissionOrLocal(
+  const directoryActor = request.portalSession?.locationFunction === "locationSettings"
+    ? requirePortalSession(request) : null;
+  const mutationActor = directoryActor ? request.portalSession : requirePortalAnyPermissionOrLocal(
     request,
     ["locations:write", "locations:operational:write"],
     { csrf: true },
@@ -32882,7 +33136,7 @@ app.put("/api/locations/:id", async (request, response) => {
     costCenterId !== current.cost_center_id ? "costCenter" : "",
   ].filter(Boolean);
   if (!changedFields.length) {
-    response.json(await getLocationsForSession(request.portalSession, true));
+    response.json(await getLocationDirectoryForSession(directoryActor || mutationActor));
     return;
   }
   const update = {
@@ -32909,7 +33163,9 @@ app.put("/api/locations/:id", async (request, response) => {
       );
       assertLivePortalRoutePermission(liveActor, "locations:write");
       const liveSession = livePersonnelLearningAdministrationSession(liveActor);
-      assertSessionLocationAdministrationScope(liveSession, id);
+      assertSessionLocationAdministrationScope(
+        requireLocationFunctionActor(liveSession, "locationSettings") || liveSession, id,
+      );
       if (timeSettingsChanged) assertLivePortalRoutePermission(liveActor, "time:settings");
       if (costCenterId !== current.cost_center_id) {
         assertLivePortalRoutePermission(
@@ -32953,7 +33209,7 @@ app.put("/api/locations/:id", async (request, response) => {
       );
     });
   }
-  response.json(await getLocationsForSession(mutationActor, true));
+  response.json(await getLocationDirectoryForSession(directoryActor || mutationActor));
 });
 
 app.post("/api/departments", async (request, response) => {
@@ -34145,9 +34401,29 @@ async function qualifyEmployeeLoginPassword(repository, user, password, now) {
   return assessment;
 }
 
-async function requireVerifiedLogin(repository, user, organization, mobile, now) {
+function branchAccountLockError(lockedUntil, now) {
+  const retryAfter = Math.ceil((Date.parse(lockedUntil) - now.getTime()) / 1000);
+  if (!(retryAfter > 0)) return null;
+  const availableAt = new Intl.DateTimeFormat("de-AT", {
+    timeZone: "Europe/Vienna", dateStyle: "short", timeStyle: "medium",
+  }).format(new Date(lockedUntil));
+  const error = httpError(429,
+    "Das Filialkonto ist wegen zu vieler fehlgeschlagener Anmeldungen gesperrt. "
+    + "Ein neuer Passwortversuch ist ab " + availableAt + " Uhr möglich. "
+    + "Du kannst das Passwort über „Passwort zurücksetzen“ neu vergeben.",
+    "PORTAL_ACCOUNT_LOCKED");
+  error.retryAfter = retryAfter;
+  return error;
+}
+
+async function requireVerifiedLogin(repository, user, organization, mobile, now, branchAccount = false) {
   const result = await acceptVerifiedLogin(repository, { user, organization, now });
   if (result === "locked") {
+    if (branchAccount) {
+      const current = await repository.getOrganizationLogin({ loginName: user.employee_number });
+      const lock = branchAccountLockError(current?.locked_until, now);
+      if (lock) throw lock;
+    }
     throw httpError(429, "Der Zugang ist vorübergehend gesperrt. Bitte später erneut versuchen.",
       mobile ? "MOBILE_ACCOUNT_LOCKED" : "PORTAL_ACCOUNT_LOCKED");
   }
@@ -34491,7 +34767,10 @@ app.get("/api/portal/v1/session", (request, response) => {
     loginRequired: status.loginRequired,
     user: publicPortalUser(session),
     status,
-    ...(session ? { capabilities: { atomicShiftUpdate: { version: 1, expectedRevision: "sha256", atomic: true } } } : {}),
+    ...(session ? { capabilities: {
+      atomicShiftUpdate: { version: 1, expectedRevision: "sha256", atomic: true },
+      ...(session.employeeNumber === "Kalle" ? { teamMeetingMutation: { version: 1, atomic: true } } : {}),
+    } } : {}),
   });
 });
 
@@ -34520,12 +34799,16 @@ app.post("/api/portal/v1/auth/branding", async (request, response) => {
 app.post("/api/portal/v1/auth/password-reset/request", (request, response) => {
   const resetRequest = {
     email: String(request.body?.email || "").trim(),
+    branchLoginName: typeof request.body?.branchLoginName === "string" ? request.body.branchLoginName.trim() : null,
     ipKey: loginRateKey(request),
   };
-  response.status(202).json(passwordResetGenericPayload());
+  response.status(202).json(passwordResetGenericPayload(resetRequest.branchLoginName !== null));
   if (!getPortalStatus().portalEnabled) return;
   setImmediate(() => {
-    void requestPersonalPasswordReset(resetRequest).catch(() => {
+    const work = resetRequest.branchLoginName === null
+      ? requestPersonalPasswordReset(resetRequest)
+      : requestBranchPasswordReset(resetRequest);
+    void work.catch(() => {
       // The public response must not reveal account, verification or provider state.
     });
   });
@@ -34533,7 +34816,7 @@ app.post("/api/portal/v1/auth/password-reset/request", (request, response) => {
 
 app.post("/api/portal/v1/auth/password-reset/confirm", async (request, response) => {
   if (!getPortalStatus().portalEnabled) return sendPortalInactive(request, response);
-  await completePersonalPasswordReset(request);
+  await completePortalPasswordReset(request);
   clearPortalCookies(request, response);
   response.json({ ok: true });
 });
@@ -34597,7 +34880,7 @@ function passkeyRequestGuard(request, { anonymous = false } = {}) {
 function assertPasskeyAccount(user, now = new Date()) {
   if (!user?.active || !user.employee_active || !user.password_hash || isReservedEmployeePrincipal(user.employee_number)
     || (user.locked_until && !(Date.parse(user.locked_until) <= now.getTime()))) throw passkeyProtocol.failure();
-  if (user.must_change_password || Number(user.password_policy_version) !== PORTAL_PASSWORD_POLICY_VERSION) {
+  if (user.must_change_password || !acceptsVerifiedPolicyVersion(user.password_policy_version)) {
     throw httpError(428, "Bitte zuerst mit Passwort anmelden und die erforderliche Kennwortaktualisierung abschließen.", "PASSKEY_PASSWORD_POLICY_REQUIRED");
   }
 }
@@ -34624,7 +34907,7 @@ async function passkeyContextFor(request, repositories, { accountId = null, oper
       if (account.must_change_password) throw httpError(428, "Bitte zuerst das Kennwort dieses Kontos aktualisieren.", "PASSKEY_PASSWORD_POLICY_REQUIRED");
     }
     enrollmentAllowed = Boolean(target.active && target.employee_active && target.password_hash && !target.must_change_password
-      && !account.must_change_password && Number(target.password_policy_version) === PORTAL_PASSWORD_POLICY_VERSION
+      && !account.must_change_password && acceptsVerifiedPolicyVersion(target.password_policy_version)
       && (!target.locked_until || Date.parse(target.locked_until) <= Date.now()));
     targetState = [account.active, account.must_change_password, target.locked_until, account.account_type, account.scopes_json, account.permissions_json];
     kind = "organization"; principalId = account.id;
@@ -34790,8 +35073,12 @@ app.post("/api/portal/v1/auth/login", async (request, response) => {
     user = await portalAccessRepository.getOrganizationLogin({ loginName });
     if (user) sessionKind = "organization";
   }
+  const branchAccount = sessionKind === "organization"
+    && (await organizationPersonnelRepository.getOrganizationAccount(user.account_id))?.account_type === "branch";
   const now = new Date();
   if (user?.locked_until && new Date(user.locked_until) > now) {
+    const lock = branchAccount ? branchAccountLockError(user.locked_until, now) : null;
+    if (lock) throw lock;
     throw httpError(429, "Der Zugang ist vorübergehend gesperrt. Bitte später erneut versuchen.", "PORTAL_ACCOUNT_LOCKED");
   }
   const passwordMatches = await verifyPortalPassword(request.body.password, user?.password_hash || DUMMY_PORTAL_PASSWORD_HASH);
@@ -34799,7 +35086,7 @@ app.post("/api/portal/v1/auth/login", async (request, response) => {
   if (!valid) {
     registerFailedLogin(request);
     if (user) {
-      const failure = loginFailureParameters(user, getPortalSettings());
+      const failure = loginFailureParameters(user, branchAccount ? branchPasswordReset.LOGIN_POLICY : getPortalSettings());
       if (sessionKind === "organization") {
         await portalAccessRepository.updateOrganizationLoginFailure(failure);
       } else {
@@ -34813,6 +35100,11 @@ app.post("/api/portal/v1/auth/login", async (request, response) => {
       sessionKind === "organization" && user ? user.account_id : loginName,
       `ip=${loginRateKey(request)}`,
     ));
+    if (branchAccount) {
+      const current = await portalAccessRepository.getOrganizationLogin({ loginName });
+      const lock = branchAccountLockError(current?.locked_until, new Date());
+      if (lock) throw lock;
+    }
     throw httpError(401, "Zugangskennung oder Passwort ist nicht korrekt.", "PORTAL_LOGIN_FAILED");
   }
   const rawToken = crypto.randomBytes(32).toString("base64url");
@@ -34820,7 +35112,7 @@ app.post("/api/portal/v1/auth/login", async (request, response) => {
   const lifetime = await runLoginTransaction(persistenceProvider, createApplicationRepositories, async repositories => {
     const repository = repositories.portalAccess;
     const acceptedAt = new Date();
-    await requireVerifiedLogin(repository, user, sessionKind === "organization", false, acceptedAt);
+    await requireVerifiedLogin(repository, user, sessionKind === "organization", false, acceptedAt, branchAccount);
     const principal = sessionKind === 'employee'
       ? await repository.getReportPrincipal({ employeeNumber: user.employee_number, businessDate: viennaTodayIso(acceptedAt) }) : null;
     if (sessionKind === 'employee' && !principal) throw httpError(401, 'Der Zugang wurde geändert. Bitte erneut anmelden.', 'PORTAL_LOGIN_CHANGED');
@@ -34988,6 +35280,7 @@ function rightsDashboardCoverage(permission, user, scope) {
 const UI_PREFERENCE_VIEWS = Object.freeze([
   "startDashboard",
   "filialAdministration",
+  "branchWebgl",
   "planning",
   "requests",
   "timeTracking",
@@ -41169,6 +41462,92 @@ require("./lib/portal-permission-defaults-routes").registerPortalPermissionDefau
   error: httpError,
 });
 
+async function assertLocationFunctionRightsTarget(actor, employeeNumber, repository) {
+  const [account, employee] = await Promise.all([
+    repository.getPortalUserAccountProjection(employeeNumber),
+    repository.getEmployeeForUpdate(employeeNumber),
+  ]);
+  if (!account?.active || !employee?.active) {
+    throw httpError(404, "Der aktive Portal-Zugang wurde nicht gefunden.");
+  }
+  const target = { configured: true, active: true, role: account.role, roleLocked: Boolean(account.role_locked) };
+  if (!actorCanManagePermissionGrants(actor, target)) {
+    throw httpError(403, "Für diesen Zugang dürfen keine Filialrechte geändert werden.", "PORTAL_ROLE_HIERARCHY_DENIED");
+  }
+}
+
+function requireLocationFunctionRightsAdmin(request) {
+  const actor = requireAdminHrOrLocal(request, "rights:write");
+  if (!isLocalSystemSession(actor) && !HR_DECISION_PORTAL_ROLES.has(actor.role)) {
+    throw httpError(403, "Filialrechte je Funktion werden von der Personalleitung verwaltet.", "PORTAL_PERMISSION_DENIED");
+  }
+  return actor;
+}
+
+function locationFunctionRightsPayload(access, locations) {
+  return {
+    access,
+    revision: portalLocationFunctions.revision(access),
+    locations: locations.map(location => ({ id: String(location.id), name: location.name })),
+  };
+}
+
+app.get("/api/portal/v1/rights/:employeeNumber/location-functions", async (request, response) => {
+  const actor = requireLocationFunctionRightsAdmin(request);
+  response.set("Cache-Control", "private, no-store");
+  const employeeNumber = String(request.params.employeeNumber || "").trim();
+  await assertLocationFunctionRightsTarget(actor, employeeNumber, organizationPersonnelRepository);
+  const [rows, locations] = await Promise.all([
+    planningSettingsRepository.listSettings(),
+    organizationPersonnelRepository.listLocations(false),
+  ]);
+  const access = portalLocationFunctions.readAssignments(rows).get(employeeNumber) || {};
+  response.json(locationFunctionRightsPayload(access, locations));
+});
+
+app.put("/api/portal/v1/rights/:employeeNumber/location-functions", async (request, response) => {
+  const actor = requireLocationFunctionRightsAdmin(request);
+  response.set("Cache-Control", "private, no-store");
+  assertPortalCsrf(request);
+  const employeeNumber = String(request.params.employeeNumber || "").trim();
+  const result = await persistenceProvider.transaction(async executor => {
+    const repositories = createApplicationRepositories(executor);
+    const organization = repositories.organizationPersonnel;
+    const liveActor = await livePersonnelLearningRoleAdministrationActor(actor, organization);
+    assertLivePortalRoutePermission(liveActor, "rights:write", { allowedRoles: HR_DECISION_PORTAL_ROLES });
+    if (liveActor.mustChangePassword) {
+      throw httpError(428, "Bitte zuerst das persönliche Startpasswort ändern.", "PORTAL_PASSWORD_CHANGE_REQUIRED");
+    }
+    await assertLocationFunctionRightsTarget(liveActor, employeeNumber, organization);
+    const [rows, locations] = await Promise.all([
+      repositories.planningSettings.listSettings(),
+      organization.listLocations(false),
+    ]);
+    const assignments = portalLocationFunctions.readAssignments(rows);
+    const before = assignments.get(employeeNumber) || {};
+    if (request.body?.revision !== portalLocationFunctions.revision(before)) {
+      throw httpError(409, "Die Filialrechte wurden inzwischen geändert. Bitte neu laden.", "LOCATION_FUNCTION_RIGHTS_CHANGED");
+    }
+    let access;
+    try {
+      access = portalLocationFunctions.normalizeAccess(request.body?.access, new Set(locations.map(row => String(row.id))));
+    } catch (error) {
+      throw httpError(400, error.message, "LOCATION_FUNCTION_RIGHTS_INVALID");
+    }
+    if (Object.keys(access).length) assignments.set(employeeNumber, access);
+    else assignments.delete(employeeNumber);
+    await repositories.planningSettings.upsertSetting({
+      key: portalLocationFunctions.SETTING_KEY,
+      value: JSON.stringify(Object.fromEntries(assignments)),
+    });
+    await organization.insertAudit(portalActorId(liveActor), "portal.location-functions.update", "portal_user",
+      employeeNumber, JSON.stringify({ before, after: access }));
+    return locationFunctionRightsPayload(access, locations);
+  }, { isolation: "serializable" });
+  await refreshApplicationSettingsSnapshot();
+  response.json(result);
+});
+
 app.put("/api/portal/v1/rights/:employeeNumber", async (request, response) => {
   const actor = requireRightsEditorOrLocal(request, "rights:write");
   const employeeNumber = String(request.params.employeeNumber || "").trim();
@@ -43607,6 +43986,15 @@ async function normalizedOrganizationAccountInput(body = {}, { existing = null }
   if (!["branch", "terminal"].includes(accountType)) {
     throw httpError(400, "Der Kontotyp ist ungÃ¼ltig.", "PORTAL_ORGANIZATION_TYPE_INVALID");
   }
+  let recoveryEmail = accountType === "terminal" ? "" : undefined;
+  if (accountType === "branch" && Object.hasOwn(body, "recoveryEmail")) {
+    const rawEmail = typeof body.recoveryEmail === "string" ? body.recoveryEmail.trim() : null;
+    recoveryEmail = branchPasswordReset.normalizeRecoveryEmail(rawEmail);
+    if (rawEmail !== "" && !recoveryEmail) {
+      throw httpError(400, "Bitte eine gültige Rücksetz-E-Mail-Adresse eintragen.",
+        "PORTAL_ORGANIZATION_RECOVERY_EMAIL_INVALID");
+    }
+  }
   if (!Array.isArray(body.permissions)) {
     throw httpError(400, "Bitte die erlaubten Filialfunktionen auswÃ¤hlen.", "PORTAL_ORGANIZATION_PERMISSIONS_INVALID");
   }
@@ -43639,6 +44027,7 @@ async function normalizedOrganizationAccountInput(body = {}, { existing = null }
     loginName,
     displayName,
     accountType,
+    recoveryEmail,
     active: body.active !== false,
     permissions,
     scopes,
@@ -43674,15 +44063,20 @@ function publicOrganizationAccount(row) {
   };
 }
 
-async function organizationAccountsForAdmin() {
-  return (await organizationPersonnelRepository.listOrganizationAccounts())
-    .map(publicOrganizationAccount);
+async function organizationAccountsForAdmin({ includeRecoveryEmail = false } = {}) {
+  const accounts = (await organizationPersonnelRepository.listOrganizationAccounts()).map(publicOrganizationAccount);
+  if (!includeRecoveryEmail) return accounts;
+  const recovery = branchPasswordReset.recoverySettings(await planningSettingsRepository.listPortalSettings());
+  return accounts.map(account => ({
+    ...account,
+    recoveryEmail: account.accountType === "branch" ? recovery.get(account.id)?.email || "" : "",
+  }));
 }
 
 app.get("/api/portal/v1/organization-accounts", async (request, response) => {
   requireAdminHrOrLocal(request, "users:write");
   response.json({
-    accounts: await organizationAccountsForAdmin(),
+    accounts: await organizationAccountsForAdmin({ includeRecoveryEmail: true }),
     permissionCatalog: organizationAccountPermissionCatalog,
     accountTypes: [
       { id: "branch", label: "Filialkonto" },
@@ -43703,7 +44097,8 @@ app.post("/api/portal/v1/organization-accounts", async (request, response) => {
   const passwordHash = password ? await hashPortalPassword(password, { loginName: input.loginName, displayName: input.displayName }) : "";
   const accountId = crypto.randomUUID();
   const actorId = portalActorId(actor);
-  await organizationPersonnelRepository.transaction(async (organization) => {
+  await persistenceProvider.transaction(async (executor) => {
+    const { organizationPersonnel: organization, planningSettings } = createApplicationRepositories(executor);
     await organization.insertOrganizationAccount({
       accountId,
       loginName: input.loginName,
@@ -43724,6 +44119,9 @@ app.post("/api/portal/v1/organization-accounts", async (request, response) => {
     for (const scope of input.scopes) {
       await organization.insertOrganizationAccountScope(accountId, scope.locationId, actorId);
     }
+    if (input.recoveryEmail) {
+      await branchPasswordReset.setRecoveryEmail(planningSettings, accountId, input.recoveryEmail);
+    }
     await organization.insertAudit(actorId, "portal.organization-account.create",
       "portal_organization_account", accountId, JSON.stringify({
       loginName: input.loginName,
@@ -43732,12 +44130,13 @@ app.post("/api/portal/v1/organization-accounts", async (request, response) => {
       permissions: input.permissions,
       scopes: input.scopes,
       passwordConfigured: Boolean(password),
+      recoveryEmailConfigured: Boolean(input.recoveryEmail),
     }));
   });
-  const stored = await organizationPersonnelRepository.getOrganizationAccount(accountId);
+  const accounts = await organizationAccountsForAdmin({ includeRecoveryEmail: true });
   response.status(201).json({
-    account: publicOrganizationAccount(stored),
-    accounts: await organizationAccountsForAdmin(),
+    account: accounts.find(account => account.id === accountId),
+    accounts,
   });
 });
 
@@ -43748,15 +44147,19 @@ app.put("/api/portal/v1/organization-accounts/:accountId", async (request, respo
   if (!existing) throw httpError(404, "Das Filial- oder Terminalkonto wurde nicht gefunden.");
   const input = await normalizedOrganizationAccountInput(request.body || {}, { existing });
   const password = request.body?.password ?? "";
-  const passwordHash = password ? await hashPortalPassword(password, { loginName: input.loginName || existing.login_name, displayName: input.displayName }) : existing.password_hash;
+  const passwordHash = password ? await hashPortalPassword(password, { loginName: input.loginName, displayName: input.displayName }) : null;
   const actorId = portalActorId(actor);
-  const before = publicOrganizationAccount(existing);
-  await organizationPersonnelRepository.transaction(async (organization) => {
+  await runLoginTransaction(persistenceProvider, createApplicationRepositories, async ({
+    organizationPersonnel: organization, planningSettings,
+  }) => {
+    const current = await organization.getOrganizationAccount(accountId);
+    if (!current) throw httpError(404, "Das Filial- oder Terminalkonto wurde nicht gefunden.");
+    const before = publicOrganizationAccount(current);
     await organization.updateOrganizationAccount({
       accountId,
       displayName: input.displayName,
       accountType: input.accountType,
-      passwordHash,
+      passwordHash: passwordHash ?? current.password_hash,
       active: input.active,
       passwordChanged: Boolean(password),
       passwordPolicyVersion: password ? PORTAL_PASSWORD_POLICY_VERSION : 0,
@@ -43770,6 +44173,7 @@ app.put("/api/portal/v1/organization-accounts/:accountId", async (request, respo
     for (const scope of input.scopes) {
       await organization.insertOrganizationAccountScope(accountId, scope.locationId, actorId);
     }
+    await branchPasswordReset.setRecoveryEmail(planningSettings, accountId, input.recoveryEmail, { revoke: true });
     await organization.revokeOrganizationSessions(accountId);
     if (password || !input.active) await organization.revokePasskeys("organization", accountId);
     await organization.insertAudit(actorId, "portal.organization-account.update",
@@ -43791,10 +44195,10 @@ app.put("/api/portal/v1/organization-accounts/:accountId", async (request, respo
       passwordReset: Boolean(password),
     }));
   });
-  const stored = await organizationPersonnelRepository.getOrganizationAccount(accountId);
+  const accounts = await organizationAccountsForAdmin({ includeRecoveryEmail: true });
   response.json({
-    account: publicOrganizationAccount(stored),
-    accounts: await organizationAccountsForAdmin(),
+    account: accounts.find(account => account.id === accountId),
+    accounts,
   });
 });
 
@@ -43810,7 +44214,7 @@ app.post("/api/portal/v1/organization-accounts/:accountId/unlock", async (reques
     await organization.insertAudit(actorId, "portal.organization-account.unlock",
       "portal_organization_account", accountId);
   });
-  response.json({ accounts: await organizationAccountsForAdmin() });
+  response.json({ accounts: await organizationAccountsForAdmin({ includeRecoveryEmail: true }) });
 });
 
 function branchAccountPasswordManager(request, { mutation = false } = {}) {
@@ -44382,17 +44786,28 @@ async function branchOrderManagementLocation(session, input = {}) {
       "PORTAL_EMPLOYEE_ACCOUNT_REQUIRED",
     );
   }
-  if (!isLocalSystemSession(session) && !HR_DECISION_PORTAL_ROLES.has(session.role)) {
+  if (session.locationFunction !== "branchOrders"
+    && !isLocalSystemSession(session) && !HR_DECISION_PORTAL_ROLES.has(session.role)) {
     throw httpError(
       403,
       "Die Filialbestell-Einstellungen stehen ausschließlich Personalleitung und höheren Rollen zur Verfügung.",
       "BRANCH_ORDER_MANAGEMENT_ROLE_DENIED",
     );
   }
-  const locationId = normalizeLocationId(input.locationId || session.homeLocationId || "");
+  const fallback = session.locationFunction === "branchOrders"
+    ? session.scopes.find(scope => scope.locationId === session.homeLocationId)?.locationId || session.scopes[0]?.locationId
+    : session.homeLocationId;
+  const locationId = normalizeLocationId(input.locationId || fallback || "");
   assertSessionContextScope(session, { locationId });
   await validateActiveLocationExists(locationId);
   return locationId;
+}
+
+function requireBranchOrderManagementSession(request) {
+  const session = requirePortalSession(request);
+  const scoped = requireLocationFunctionActor(session, "branchOrders");
+  if (scoped) request.portalSession = scoped;
+  return scoped || requirePortalSession(request, BRANCH_ORDER_MANAGE_PERMISSION);
 }
 
 async function branchPortalDisplaySettingsLocation(session, input = {}) {
@@ -44456,10 +44871,14 @@ function publicMobilePortalLocationDisplay(location) {
 
 async function branchOrderHistoryAccess(request, input = {}) {
   const session = requirePortalSession(request);
-  if (session.permissions?.includes(BRANCH_ORDER_MANAGE_PERMISSION)) {
+  const access = locationFunctionsForSession(session);
+  const scoped = access.branchOrders?.length ? requireLocationFunctionActor(session, "branchOrders") : null;
+  if (scoped) request.portalSession = scoped;
+  if (scoped || (!Object.hasOwn(access, "branchOrders") && session.permissions?.includes(BRANCH_ORDER_MANAGE_PERMISSION))) {
+    const actor = scoped || session;
     return {
-      session,
-      locationId: await branchOrderManagementLocation(session, input),
+      session: actor,
+      locationId: await branchOrderManagementLocation(actor, input),
       audience: "management",
       selectedEmployeeNumber: "",
     };
@@ -44693,7 +45112,7 @@ app.post("/api/portal/v1/branch-orders", async (request, response) => {
 });
 
 app.get("/api/portal/v1/branch-orders/settings", async (request, response) => {
-  const session = requirePortalSession(request, BRANCH_ORDER_MANAGE_PERMISSION);
+  const session = requireBranchOrderManagementSession(request);
   const locationId = await branchOrderManagementLocation(session, request.query || {});
   try {
     const configuration = await branchOrderOperations.settingsSnapshot(locationId);
@@ -44709,7 +45128,7 @@ app.get("/api/portal/v1/branch-orders/settings", async (request, response) => {
 });
 
 app.put("/api/portal/v1/branch-orders/settings", async (request, response) => {
-  const session = requirePortalSession(request, BRANCH_ORDER_MANAGE_PERMISSION);
+  const session = requireBranchOrderManagementSession(request);
   assertPortalCsrf(request);
   const locationId = await branchOrderManagementLocation(session, request.body || {});
   try {
@@ -46541,10 +46960,12 @@ function canonicalPasswordResetEmail(value) {
   return normalized ? normalized.toLowerCase() : "";
 }
 
-function passwordResetGenericPayload() {
+function passwordResetGenericPayload(branch = false) {
   return {
     ok: true,
-    message: "Falls die E-Mail-Adresse einem aktiven persönlichen Zugang zugeordnet ist, wurde ein Link versendet.",
+    message: branch
+      ? "Falls für das Filialkonto eine Rücksetz-E-Mail-Adresse hinterlegt ist, wird der Link dorthin gesendet."
+      : "Falls die E-Mail-Adresse einem aktiven persönlichen Zugang zugeordnet ist, wurde ein Link versendet.",
   };
 }
 
@@ -46657,6 +47078,31 @@ async function requestPersonalPasswordReset(input = {}) {
   }
 }
 
+const branchPasswordResetService = branchPasswordReset.createBranchAccountPasswordReset({
+  repositories: {
+    organizationPersonnel: organizationPersonnelRepository,
+    planningSettings: planningSettingsRepository,
+  },
+  transaction: work => runLoginTransaction(persistenceProvider, createApplicationRepositories, work),
+  sendPasswordReset: input => externalNotificationAdapter.sendPasswordReset(input),
+  resetUrl: rawToken => normalizedPublicOrigin + "/portal.html#password-reset=" + rawToken,
+  hashPassword: hashPortalPassword,
+  passwordPolicyVersion: PORTAL_PASSWORD_POLICY_VERSION,
+  invalidToken: invalidPasswordResetTokenError,
+  requestWindowMs: PASSWORD_RESET_RATE_WINDOW_MS,
+  maxRequests: PASSWORD_RESET_RATE_MAX_PER_TARGET,
+  tokenTtlMs: PASSWORD_RESET_TOKEN_TTL_MS,
+});
+
+async function requestBranchPasswordReset(input) {
+  const loginName = input.branchLoginName.toLowerCase();
+  if (!passwordResetRequestRateAllowed(input.ipKey, "branch:" + loginName)) return;
+  if (!/^[a-z][a-z0-9._-]{2,39}$/.test(loginName)
+    || !normalizedPublicOrigin?.startsWith("https://")
+    || !externalNotificationEventAvailable("email", "password_reset")) return;
+  await branchPasswordResetService.issue(loginName);
+}
+
 function invalidPasswordResetTokenError() {
   return httpError(
     410,
@@ -46665,7 +47111,7 @@ function invalidPasswordResetTokenError() {
   );
 }
 
-async function completePersonalPasswordReset(request) {
+async function completePortalPasswordReset(request) {
   assertPasswordResetConfirmRateLimit(request);
   const browserSession = portalSessionFromRequest(request);
   const rawToken = String(request.body?.token || "").trim();
@@ -46678,7 +47124,11 @@ async function completePersonalPasswordReset(request) {
   const tokenHash = sha256(rawToken);
   const now = new Date().toISOString();
   const available = await portalAccessRepository.getPasswordResetTokenByHash({ tokenHash, now });
-  if (!available) throw invalidPasswordResetTokenError();
+  if (!available) {
+    await branchPasswordResetService.complete({ tokenHash, newPassword, browserSession });
+    request.portalSession = null;
+    return;
+  }
   const passwordHash = await hashPortalPassword(newPassword, { employeeNumber: available.employee_number,
     loginName: available.employee_number, displayName: available.full_name });
   const completed = await runLoginTransaction(persistenceProvider, createApplicationRepositories, async repositories => {
@@ -48574,7 +49024,7 @@ app.post("/api/portal/v1/loans/:loanId/management/reopen", async (request, respo
 });
 
 app.post("/api/portal/v1/branch-orders/:orderId/delivery-confirmation", async (request, response) => {
-  const session = requirePortalSession(request, BRANCH_ORDER_MANAGE_PERMISSION);
+  const session = requireBranchOrderManagementSession(request);
   assertPortalCsrf(request);
   const locationId = await branchOrderManagementLocation(session, request.body || {});
   try {
@@ -57959,6 +58409,35 @@ app.post("/api/portal/v1/me/time-off-check", async (request, response) => {
   response.json(await evaluateTimeOffRequest(session.employeeNumber, request.body));
 });
 
+require("./lib/emma-absence-requests").registerEmmaAbsenceRoutes(app, {
+  repository: absenceManagementRepository, assertCsrf: assertPortalCsrf, today: viennaTodayIso,
+  async authorize(request, input = null, repository = absenceManagementRepository, context = null) {
+    assertAssistantFeatures("employeePortal", "schedule", "requests", ...(input?.kind === "vacation" ? ["vacation"] : []));
+    return require("./lib/emma-absence-requests").authorizeEmmaAbsence({ request, input, repository, context,
+      requireSession: requirePortalSession, loadSession: loadPortalSessionFromRequest,
+      effectivePermissions: effectivePortalPermissionState, assertScope: assertSessionContextScope, today: viennaTodayIso });
+  },
+  async context(input, repository) {
+    if (input.kind === "time_off") return assertTimeOffResponsibility(input.employeeNumber, input, repository);
+    await assertNoVacationLendingOverlap(input.employeeNumber, input.dateFrom, input.dateTo, repository);
+    return absenceEmployeeRequestContext(input.employeeNumber, input.dateFrom, {}, repository);
+  },
+  async evaluate(input, context, repository) {
+    const check = await (input.kind === "vacation"
+      ? evaluateVacationRequest(input.employeeNumber, input, repository)
+      : evaluateTimeOffRequest(input.employeeNumber, input, context, repository));
+    if (absenceRequestSubmissionAllowed(check) && await findStaffingReservationConflict(
+      repository.staffAssignmentRequests, { ...input, locationId: context.locationId },
+    )) {
+      return { ...check, allowed: false, trafficLight: "red", manualReview: true,
+        code: "STAFFING_RESERVATION_ABSENCE_HOLD",
+        reason: "Für diesen Zeitraum besteht eine Personalreservierung in der Filiale. Der Antrag bleibt bis zur Freigabe offen." };
+    }
+    return check;
+  },
+  decision: recordRequestDecision, notify: notifyAbsenceRequestReviewers, audit: auditAbsence,
+});
+
 // Branch accounts submit through the same approval workflow as personal accounts.
 // The employee is a separate subject; the authenticated account remains the actor.
 async function currentBranchTimeOffContext(request, expected = null, repository = portalAccessRepository) {
@@ -58561,6 +59040,7 @@ async function finalizeTimeOffChangeRequest(
 ) {
   const preparation = prepared || await prepareTimeOffChangeFinalization(entry);
   let { original } = preparation;
+  const previous = original;
   const { check } = preparation;
 
   await restoreApprovedTimeOff(
@@ -58600,6 +59080,7 @@ async function finalizeTimeOffChangeRequest(
       actor,
       repository,
       preparation.replacementMutation,
+      previous,
     );
     await repository.setOriginalTimeOffOption({
       id: Number(original.id),
@@ -58664,7 +59145,7 @@ async function finalizeVacationChangeRequest(
     repository,
   );
   if (replacement) {
-    await insertVacationEntries(replacement, entry.vacation_group_id, repository);
+    await insertVacationEntries(replacement, entry.vacation_group_id, repository, current);
   }
   await repository.finalizeVacationChange({
     id: Number(entry.id),
@@ -61430,6 +61911,7 @@ app.get("/api/settings", async (request, response) => {
     settings.backup_directory = "";
     settings.backup_interval_hours = "";
   }
+  delete settings[deployBackupScope.KEY];
   response.json(settings);
 });
 
@@ -61795,6 +62277,13 @@ function assertRequestPermission(request, permission) {
 }
 
 app.put("/api/settings", async (request, response) => {
+  if (Object.keys(request.body || {}).some(branchPasswordReset.isBranchAccountPasswordResetSettingKey)) {
+    throw httpError(400, "Die Rücksetz-E-Mail wird beim jeweiligen Filialkonto verwaltet.",
+      "PORTAL_ORGANIZATION_RECOVERY_PROTECTED_SETTING");
+  }
+  if (Object.hasOwn(request.body || {}, deployBackupScope.KEY)) {
+    throw httpError(400, "Der Sicherungsumfang wird unter System & Backups gespeichert.", "DEPLOY_BACKUP_SCOPE_DEDICATED_API_REQUIRED");
+  }
   if (Object.keys(request.body || {}).some(isSystemNotificationReceiptSettingKey)) {
     throw httpError(400, "Empfangsbestätigungen werden ausschließlich im System-Center erfasst.", "NOTIFICATION_RECEIPT_PROTECTED_SETTING");
   }
@@ -62213,6 +62702,10 @@ app.put("/api/shifts/:id", async (request, response) => {
     existingId: id,
     existingShift: existing,
   }, request.portalSession);
+  // Time and date edits carry the existing free text. Preserve it byte-for-byte
+  // when the client has not changed it, including text from older imports.
+  if (guardedUpdate && typeof existing.area === "string" && request.body.area === existing.area) shift.area = existing.area;
+  if (guardedUpdate && typeof existing.note === "string" && request.body.note === existing.note) shift.note = existing.note;
   const context = await resolvePlanningContext({ locationId: shift.locationId, departmentId: shift.departmentId });
   const weekStart = getMonday(shift.shiftDate);
   assertSessionContextScope(request.portalSession, context);
@@ -62383,18 +62876,18 @@ function requestCreatesTeamMeetingGroup(body = {}) {
   return body.teamWide === true && String(body.optionType || "") === "team_meeting";
 }
 
-async function listTeamMeetingGroupRows(groupId, sample) {
+async function listTeamMeetingGroupRows(groupId, sample, repository = planningSettingsRepository) {
   if (!isTeamMeetingGroupId(groupId) || !sample || !isIsoDate(sample.week_start)) return [];
   const rows = [sample];
   const seenIds = new Set([Number(sample.id)]);
-  const employees = await planningSettingsRepository.listCentralVacationEmployees({
+  const employees = await repository.listCentralVacationEmployees({
     includeInactive: 1,
     costCenterId: "",
     locationId: "",
     departmentId: null,
   });
   for (const employee of employees) {
-    const overlapping = await planningSettingsRepository.listOverlappingWeekOptions({
+    const overlapping = await repository.listOverlappingWeekOptions({
       employeeNumber: employee.personnel_number,
       dateFrom: sample.week_start,
       dateTo: addDays(sample.week_start, 6),
@@ -62404,13 +62897,76 @@ async function listTeamMeetingGroupRows(groupId, sample) {
     for (const candidate of overlapping) {
       const candidateId = Number(candidate.id);
       if (candidate.group_id !== groupId || seenIds.has(candidateId)) continue;
-      const row = await planningSettingsRepository.getWeekOptionById({ id: candidateId });
+      const row = await repository.getWeekOptionById({ id: candidateId });
       if (!row || row.group_id !== groupId || row.option_type !== "team_meeting") continue;
       rows.push(row);
       seenIds.add(candidateId);
     }
   }
   return rows;
+}
+
+function requireExpectedTeamMeeting(request, expected) {
+  const session = requireEmployeePortalSession(request, "schedule:write");
+  assertPortalCsrf(request);
+  if (session.employeeNumber !== "Kalle" || session.sessionKind !== "employee" || session.mustChangePassword) {
+    throw httpError(403, "Für diesen Zugang ist die automatische Änderung einer Teamsitzung nicht freigegeben.", "TEAM_MEETING_ACTOR_DENIED");
+  }
+  const keys = ["groupId", "locationId", "weekStart", "dateFrom", "dateTo", "allDay", "startTime", "endTime"];
+  const time = value => typeof value === "string" && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (!expected || typeof expected !== "object" || Object.keys(expected).length !== keys.length
+    || !keys.every(key => Object.hasOwn(expected, key))
+    || typeof expected.groupId !== "string" || !/^team-meeting:[A-Za-z0-9-]{1,100}$/.test(expected.groupId)
+    || typeof expected.locationId !== "string" || !/^[A-Za-z0-9_-]{1,24}$/.test(expected.locationId)
+    || ![expected.weekStart, expected.dateFrom, expected.dateTo].every(isIsoDate)
+    || getMonday(expected.dateFrom) !== expected.weekStart || expected.dateTo < expected.dateFrom
+    || expected.dateTo > addDays(expected.weekStart, 6) || typeof expected.allDay !== "boolean"
+    || (expected.allDay ? expected.startTime !== null || expected.endTime !== null
+      : !time(expected.startTime) || !time(expected.endTime) || expected.startTime >= expected.endTime)) {
+    throw httpError(400, "Bitte die eindeutig zugeordnete Teamsitzung mit Filiale, Zeitraum und Uhrzeit angeben.", "TEAM_MEETING_EXPECTATION_INVALID");
+  }
+  assertSessionContextScope(session, { locationId: expected.locationId });
+  return expected;
+}
+
+function teamMeetingChanged() {
+  return httpError(409, "Die Teamsitzung stimmt nicht mehr mit dem bestätigten Termin überein.", "TEAM_MEETING_CONCURRENT_CHANGE");
+}
+
+function assertExpectedTeamMeeting(rows, expected) {
+  if (!rows.length || rows.some(row => (
+    row.option_type !== "team_meeting" || row.group_id !== expected.groupId || row.week_start !== expected.weekStart
+    || row.date_from !== expected.dateFrom || row.date_to !== expected.dateTo || Boolean(row.all_day) !== expected.allDay
+    || !expected.allDay && (row.start_time !== expected.startTime || row.end_time !== expected.endTime)
+  ))) throw teamMeetingChanged();
+}
+
+async function assertCurrentTeamMeeting(repository, rows, expected) {
+  const anchor = await repository.getWeekOptionById({ id: rows[0].id });
+  const current = await listTeamMeetingGroupRows(expected.groupId, anchor, repository);
+  const byId = list => [...list].sort((left, right) => left.id - right.id);
+  if (!isDeepStrictEqual(byId(current), byId(rows))) throw teamMeetingChanged();
+  for (const row of current) {
+    const employee = await repository.getPlanningEmployee({ employeeNumber: row.employee_number });
+    if (String(employee?.home_location_id || "") !== expected.locationId) {
+      throw teamMeetingChanged();
+    }
+  }
+}
+
+function mutateTeamMeeting(request, rows, expected, work) {
+  if (!expected) return planningSettingsRepository.transaction(work);
+  return persistenceProvider.transaction(async executor => {
+    const repositories = createApplicationRepositories(executor);
+    const current = await loadPortalSessionFromRequest(request, { touch: false, repository: repositories.portalAccess });
+    if (current?.id !== request.portalSession?.id || current?.employeeNumber !== "Kalle"
+      || current.sessionKind !== "employee" || current.mustChangePassword || !current.permissions.includes("schedule:write")) {
+      throw httpError(403, "Der GP-Zugang darf diese Teamsitzung derzeit nicht ändern.", "TEAM_MEETING_ACTOR_DENIED");
+    }
+    assertSessionContextScope(current, { locationId: expected.locationId });
+    await assertCurrentTeamMeeting(repositories.planningSettings, rows, expected);
+    return work(repositories.planningSettings);
+  }, { isolation: "serializable" });
 }
 
 async function validateTeamMeetingGroup(body, session, {
@@ -62585,7 +63141,7 @@ app.post("/api/week-options", async (request, response) => {
       ({ result, workRuleAssessments } = await mutateVocationalSchoolOption(
         prepared, (repository) => repository.insertWeekOption(option), request.portalSession?.employeeNumber,
       ));
-    } else result = await planningSettingsRepository.insertWeekOption(option);
+    } else result = await writeWeekOptionWithReservationCheck(planningSettingsRepository, option);
   } catch (error) {
     throw staffAssignmentAbsenceConstraintError(error);
   }
@@ -62598,6 +63154,8 @@ app.post("/api/week-options", async (request, response) => {
 app.put("/api/week-options/:id", async (request, response) => {
   const id = Number(request.params.id);
   if (!Number.isInteger(id) || id <= 0) throw httpError(400, "Die Planungsoption ist ungültig.");
+  const expected = request.body?.expectedTeamMeeting === undefined ? null
+    : requireExpectedTeamMeeting(request, request.body.expectedTeamMeeting);
   const existing = await planningSettingsRepository.getWeekOptionById({ id });
   if (!existing) {
     throw httpError(404, "Die Planungsoption wurde nicht gefunden.");
@@ -62605,6 +63163,10 @@ app.put("/api/week-options/:id", async (request, response) => {
   if (isTeamMeetingGroupId(existing.group_id)) {
     assertApprovedAbsenceEntryAccess(request.portalSession, "team_meeting");
     const existingRows = await listTeamMeetingGroupRows(existing.group_id, existing);
+    if (expected) {
+      assertExpectedTeamMeeting(existingRows, expected);
+      if (String(request.body.locationId || "") !== expected.locationId) throw teamMeetingChanged();
+    }
     const requestedType = String(request.body?.optionType || "team_meeting");
     if (requestedType !== "team_meeting" || request.body?.teamWide === false) {
       throw httpError(
@@ -62621,7 +63183,7 @@ app.put("/api/week-options/:id", async (request, response) => {
       existingRows,
     });
     try {
-      await planningSettingsRepository.transaction(async (repository) => {
+      await mutateTeamMeeting(request, existingRows, expected, async (repository) => {
         for (let index = 0; index < existingRows.length; index += 1) {
           await repository.updateWeekOption({ id: existingRows[index].id, ...group.options[index] });
         }
@@ -62640,6 +63202,7 @@ app.put("/api/week-options/:id", async (request, response) => {
     });
     return;
   }
+  if (expected) throw teamMeetingChanged();
   if (request.body?.teamWide === true) {
     throw httpError(
       409,
@@ -62675,12 +63238,12 @@ app.put("/api/week-options/:id", async (request, response) => {
     if (option.optionType === "vocational_school" || existing.option_type === "vocational_school") {
       ({ result: updated, workRuleAssessments } = await mutateVocationalSchoolOption(
         prepared, async (repository) => {
-          const result = await repository.updateWeekOption({ id, ...option });
+          const result = await writeWeekOptionWithReservationCheck(repository, option, id);
           if (!result.rowsAffected) throw httpError(404, "Die Planungsoption wurde nicht gefunden.");
           return result;
         }, request.portalSession?.employeeNumber,
       ));
-    } else updated = await planningSettingsRepository.updateWeekOption({ id, ...option });
+    } else updated = await writeWeekOptionWithReservationCheck(planningSettingsRepository, option, id);
   } catch (error) {
     throw staffAssignmentAbsenceConstraintError(error);
   }
@@ -62691,13 +63254,14 @@ app.put("/api/week-options/:id", async (request, response) => {
   response.json({ id, ...option, ...(workRuleAssessments ? { workRuleAssessments } : {}) });
 });
 
-app.delete("/api/week-options/:id", async (request, response) => {
+async function removeWeekOption(request, response, expected = null) {
   const id = Number(request.params.id);
   const existing = await planningSettingsRepository.getWeekOptionById({ id });
   if (!existing) throw httpError(404, "Die Planungsoption wurde nicht gefunden.");
   if (isTeamMeetingGroupId(existing.group_id)) {
     assertApprovedAbsenceEntryAccess(request.portalSession, "team_meeting");
     const existingRows = await listTeamMeetingGroupRows(existing.group_id, existing);
+    if (expected) assertExpectedTeamMeeting(existingRows, expected);
     const scopedEmployees = await Promise.all(existingRows.map((row) => (
       planningSettingsRepository.getPlanningEmployee({ employeeNumber: row.employee_number })
     )));
@@ -62719,7 +63283,7 @@ app.delete("/api/week-options/:id", async (request, response) => {
         scopedEmployees[index]?.home_location_id,
       );
     }
-    await planningSettingsRepository.transaction(async (repository) => {
+    await mutateTeamMeeting(request, existingRows, expected, async (repository) => {
       for (const row of existingRows) {
         const result = await repository.deleteWeekOption({ id: row.id });
         if (result.rowsAffected !== 1) {
@@ -62729,9 +63293,11 @@ app.delete("/api/week-options/:id", async (request, response) => {
     });
     await invalidateWeekOptionReviews(existingRows);
     (await auditTeamMeetingGroup(request.portalSession, "team-meeting.delete", existing.group_id, context, existingRows));
-    response.status(204).end();
+    if (expected) response.json({ id, groupId: existing.group_id, removed: true, employeeCount: existingRows.length });
+    else response.status(204).end();
     return;
   }
+  if (expected) throw teamMeetingChanged();
   assertApprovedAbsenceEntryAccess(request.portalSession, existing.option_type);
   await assertSessionEmployeeScope(request.portalSession, existing.employee_number);
   const existingLocation = (await planningSettingsRepository.getPlanningEmployee({
@@ -62756,6 +63322,13 @@ app.delete("/api/week-options/:id", async (request, response) => {
   for (let date = existing.date_from; date <= existing.date_to; date = addDays(date, 1)) await invalidateTimeDayReview(existing.employee_number, date);
   (await auditApprovedAbsenceEntry(request.portalSession, "approved-absence.delete", id, existing));
   response.status(204).end();
+}
+
+app.delete("/api/week-options/:id", (request, response) => removeWeekOption(request, response));
+app.post("/api/week-options/:id/team-meeting-cancel", async (request, response) => {
+  const id = Number(request.params.id);
+  if (!Number.isSafeInteger(id) || id < 1) throw httpError(400, "Die Planungsoption ist ungültig.");
+  return removeWeekOption(request, response, requireExpectedTeamMeeting(request, request.body));
 });
 
 app.post("/api/global-day-blocks", async (request, response) => {
@@ -63651,7 +64224,7 @@ function optionRemarkText(option) {
       option.is_public_holiday ? " · Feiertag" : ""
     }`;
   }
-  return `${isTeamWideMeetingOption(option) ? "Ganzes Team" : option.nickname}: ${optionLabel(option.option_type)} · ${formatOptionDateRange(option)} · ${formatOptionTimeRange(option)}${
+  return `${isTeamWideMeetingOption(option) ? "Ganzes Team" : option.nickname}: ${option.soft_pending ? (option.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt") : optionLabel(option.option_type)} · ${formatOptionDateRange(option)} · ${formatOptionTimeRange(option)}${
     option.note ? ` · ${option.note}` : ""
   }`;
 }
@@ -64668,7 +65241,7 @@ async function drawScheduleTimelinePdf(schedule, response, createdAt = new Date(
       }
       doc.restore();
       doc.strokeColor("#7e8588").lineWidth(0.4).rect(x, y, width, height).stroke();
-      const label = optionLabel(option.option_type);
+      const label = option.soft_pending ? (option.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt") : optionLabel(option.option_type);
       const labelFontSize = Math.max(4.2, Math.min(5.2, height / 7));
       doc.save();
       doc
@@ -64921,6 +65494,7 @@ function scheduleMatrixOptionTimeText(option) {
 }
 
 function scheduleMatrixOptionText(option) {
+  if (option.soft_pending) return [option.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt", scheduleMatrixOptionTimeText(option)].filter(Boolean).join(" · ");
   const code = scheduleMatrixOptionCode(option.option_type);
   const time = scheduleMatrixOptionTimeText(option);
   if (option.option_type === "branch") {
@@ -64932,6 +65506,7 @@ function scheduleMatrixOptionText(option) {
 }
 
 function scheduleMatrixOptionDetailLines(option, settings = {}) {
+  if (option.soft_pending) return [option.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt", scheduleMatrixOptionTimeText(option)].filter(Boolean);
   const time = scheduleMatrixOptionTimeText(option);
   const safeReason = ["vacation", "special_leave", "time_off"].includes(option.option_type)
     ? String(option.note || option.reason || "").trim() : "";
@@ -65020,6 +65595,20 @@ function scheduleMatrixCellData(schedule, employee, date, hiddenOptions = new Se
   const timedDuties = entries.filter((entry) => entry.type === "shift"
     || (entry.type === "event" && entry.option.option_type === "branch"
       && !optionIsAllDay(entry.option) && isTime(entry.option.start_time) && isTime(entry.option.end_time)));
+  // Reclaim padding on dense pages without hiding timed options or their
+  // reasons. A meeting still remains on each participating employee's row.
+  if (schedule.matrixCompactRows && entries.some(entry => entry.type === "shift")) {
+    for (const entry of entries) {
+      if (entry.type !== "event" || optionIsAllDay(entry.option)
+        || !isTime(entry.option.start_time) || !isTime(entry.option.end_time)
+        || entry.option.option_type === "branch") continue;
+      entry.compactDuty = true;
+      entry.compactOption = true;
+      entry.compactDetailTexts = entry.detailLines.filter(text => text !== scheduleMatrixOptionTimeText(entry.option)
+        && text !== scheduleMatrixOptionCode(entry.option.option_type));
+      for (const duty of timedDuties) duty.compactDuty = true;
+    }
+  }
   if (timedDuties.length > 1) {
     for (const entry of timedDuties) entry.compactDuty = true;
   }
@@ -65057,7 +65646,7 @@ function scheduleMatrixMeetingText(meeting) {
   const time = optionIsAllDay(meeting)
     ? "ganztägig"
     : `${meeting.start_time || ""}-${meeting.end_time || ""}`;
-  return `Teamsitzung (TS) · ${date} · ${time}${meeting.note ? ` · ${meeting.note}` : ""}`;
+  return `${date} · ${time}${meeting.note ? ` · ${meeting.note}` : ""}`;
 }
 
 function scheduleMatrixFittedFontSize(doc, text, font, preferredSize, width, minimumSize = 5.2) {
@@ -65076,9 +65665,10 @@ function scheduleMatrixMinimumRowHeight(timeFontSize, detailFontSize) {
 }
 
 function scheduleMatrixEntryHeight(entry, timeFontSize, detailFontSize) {
+  if (entry.compactOption) return 15 + entry.compactDetailLines.length * 9.5;
   if (entry.compactDuty) return 15 + (entry.type === "event" ? 10 : 0);
   if (entry.type === "shift") {
-    return timeFontSize + detailFontSize + 6;
+    return timeFontSize + detailFontSize + 10;
   }
   if (entry.type === "event") {
     const estimatedLines = entry.detailLines.reduce(
@@ -65181,64 +65771,75 @@ function scheduleMatrixSpanLayout(doc, spans, dayWidth, detailFontSize, settings
 
 function scheduleMatrixContentRowHeight(schedule, employee, dayCount, timeFontSize, detailFontSize, doc, dayWidth) {
   if (!employee) return 35;
+  const cellPadding = schedule.matrixCompactRows ? 6 : 8;
   const spans = scheduleMatrixEmployeeSpans(schedule, employee, dayCount);
   const hiddenOptions = new Set(spans.flatMap((span) => span.options));
   const spanLayout = scheduleMatrixSpanLayout(doc, spans, dayWidth, detailFontSize, schedule.settings);
   const cells = Array.from({ length: dayCount }, (_item, dayIndex) => (
     scheduleMatrixCellData(schedule, employee, addDays(schedule.weekStart, dayIndex), hiddenOptions)
   ));
+  for (const cell of cells) scheduleMatrixPrepareCompactOptions(doc, cell, dayWidth - 14);
   const fullHeightSpan = spans.length === 1
     && cells.slice(spans[0].startDay, spans[0].endDay + 1)
       .every((cell) => cell.lines.every((line) => line.type === "empty"));
   const spanHeight = fullHeightSpan ? 0 : spanLayout.totalHeight;
-  let required = fullHeightSpan ? spanLayout.items[0].height + 8 : 0;
+  let required = fullHeightSpan ? spanLayout.items[0].height + cellPadding : 0;
   for (let dayIndex = 0; dayIndex < dayCount; dayIndex += 1) {
     if (fullHeightSpan && dayIndex >= spans[0].startDay && dayIndex <= spans[0].endDay) continue;
     const cell = cells[dayIndex];
     const contentHeight = cell.lines
       .slice(0, 4)
       .reduce((sum, entry) => sum + scheduleMatrixEntryHeight(entry, timeFontSize, detailFontSize), 0);
-    required = Math.max(required, spanHeight + contentHeight + 8);
+    required = Math.max(required, spanHeight + contentHeight + cellPadding);
   }
   return Math.ceil(required);
 }
 
-function scheduleMatrixNoteLayout(doc, note, width, mainHeight = 68) {
-  const padding = 8;
-  const rich = scheduleNoteRichText.layout(doc, typeof note === "string" ? { note_text: note } : note || {}, width - padding * 2);
-  const pages = scheduleNoteRichText.paginate(rich.lines, Math.max(0, mainHeight - 11 - padding * 2), 458);
-  return { columns: 1, gap: 0, padding, columnWidth: rich.width,
-    mainColumns: [pages[0]], continuationPages: pages.slice(1).map(lines => [lines]) };
+function scheduleMatrixNotePanel(doc, note, width, { title = "Bemerkungen", padding = 8, minimumHeight = 32 } = {}) {
+  const headingHeight = title ? 11 : 0;
+  const overhead = headingHeight + padding * 2;
+  const { lines } = scheduleNoteRichText.layout(doc, note || {}, width - padding * 2);
+  // Round up so a line measured to fit cannot spill over by a rounding error.
+  const height = Math.max(minimumHeight, Math.ceil(overhead + lines.reduce((sum, line) => sum + line.height, 0)));
+  return { title, width, headingHeight, padding, overhead, lines, height, reservedHeight: Math.min(64, height) };
 }
 
-function drawScheduleMatrixNoteColumns(doc, columns, x, y, layout) {
-  scheduleNoteRichText.draw(doc, columns.flat(), x + layout.padding, y + layout.padding);
+function scheduleMatrixNotePages(panel, mainHeight) {
+  const [first, ...continuation] = scheduleNoteRichText.paginate(panel.lines, Math.max(0, mainHeight - panel.overhead), 458);
+  return { first, continuation };
 }
 
-function drawScheduleMatrixNotesBox(doc, noteText, columns, x, y, width, height, layout, hint = "") {
-  doc.fillColor("#253943").font("Helvetica-Bold").fontSize(7.4).text("Bemerkungen", x, y, { width });
-  const boxY = y + 11;
-  doc.roundedRect(x, boxY, width, height - 11, 4).fillAndStroke("#f7f9f8", "#c8d1cd");
-  const hasLines = noteText && columns.some((column) => column.length);
-  if (hasLines) {
-    drawScheduleMatrixNoteColumns(doc, columns, x, boxY, layout);
+function drawScheduleMatrixNotesBox(doc, panel, lines, x, y, height, hint = "", style = {}) {
+  const { title, width, headingHeight, padding } = panel;
+  if (title) {
+    doc.fillColor("#253943").font("Helvetica-Bold").fontSize(7.4).text(title, x, y, { width });
+  }
+  const boxY = y + headingHeight;
+  doc.roundedRect(x, boxY, width, height - headingHeight, 4).fillAndStroke(style.fill || "#f7f9f8", style.stroke || "#c8d1cd");
+  if (lines.length) {
+    scheduleNoteRichText.draw(doc, lines, x + padding, boxY + padding);
   }
   if (hint) {
-    doc.fillColor("#7c888d").font("Helvetica").fontSize(5.9).text(hint, hasLines ? x + 120 : x + 9, hasLines ? y + 1 : boxY + 9,
-      { width: hasLines ? width - 120 : width - 18, align: hasLines ? "right" : "left" });
+    const besideTitle = title && lines.length;
+    const hintX = besideTitle ? x + 120 : x + padding;
+    const hintY = besideTitle ? y + 1 : boxY + padding;
+    doc.fillColor("#7c888d").font("Helvetica").fontSize(5.9).text(hint, hintX, hintY,
+      { width: x + width - padding - hintX, align: besideTitle ? "right" : "left" });
   }
 }
 
 function drawScheduleMatrixCompactDuty(doc, line, x, y, width, employeeColor, settings) {
   const away = line.type === "event";
   const option = line.option;
-  const code = String(away ? option.pdf_duty_code || "A" : line.duty?.code || "AG");
+  const code = String(line.compactOption ? scheduleMatrixOptionCode(option.option_type)
+    : away ? option.pdf_duty_code || "A" : line.duty?.code || "AG");
   const timeText = away ? `${option.start_time}-${option.end_time}` : line.timeText;
   const badgeWidth = 18;
   const badgeHeight = 10;
   const badgeX = x;
   const timeX = x + badgeWidth + 5;
-  const color = scheduleDutyColor(code, settings.schedule_duty_colors);
+  const color = line.compactOption ? scheduleMatrixOptionStyle(option.option_type).stroke
+    : scheduleDutyColor(code, settings.schedule_duty_colors);
   const timeFont = settingEnabled(settings, "pdf_schedule_matrix_time_font_bold") ? "Helvetica-Bold" : "Helvetica";
   const timeColor = settingEnabled(settings, "pdf_schedule_matrix_time_employee_color")
     ? scheduleMatrixEmployeeTextColor(employeeColor) : "#172433";
@@ -65249,12 +65850,26 @@ function drawScheduleMatrixCompactDuty(doc, line, x, y, width, employeeColor, se
   doc.fillColor(scheduleDutyTextColor(color)).font("Helvetica-Bold").fontSize(6.5)
     .text(code, badgeX, y + (badgeHeight - 6.5 * 0.718) / 2,
       { width: badgeWidth, align: "center", lineBreak: false });
-  if (away) {
+  if (line.compactOption) {
+    line.compactDetailLines.forEach((text, index) => {
+      doc.fillColor("#40535d").font("Helvetica-Bold").fontSize(6.8)
+        .text(text, timeX, y + 12 + index * 9.5, { width: width - badgeWidth - 5, lineBreak: false });
+    });
+  } else if (away) {
     const destination = `A · ${option.pdf_destination_location_label || option.pdf_destination_label || "Andere Filiale"}`;
     const detailWidth = width - badgeWidth - 5;
     const size = scheduleMatrixFittedFontSize(doc, destination, "Helvetica-Bold", 6.8, detailWidth, 5.2);
     doc.fillColor("#40535d").font("Helvetica-Bold").fontSize(size)
       .text(destination, timeX, y + 12, { width: detailWidth, lineBreak: false, ellipsis: true });
+  }
+}
+
+function scheduleMatrixPrepareCompactOptions(doc, cell, width) {
+  doc.font("Helvetica-Bold").fontSize(6.8);
+  for (const line of cell.lines) {
+    if (!line.compactOption) continue;
+    line.compactDetailLines = line.compactDetailTexts.flatMap(text =>
+      wrapScheduleMatrixNote(text, value => doc.widthOfString(value), width - 23));
   }
 }
 
@@ -65386,13 +66001,33 @@ function scheduleMatrixPageRowHeights(employees, availableHeight, minimumHeightF
   return heights;
 }
 
-function scheduleMatrixFirstPageRowsHeight(doc, note, width, availableHeight, minimumHeight, noteAreaHeight) {
-  const rich = scheduleNoteRichText.layout(doc, note || {}, width - 16);
-  const noteHeight = 11 + 16 + rich.lines.reduce((sum, line) => sum + line.height, 0);
-  // The first page's notes take precedence over optional row stretching.
-  // Preserve every row's content minimum and the note's actual point sizes;
-  // text exceeding that physical space still uses the continuation pages.
-  return Math.max(minimumHeight, availableHeight - Math.max(0, noteHeight - noteAreaHeight));
+function scheduleMatrixFirstPageRowsHeight(availableHeight, minimumHeight, footer) {
+  // Let remarks and meetings use the space otherwise spent stretching rows.
+  return Math.max(minimumHeight, availableHeight - (footer.height - footer.reservedHeight));
+}
+
+function scheduleMatrixFooter(doc, note, meetings, tableWidth, sideBySide = false) {
+  const gap = sideBySide ? 12 : meetings.length ? 7 : 0;
+  const noteWidth = sideBySide ? Math.round(tableWidth * 0.6) : tableWidth;
+  const remarks = scheduleMatrixNotePanel(doc, note, noteWidth);
+  if (!meetings.length) {
+    return { remarks, meeting: null, sideBySide, gap, height: remarks.height, reservedHeight: remarks.reservedHeight };
+  }
+
+  const title = meetings.length === 1 ? "Teamsitzung (TS)" : "Teamsitzungen (TS)";
+  const meetingText = meetings.map(scheduleMatrixMeetingText).join("\n");
+  const meeting = scheduleMatrixNotePanel(doc, {
+    note_text: sideBySide ? meetingText : `${title} · ${meetingText}`,
+    font_size: sideBySide ? "8" : "7.2",
+    bold: true,
+  }, sideBySide ? tableWidth - noteWidth - gap : tableWidth,
+  sideBySide ? { title } : { title: "", padding: 7, minimumHeight: 26 });
+  return {
+    remarks, meeting, sideBySide, gap,
+    height: sideBySide ? Math.max(remarks.height, meeting.height) : meeting.height + gap + remarks.height,
+    reservedHeight: sideBySide ? Math.max(remarks.reservedHeight, meeting.reservedHeight)
+      : meeting.reservedHeight + gap + remarks.reservedHeight,
+  };
 }
 
 function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
@@ -65417,7 +66052,6 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
   const dayCount = settingEnabled(schedule.settings, "show_sunday") || sundayHasContent ? 7 : 6;
   const weekdayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
   const meetings = collapsedScheduleWeekOptions(schedule.weekOptions).filter(isTeamWideMeetingOption);
-  const scheduleNoteText = String(schedule.scheduleNote?.note_text || "").trim();
   const timeFontSize = Number(normalizeScheduleMatrixFontSize(
     schedule.settings.pdf_schedule_matrix_time_font_size,
     SCHEDULE_MATRIX_TIME_FONT_SIZES,
@@ -65433,48 +66067,72 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
   const showEmployeePosition = settingEnabled(schedule.settings, "pdf_schedule_matrix_show_position");
   const matrixHeaderText = normalizeScheduleMatrixHeaderText(schedule.settings.pdf_schedule_matrix_header_text);
   const tableTop = 58;
-  const noteAreaHeight = 64;
-  const postTableHeight = 25 + noteAreaHeight + (meetings.length ? 33 : 0);
-  const tableBottom = 556 - postTableHeight;
+  const tableWidth = pageWidth - left - right;
   const hasDayStatus = Array.from({ length: dayCount }, (_, index) => schedulePdfDayStatus(schedule, addDays(schedule.weekStart, index), publicHolidayName)).some(Boolean);
   const headerHeight = hasDayStatus ? 65 : 42;
   const employees = schedule.employees.length ? schedule.employees : [null];
-  const tableWidth = pageWidth - left - right;
   const employeeColumnWidth = 148;
   const dayWidth = (tableWidth - employeeColumnWidth) / dayCount;
+  const dataTop = tableTop + headerHeight;
+  const spaceBelowHeader = 556 - dataTop - 25; // gaps and legend
   const baseRowHeight = scheduleMatrixMinimumRowHeight(timeFontSize, detailFontSize);
-  const minimumHeightFor = (employee) => Math.max(
-    baseRowHeight,
-    scheduleMatrixContentRowHeight(
-      schedule,
-      employee,
-      dayCount,
-      timeFontSize,
-      detailFontSize,
-      doc,
-      dayWidth,
-    ),
-  );
-  const availableRowsHeight = tableBottom - tableTop - headerHeight;
+  const measureRows = (compact) => {
+    const input = compact ? { ...schedule, matrixCompactRows: true } : schedule;
+    const baseHeight = compact ? Math.min(baseRowHeight, 40) : baseRowHeight;
+    return new Map(employees.map(employee => [employee, Math.max(baseHeight,
+      scheduleMatrixContentRowHeight(input, employee, dayCount, timeFontSize, detailFontSize, doc, dayWidth))]));
+  };
+  const sumRows = heights => [...heights.values()].reduce((sum, height) => sum + height, 0);
+  let footer = scheduleMatrixFooter(doc, schedule.scheduleNote, meetings, tableWidth);
+  let rowHeightsByEmployee = measureRows(false);
+  let requiredRowsHeight = sumRows(rowHeightsByEmployee);
+  if (meetings.length && employees.length >= 6 && employees.length <= 7
+      && requiredRowsHeight + footer.height > spaceBelowHeader) {
+    const sideFooter = scheduleMatrixFooter(doc, schedule.scheduleNote, meetings, tableWidth, true);
+    if (requiredRowsHeight + sideFooter.height <= spaceBelowHeader) {
+      footer = sideFooter;
+    } else {
+      const compactRows = measureRows(true);
+      const compactHeight = sumRows(compactRows);
+      // With long notes, the side panel may still save an employee page.
+      const savesEmployeePage = compactHeight + footer.reservedHeight > spaceBelowHeader
+        && compactHeight + sideFooter.reservedHeight <= spaceBelowHeader;
+      if (compactHeight + sideFooter.height <= spaceBelowHeader || savesEmployeePage) {
+        footer = sideFooter;
+        schedule = { ...schedule, matrixCompactRows: true };
+        rowHeightsByEmployee = compactRows;
+        requiredRowsHeight = compactHeight;
+      }
+    }
+  }
+  const availableRowsHeight = spaceBelowHeader - footer.reservedHeight;
+  if (requiredRowsHeight > availableRowsHeight && !schedule.matrixCompactRows) {
+    rowHeightsByEmployee = measureRows(true);
+    schedule = { ...schedule, matrixCompactRows: true };
+  }
+  const minimumHeightFor = employee => rowHeightsByEmployee.get(employee);
   const pageRows = scheduleMatrixPageRows(employees, availableRowsHeight, minimumHeightFor);
   const firstPageRows = pageRows[0];
-  const firstPageAvailableHeight = scheduleMatrixFirstPageRowsHeight(doc, schedule.scheduleNote, tableWidth,
-    availableRowsHeight, firstPageRows.reduce((sum, employee) => sum + minimumHeightFor(employee), 0), noteAreaHeight);
+  const firstPageAvailableHeight = scheduleMatrixFirstPageRowsHeight(availableRowsHeight,
+    firstPageRows.reduce((sum, employee) => sum + minimumHeightFor(employee), 0), footer);
   const firstPageRowHeights = scheduleMatrixPageRowHeights(firstPageRows, firstPageAvailableHeight, minimumHeightFor);
-  const firstDataBottom = tableTop + headerHeight
-    + firstPageRowHeights.reduce((sum, height) => sum + height, 0);
-  const firstNoteY = firstDataBottom + 7 + (meetings.length ? 33 : 0) + 18;
-  const mainNoteHeight = Math.max(noteAreaHeight, 556 - firstNoteY);
-  const noteLayout = scheduleMatrixNoteLayout(doc, schedule.scheduleNote, tableWidth, mainNoteHeight);
+  const footerSpace = Math.max(footer.reservedHeight, spaceBelowHeader - firstPageRowHeights.reduce((sum, height) => sum + height, 0));
+  const stackedMeeting = footer.meeting && !footer.sideBySide;
+  const bannerHeight = stackedMeeting ? Math.min(footer.meeting.height, footerSpace - footer.remarks.reservedHeight - footer.gap) : 0;
+  const mainNoteHeight = footer.sideBySide ? Math.min(footer.height, footerSpace)
+    : Math.min(footer.remarks.height, footerSpace - (stackedMeeting ? bannerHeight + footer.gap : 0));
+  const notePages = scheduleMatrixNotePages(footer.remarks, mainNoteHeight);
+  const meetingPages = footer.meeting ? scheduleMatrixNotePages(footer.meeting, footer.sideBySide ? mainNoteHeight : bannerHeight) : null;
+  const meetingStyle = footer.sideBySide ? { fill: "#f4f0f8", stroke: "#c7b7d4" } : { fill: "#eadff5", stroke: "#68448f" };
+  const meetingContinuationHint = "Fortsetzung auf den folgenden Teamsitzungsseiten.";
 
   pageRows.forEach((employeesOnPage, pageIndex) => {
     doc.addPage({ size: "A4", layout: "landscape", margin: 0 });
-    const pageEmployeeCount = employeesOnPage.filter(Boolean).length;
-    const rowHeights = pageIndex === 0 ? firstPageRowHeights
+    const firstPage = pageIndex === 0;
+    const rowHeights = firstPage ? firstPageRowHeights
       : scheduleMatrixPageRowHeights(employeesOnPage, availableRowsHeight, minimumHeightFor);
     const rowOffsets = [0];
     rowHeights.forEach((height) => rowOffsets.push(rowOffsets.at(-1) + height));
-    const dataTop = tableTop + headerHeight;
     const dataBottom = dataTop + rowOffsets.at(-1);
 
     doc.fillColor("#142033").font("Helvetica-Bold").fontSize(15).text(
@@ -65590,6 +66248,7 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
         const date = addDays(schedule.weekStart, dayIndex);
         return { date, cell: scheduleMatrixCellData(schedule, employee, date, hiddenOptions) };
       });
+      for (const { cell } of cells) scheduleMatrixPrepareCompactOptions(doc, cell, dayWidth - 14);
       const fullHeightSpan = spans.length === 1
         && cells.slice(spans[0].startDay, spans[0].endDay + 1)
           .every(({ cell }) => cell.lines.every((line) => line.type === "empty"));
@@ -65616,7 +66275,8 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
       cells.forEach(({ cell }, dayIndex) => {
         if (fullHeightSpan && dayIndex >= spans[0].startDay && dayIndex <= spans[0].endDay) return;
         const x = left + employeeColumnWidth + dayIndex * dayWidth;
-        const availableCellHeight = rowHeight - spanAreaHeight - 8;
+        const cellPadding = schedule.matrixCompactRows ? 6 : 8;
+        const availableCellHeight = rowHeight - spanAreaHeight - cellPadding;
         const visibleLines = [];
         let contentHeight = 0;
         for (const line of cell.lines.slice(0, 4)) {
@@ -65625,7 +66285,7 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
           visibleLines.push(line);
           contentHeight += entryHeight;
         }
-        let lineY = y + spanAreaHeight + Math.max(4, (rowHeight - spanAreaHeight - contentHeight) / 2);
+        let lineY = y + spanAreaHeight + Math.max(cellPadding / 2, (rowHeight - spanAreaHeight - contentHeight) / 2);
         for (const line of visibleLines) {
           if (line.compactDuty) {
             drawScheduleMatrixCompactDuty(doc, line, x + 7, lineY, dayWidth - 14, employeeColor, schedule.settings);
@@ -65646,7 +66306,7 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
               { width: dayWidth - 14, height: timeFontSize + 2, align: "left", ellipsis: true, lineBreak: false },
             );
             lineY += timeFontSize + 2;
-            lineY += drawScheduleMatrixDutyLine(doc, line, x + 7, lineY, dayWidth - 14, employeeColor, detailFontSize) + 1;
+            lineY += drawScheduleMatrixDutyLine(doc, line, x + 7, lineY, dayWidth - 14, employeeColor, detailFontSize) + 5;
           } else if (line.type === "event") {
             const eventHeight = scheduleMatrixEntryHeight(line, timeFontSize, detailFontSize);
             drawScheduleMatrixEventBlock(doc, line.option, x + 3, lineY, dayWidth - 6, eventHeight, detailFontSize, schedule.settings);
@@ -65698,15 +66358,17 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
     }
 
     let postTableY = dataBottom + 7;
-    if (meetings.length) {
-      doc.roundedRect(left, postTableY, tableWidth, 26, 5).fillAndStroke("#eadff5", "#68448f");
-      doc.fillColor("#332044").font("Helvetica-Bold").fontSize(7.2).text(
-        meetings.map(scheduleMatrixMeetingText).join("   |   "),
-        left + 9,
-        postTableY + 8,
-        { width: tableWidth - 18, height: 11, align: "left", ellipsis: true, lineBreak: false },
-      );
-      postTableY += 33;
+    if (stackedMeeting) {
+      const height = firstPage ? bannerHeight : 26;
+      const lines = firstPage ? meetingPages.first : [];
+      drawScheduleMatrixNotesBox(doc, footer.meeting, lines, left, postTableY, height,
+        firstPage ? (lines.length ? "" : meetingContinuationHint) : "Teamsitzungen auf der ersten Matrixseite.",
+        meetingStyle);
+      if (firstPage && lines.length && meetingPages.continuation.length) {
+        doc.fillColor("#68448f").font("Helvetica").fontSize(5.9).text(meetingContinuationHint, left, postTableY + height,
+          { width: tableWidth, align: "right" });
+      }
+      postTableY += height + footer.gap;
     }
 
     const legendY = postTableY;
@@ -65732,20 +66394,24 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
     }
     postTableY += 18;
 
-    const pageNoteHeight = Math.max(noteAreaHeight, 556 - postTableY);
+    const pageNoteHeight = firstPage ? mainNoteHeight : 32;
     drawScheduleMatrixNotesBox(
       doc,
-      pageIndex === 0 ? scheduleNoteText : "",
-      pageIndex === 0 ? noteLayout.mainColumns : Array.from({ length: noteLayout.columns }, () => []),
+      footer.remarks,
+      firstPage ? notePages.first : [],
       left,
       postTableY,
-      tableWidth,
       pageNoteHeight,
-      noteLayout,
-      pageIndex === 0
-        ? (noteLayout.continuationPages.length ? "Fortsetzung auf den folgenden Bemerkungsseiten." : "")
+      firstPage
+        ? (notePages.continuation.length ? "Fortsetzung auf den folgenden Bemerkungsseiten." : "")
         : "Wochenbemerkung auf der ersten Matrixseite; Feld für Ergänzungen.",
     );
+    if (footer.sideBySide) {
+      drawScheduleMatrixNotesBox(doc, footer.meeting, firstPage ? meetingPages.first : [],
+        left + footer.remarks.width + footer.gap, postTableY, pageNoteHeight,
+        firstPage ? (meetingPages.continuation.length ? meetingContinuationHint : "") : "Teamsitzungen auf der ersten Matrixseite.",
+        meetingStyle);
+    }
 
     doc.fillColor("#6b7684").font("Helvetica-Bold").fontSize(5.7).text(
       `Dienstplan erstellt mit: ${APP_NAME} ${APP_VERSION_LABEL}`,
@@ -65760,10 +66426,12 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
     );
   });
 
-  noteLayout.continuationPages.forEach((columns, index) => {
+  const continuationBlocks = [{ title: "Bemerkungen", pages: notePages, panel: footer.remarks }];
+  if (meetingPages) continuationBlocks.push({ title: "Teamsitzungen", pages: meetingPages, panel: footer.meeting });
+  for (const block of continuationBlocks) block.pages.continuation.forEach((lines, index) => {
     doc.addPage({ size: "A4", layout: "landscape", margin: 0 });
     doc.fillColor("#142033").font("Helvetica-Bold").fontSize(15).text(
-      `Bemerkungen · Fortsetzung ${index + 1}/${noteLayout.continuationPages.length}`,
+      `${block.title} · Fortsetzung ${index + 1}/${block.pages.continuation.length}`,
       left,
       18,
       { width: tableWidth - 230 },
@@ -65774,7 +66442,8 @@ function drawScheduleMatrixPdf(schedule, response, createdAt = new Date()) {
       40,
       { width: tableWidth - 230 },
     );
-    drawScheduleMatrixNotesBox(doc, scheduleNoteText, columns, left, 58, tableWidth, 498, noteLayout);
+    drawScheduleMatrixNotesBox(doc, { ...block.panel, title: block.title, headingHeight: 11, width: tableWidth },
+      lines, left, 58, 498);
     doc.fillColor("#6b7684").font("Helvetica-Bold").fontSize(5.7).text(
       `Dienstplan erstellt mit: ${APP_NAME} ${APP_VERSION_LABEL}`,
       left,

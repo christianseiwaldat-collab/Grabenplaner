@@ -6,6 +6,7 @@ const { createPersistenceProviderFacade, PERSISTENCE_ERROR_CODES } = require('..
 const { createSalesArticleCatalogRepository } = require('../lib/persistence/repositories/sales-article-catalog');
 const { enableImportBatches } = require('../lib/persistence/repositories/import-batch-support');
 const { IMPORT_READER_BATCHES } = require('../lib/persistence/statements/import-reader-batches');
+const { INSERT_ARTICLE_PRICES } = require('../lib/persistence/statements/sales-article-price-batches');
 const { SALES_ARTICLE_CATALOG_STATEMENTS: S } = require('../lib/persistence/statements/sales-article-catalog');
 const { SQLITE_SALES_ARTICLE_CATALOG } = require('../lib/persistence/sqlite/sales-article-catalog-catalog');
 const { ensureSqliteSalesArticleCatalogSchema } = require('../lib/persistence/sqlite/operations/sales-article-catalog-schema');

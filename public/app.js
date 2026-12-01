@@ -25,6 +25,7 @@ let personalActionsWindow = null, personalActionsOpener = null;
 let rightsWorkspace = null, rightsWorkspaceActor = '', rightsLoadController = null, rightsLoadGeneration = 0;
 let rightsSettingsWindows = null, permissionDefaultsUI = null;
 let rightsEditorGeneration = 0, rightsEditorSaveContext = null, rightsEditorSnapshot = null;
+let locationFunctionRightsDraft = null;
 let gpDefinitionsWorkspace = null, privateWorkspaceReturnRoute = null;
 let planningAssistantWorkspace = null;
 let systemUtilizationWorkspace = null;
@@ -704,6 +705,13 @@ const state = {
   serverDiagnostics: null,
   serverDiagnosticsLoading: false,
   maintenanceSchedules: null,
+  deployBackupScope: null,
+  deployBackupScopeDraft: "full",
+  deployBackupScopeLoadState: "idle",
+  deployBackupScopeMessage: "",
+  deployBackupScopePending: false,
+  deployBackupScopeActor: "",
+  deployBackupScopeEpoch: 0,
   maintenanceSchedulesLoadState: "idle",
   maintenanceSchedulesMessage: "",
   maintenanceSchedulesPending: false,
@@ -722,6 +730,16 @@ const state = {
   offsiteFoldersLoadError: "",
   offsiteFolderMutationPending: "",
   offsiteFolderReturnFocus: null,
+  manualDriveBackups: null,
+  manualDriveBackupsLoadState: "idle",
+  manualDriveBackupsMessage: "",
+  manualDriveBackupsPending: "",
+  manualDriveBackupsActor: "",
+  manualDriveBackupsEpoch: 0,
+  manualDriveBackupsTimer: null,
+  manualDriveBackupsTable: null,
+  manualDriveBackupsSort: { key: "createdAt", direction: "desc" },
+  manualDriveBackupDeleteId: "",
   updateStatus: null,
   selectedColor: "#0b84c6",
   integrations: {
@@ -852,6 +870,7 @@ const elements = Object.fromEntries(
     "positionForm", "positionId", "positionName", "positionSubmitButton", "cancelPositionEditButton", "positionSearch", "positionListStatus", "positionTableHead", "positionList", "positionDeleteModal", "positionDeleteForm", "positionDeleteModalTitle", "positionDeleteModalCopy", "positionDeleteWarning", "positionDeleteWarningTitle", "positionDeleteWarningText", "positionDeleteName", "positionDeleteActiveCount", "positionDeleteHistoryCount", "positionDeleteMessage", "confirmPositionDeleteButton", "updateCheckButton", "updateCheckIcon", "updateCheckText", "updateCheckHint", "systemExitButton",
     "adminAccessModeLabel", "accessSettings", "portalUserAccessCard", "portalUserList", "accessSettingsHint", "adminSetupButton", "adminSetupModal", "adminSetupForm", "adminSetupEmployee", "adminSetupPassword", "adminSetupPasswordRepeat",
     "mobilePortalLocationDisplayCard", "mobilePortalLocationDisplayLocation", "mobilePortalLocationDisplayModules", "mobilePortalLocationDisplayHint", "saveMobilePortalLocationDisplayButton",
+    "organizationAccountRecoveryEmail", "organizationAccountRecoveryEmailRow",
     "organizationAccountsCard", "organizationAccountForm", "organizationAccountEditingId", "organizationAccountLoginName", "organizationAccountDisplayName", "organizationAccountType", "organizationAccountLocation", "organizationAccountPassword", "organizationAccountLoanOverview", "organizationAccountScheduleView", "organizationAccountLearningDashboard", "organizationAccountLearningDashboardRow", "organizationAccountBranchOrders", "organizationAccountBranchOrdersRow", "organizationAccountArticles", "organizationAccountArticlesRow", "organizationAccountReceipts", "organizationAccountReceiptsRow", "organizationAccountTimeOff", "organizationAccountTimeOffRow", "organizationAccountActive", "organizationAccountHint", "organizationAccountCancel", "organizationAccountSubmit", "organizationAccountList",
     "rightsManagementHint", "rightsEmployeeSearch", "rightsUserList", "rightsEditorModal", "rightsEditorForm", "rightsEditorTitle", "rightsEditorSummary", "rightsEditorPermissions", "rightsEditorScope", "rightsEditorScopeHint", "rightsEditorHomeScopeOptions", "rightsEditorLocationChoices", "rightsEditorDepartmentScopeLabel", "rightsEditorLocationScopeLabel", "rightsEditorAnnouncement", "rightsEditorHint", "saveRightsEditorButton", "mobileLeadershipModuleSettings", "mobileLeadershipSettingsHint", "saveMobileLeadershipSettingsButton", "personnelFieldRightsRole", "personnelFieldRightsMatrix", "personnelFieldRightsHint", "savePersonnelFieldRightsButton", "personnelViewSettingsCard", "trustLevelSettingsCard",
     "systemCenterPanel", "systemCenterUpdated", "refreshSystemCenter", "startRecoveryAssurance", "systemCenterContent", "systemCenterUtilization", "rightsDashboardLocationsPanel", "locationDashboardDate", "refreshLocationDashboard", "locationDashboardSummary", "locationDashboardFilters", "locationDashboardGrid", "rightsDashboardRightsPanel", "personnelRulesDashboardPanel", "rightsDashboardProcessesPanel", "rightsDashboardSummary", "rightsDashboardSearch", "rightsDashboardRoleFilter", "rightsDashboardLocationFilter", "rightsDashboardDepartmentFilter", "rightsDashboardOriginFilter", "rightsDashboardResultCount", "rightsDashboardUserList", "rightsDashboardEmpty", "rightsDashboardSelection", "rightsDashboardPersonTitle", "rightsDashboardPersonSubtitle", "rightsDashboardAccessStatus", "rightsDashboardPath", "rightsDashboardMatrix", "rightsDashboardExplanation",
@@ -859,6 +878,8 @@ const elements = Object.fromEntries(
     "rightsProcessCategory", "rightsProcessLocation", "rightsProcessScenario", "rightsProcessExportPdf", "addCustomProcessButton", "rightsCustomProcessActions", "rightsProcessValidationHint", "rightsProcessValidationSummary", "rightsProcessValidationList", "rightsProcessList", "rightsProcessTitle", "rightsProcessSummary", "rightsProcessStatus", "rightsProcessSimulationNote", "rightsProcessRules", "rightsProcessTimeline", "rightsProcessExplanation",
     "customProcessModal", "customProcessForm", "customProcessModalTitle", "customProcessId", "customProcessTitle", "customProcessSymbol", "customProcessStatus", "customProcessCategory", "customProcessDescription", "customProcessScopeType", "customProcessScopeLocationField", "customProcessScopeLocation", "customProcessScopeDepartmentField", "customProcessScopeDepartment", "customProcessTriggerType", "customProcessShortfallField", "customProcessMinimumShortfall", "addCustomProcessStepButton", "customProcessSteps", "customProcessResponsibilityOptions", "customProcessMessage", "saveCustomProcessButton",
     "serverAlertBanner", "serverAlertTitle", "serverAlertMessage", "serverDiagnosticsCard", "serverDiagnostics", "refreshServerDiagnosticsButton", "serverRestartModal", "serverRestartForm", "serverRestartCloseButton", "serverRestartCancelButton", "serverRestartConfirmButton", "serverRestartMessage", "vpsRebootModal", "vpsRebootForm", "vpsRebootCloseButton", "vpsRebootCancelButton", "vpsRebootConfirmButton", "vpsRebootCurrentPassword", "vpsRebootMessage", "maintenanceScheduleCard", "maintenanceScheduleStatus", "maintenanceScheduleForm", "maintenanceScheduleRows", "reloadMaintenanceSchedulesButton", "saveMaintenanceSchedulesButton", "databaseBackupSettingsCard", "legacyLocalBackupControls", "serverDatabaseDownloadPanel", "databaseDownloadForm", "databaseDownloadCurrentPassword", "databaseDownloadButton", "databaseDownloadStatus", "serverGoogleDriveManagementCard", "offsiteProviderSelect", "offsiteProviderPolicyHint", "googleDriveManagementStatus", "googleDriveFolderControls", "reloadGoogleDriveFoldersButton", "manageGoogleDriveFolderButton", "offsiteFolderManagementModal", "offsiteFolderManagementForm", "offsiteFolderActiveLabel", "offsiteManagedFolderList", "offsiteNewFolderLabel", "offsiteCreateCurrentPassword", "createManagedOffsiteFolderButton", "offsiteActiveFolderSelection", "offsiteFolderActivationConfirmation", "offsiteActivateCurrentPassword", "activateManagedOffsiteFolderButton", "offsiteFolderDialogStatus", "backupRestoreGuidanceCard",
+    "deployBackupScopeCard", "deployBackupScopeForm", "deployBackupScopeSelect", "deployBackupScopeDescription", "deployBackupScopeStatus", "reloadDeployBackupScopeButton", "saveDeployBackupScopeButton",
+    "manualDriveBackupCard", "manualDriveBackupForm", "manualDriveBackupCreateButton", "manualDriveBackupReloadButton", "manualDriveBackupStatus", "manualDriveBackupJobStatus", "manualDriveBackupTableContainer", "manualDriveBackupDeleteDialog", "manualDriveBackupDeleteForm", "manualDriveBackupDeletePassword", "manualDriveBackupDeleteDescription", "manualDriveBackupDeleteStatus", "manualDriveBackupDeleteConfirmButton",
     "delegationSettingsCard", "delegationForm", "delegationLocation", "delegationEmployee", "delegationDateFrom", "delegationDateTo", "delegationNote", "delegationList",
     "workflowSettingsCard", "vacationHrApprovalRequired", "workflowSettingsHint", "currentWeekAutoLock", "currentWeekLockSettings", "currentWeekLockMode", "manualWeekLockFields", "currentWeekLockDay", "currentWeekLockTime", "currentWeekLockHint", "scheduleLockSettingsCard", "planningAssistantSettingsCard", "planningAssistantEnabled", "planningAssistantAutoCheck", "planningAssistantShowInformational", "planningAssistantSettingsState", "branchSupervisionSettingsCard", "branchSupervisionMode", "branchSupervisionIntensity", "branchSupervisionThresholds", "branchSupervisionPrimaryCoveragePercent", "branchSupervisionDepartmentGapMinutes", "branchSupervisionSettingsHint", "crossLocationScheduleSettingsCard", "crossLocationScheduleEnabled", "crossLocationScheduleHorizonWeeks", "staffAssignmentManagerCreateEnabled", "staffAssignmentDepartmentManagerCreateEnabled", "staffAssignmentDepartmentManagerReviewEnabled", "staffAssignmentNotificationSettingsCard", "staffAssignmentEmailSubmittedEnabled", "staffAssignmentEmailDecisionEnabled", "staffAssignmentChangeSettingsCard", "staffAssignmentChangePolicy", "staffAssignmentCancellationPolicy", "viewBehaviorSettingsCard", "rememberLastScheduleOverallPlan", "rememberLastVacationOverallPlan", "decreaseAppFontScale", "appFontScalePercent", "increaseAppFontScale", "loanSettingsCard", "loanSettingsHint", "refreshLoanSettingsButton", "loanSettingsList",
     "amuSettingsCard", "amuUploadMaxMb", "amuStoredMaxMb", "amuConvertImagesToPdf", "amuGrayscaleImages", "amuOcrEnabled", "sicknessLocalWarningDays", "sicknessHrWarningDays", "sicknessAumAllowanceEnabled", "sicknessAumAllowanceMaxCases", "sicknessAumAllowanceMaxDays", "amuAutoReviewTrustA", "amuSettingsHint", "saveAmuSettingsButton", "amuManagerDefaultAccess", "amuManagerAccessList", "amuAccessPolicyHint", "saveAmuAccessPolicyButton",
@@ -996,10 +1017,13 @@ function isManuallyWeekLocked() {
 }
 
 function isWeekLocked() {
-  return isAutomaticallyWeekLocked() || isManuallyWeekLocked();
+  return isAutomaticallyWeekLocked() || isManuallyWeekLocked() || !locationFunctionAllows("scheduleWrite", state.locationId);
 }
 
 function scheduleEditingLockExplanation() {
+  if (!locationFunctionAllows("scheduleWrite", state.locationId)) {
+    return "Für den Dienstplan dieser Filiale hast du Leserechte.";
+  }
   if (isManuallyWeekLocked()) {
     return "Der Dienstplan wurde manuell gesperrt. Einträge und Änderungen sind bis zur manuellen Freigabe nicht möglich.";
   }
@@ -1237,6 +1261,32 @@ function escapeHtmlAttribute(value) {
 
 function activeLocations() {
   return (state.locations || []).filter((location) => location.active);
+}
+
+function locationFunctionAccess() {
+  return state.portalStatus?.portalEnabled === false ? {} : state.portalSession?.user?.locationFunctions || {};
+}
+
+function locationFunctionAllows(feature, locationId) {
+  const selection = locationFunctionAccess()[feature];
+  return selection === undefined || selection === "all" || selection.includes(String(locationId || ""));
+}
+
+function locationsForFunction(feature, locations = activeLocations()) {
+  const access = locationFunctionAccess();
+  const selection = access[feature];
+  if (selection === "all") return locations;
+  if (Array.isArray(selection)) return locations.filter(location => selection.includes(String(location.id)));
+  const user = state.portalSession?.user;
+  if (!Object.keys(access).length || ["developer", "it_admin", "admin", "hr"].includes(user?.role)) return locations;
+  const allowed = new Set((user?.scopes || []).map(scope => String(scope.locationId)));
+  return locations.filter(location => allowed.has(String(location.id)));
+}
+
+function planningContextQuery(feature, includeDepartment = true) {
+  const locations = locationsForFunction(feature);
+  if (locations.some(location => location.id === state.locationId)) return contextQuery(includeDepartment);
+  return locations[0] ? `&location=${encodeURIComponent(locations[0].id)}` : contextQuery(includeDepartment);
 }
 
 function departmentsForLocation(locationId, includeInactive = false) {
@@ -2053,6 +2103,24 @@ function canAccessTeamManagement() {
     .some(permission => permissions.includes(permission));
 }
 
+function canOpenTeamWorkspace() {
+  return canAccessTeamManagement() || Boolean(locationFunctionAccess().locationSettings?.length);
+}
+
+function canOpenBranchWebgl() {
+  return canAccessTeamManagement() && activeLocations().some(location => /grabenweg/i.test(location.name || ""));
+}
+
+let branchWebglWorkspace = null;
+function activateBranchWebgl() {
+  if (state.currentView !== "branchWebgl" || !canOpenBranchWebgl()) {
+    branchWebglWorkspace?.suspend();
+    return;
+  }
+  branchWebglWorkspace ||= window.GrabenplanerBranchWebgl.mount(document.getElementById("branchWebglWorkspace"));
+  branchWebglWorkspace.activate();
+}
+
 function hasGovernancePermission(permission) {
   return !state.portalStatus?.portalEnabled
     || state.portalSession?.user?.permissions?.includes(permission) === true;
@@ -2291,6 +2359,9 @@ function canReadManagerRequests() {
 
 function canWriteApprovedAbsenceEntries() {
   if (!state.portalStatus?.portalEnabled) return true;
+  if (state.currentView === "vacations" && locationFunctionAccess().vacationPlanning !== undefined) {
+    return locationFunctionAllows("vacationPlanning", state.locationId);
+  }
   const permissions = state.portalSession?.user?.permissions || [];
   return permissions.includes("absence_entries:write") || permissions.includes("vacation:approve");
 }
@@ -2348,6 +2419,8 @@ function canManageBranchLoanOverview() {
 function canManageBranchOrders() {
   if (state.portalStatus?.installationFeatures?.branchOrders === false) return false;
   if (!state.portalStatus?.portalEnabled) return true;
+  const assigned = locationFunctionAccess().branchOrders;
+  if (assigned) return assigned.length > 0;
   return ["hr", "admin", "developer"].includes(state.portalSession?.user?.role)
     && state.portalSession?.user?.permissions?.includes("branch_orders:manage") === true;
 }
@@ -2905,7 +2978,8 @@ function applyRoleVisibility() {
   const employeeWriteAccess = !lanActive || permissions.includes("employees:write");
   const employeeDisplayWriteAccess = !lanActive || permissions.includes("employees:display:write");
   const locationFullWriteAccess = !lanActive || permissions.includes("locations:write");
-  const locationOperationalWriteAccess = permissions.includes("locations:operational:write");
+  const locationOperationalWriteAccess = permissions.includes("locations:operational:write")
+    || Boolean(locationFunctionAccess().locationSettings?.length);
   const locationBaseWriteAccess = locationFullWriteAccess || locationOperationalWriteAccess;
   const departmentWriteAccess = !lanActive || permissions.includes("departments:write");
   const locationWriteAccess = locationBaseWriteAccess || departmentWriteAccess;
@@ -3029,7 +3103,9 @@ function applyRoleVisibility() {
   elements.addRetentionRuleButton?.classList.toggle("hidden", !retentionManageAccess);
   elements.addRetentionHoldButton?.classList.toggle("hidden", !retentionManageAccess);
   elements.retentionPreviewCard?.classList.toggle("hidden", !retentionManageAccess);
-  document.querySelectorAll('[data-view="personnel"]').forEach((button) => button.classList.toggle("hidden", !employeeReadAccess));
+  document.querySelectorAll('[data-view="personnel"]').forEach((button) => button.classList.toggle("hidden", !canOpenTeamWorkspace()));
+  document.querySelectorAll('[data-view="branchWebgl"]').forEach((button) => button.classList.toggle("hidden", !canOpenBranchWebgl()));
+  if (state.currentView === "branchWebgl" && !canOpenBranchWebgl()) setView("startDashboard");
   document.querySelectorAll('[data-view="vacations"]').forEach((button) => button.classList.toggle("hidden", features.vacation === false));
   elements.addVacationButton?.classList.toggle("hidden", !approvedAbsenceWriteAccess);
   elements.vacationApprovedEntryHint?.classList.toggle("hidden", !isLocationPlannerSession());
@@ -3113,6 +3189,7 @@ function applyRoleVisibility() {
   elements.systemExitButton?.classList.toggle("logout-mode", serverActive);
   if (elements.systemExitButton) elements.systemExitButton.querySelector("span").textContent = serverActive ? "Logout" : "Beenden";
   elements.updateCheckButton?.classList.toggle("hidden", !updateAccess);
+  document.querySelector('[data-personnel-tab="employees"]')?.classList.toggle("hidden", !employeeReadAccess);
   document.querySelector('[data-personnel-tab="locations"]')?.classList.toggle("hidden", !locationWriteAccess);
   reconcileManagedTabs("personnel");
   document.querySelector("#addEmployeeButton")?.classList.toggle("hidden", !(employeeWriteAccess && centralPersonnelWriteAccess));
@@ -3205,6 +3282,9 @@ function applyRoleVisibility() {
   elements.serverDiagnosticsCard?.classList.toggle("hidden", !(diagnosticsReadAccess || diagnosticsTechnicalAccess));
   elements.refreshServerDiagnosticsButton?.classList.toggle("hidden", !(diagnosticsReadAccess || diagnosticsTechnicalAccess));
   elements.maintenanceScheduleCard?.classList.toggle("hidden", !serverBackupAdministrationAccess);
+  renderDeployBackupScope();
+  renderManualDriveBackups();
+  setAdminCredentialDisabled(elements.manualDriveBackupDeletePassword, !serverBackupAdministrationAccess);
   elements.databaseBackupSettingsCard?.classList.toggle("hidden", serverActive ? !serverBackupAdministrationAccess : !backupWriteAccess);
   elements.legacyLocalBackupControls?.classList.toggle("hidden", serverActive);
   elements.serverDatabaseDownloadPanel?.classList.toggle("hidden", !serverBackupAdministrationAccess);
@@ -3383,7 +3463,7 @@ function applyRoleVisibility() {
   }
   if (personnelModuleAccess) renderPersonnelDashboard();
   if (!personnelModuleAccess && state.currentView === "personnelAdministration") setView("startDashboard");
-  if (!employeeReadAccess && state.currentView === "personnel") setView("startDashboard");
+  if (!canOpenTeamWorkspace() && state.currentView === "personnel") setView("startDashboard");
   if (!visibleManagedTabButtons("settings").length && state.currentView === "settings") setView("startDashboard");
   if (!requestReadAccess && state.currentView === "requests") setView("startDashboard");
   if (!timeReadAccess && state.currentView === "timeTracking") setView("startDashboard");
@@ -3737,11 +3817,12 @@ function scheduleAdminLoginBrandingPreview() {
 let loadAllGeneration = 0;
 let planningPeriodController = null;
 
-function applyLoadedSchedule(schedule) {
+function applyLoadedSchedule(schedule, { updateContext = true } = {}) {
   state.data = schedule;
   state.allowPastWeekEditing = schedule.settings?.allow_past_week_editing === "1";
-  state.locations = schedule.locations || state.locations;
+  if (!Object.keys(locationFunctionAccess()).length) state.locations = schedule.locations || state.locations;
   state.weekStart = schedule.weekStart;
+  if (!updateContext) return;
   state.locationId = schedule.context?.locationId || state.locationId;
   state.departmentId = schedule.context?.departmentId ? String(schedule.context.departmentId) : "";
 }
@@ -3792,20 +3873,25 @@ async function loadAll({ restoreContext = true, applyInitialView = false, reuseP
     setDefaultContext(state.locations);
     if (restoreContext) restoreRememberedOverallContext(state.currentView, state.locations);
     if (applyInitialView) applyRequestedView({ loadContext: false });
-    const scheduleContext = contextQuery(true);
-    const vacationContext = contextQuery(state.portalSession?.user?.role === "department_manager");
-    const vacationEnabled = portalStatus?.installationFeatures?.vacation !== false;
+    const scheduleContext = planningContextQuery("scheduleRead");
+    const vacationContext = planningContextQuery("vacationPlanning", state.portalSession?.user?.role === "department_manager");
+    const vacationEnabled = portalStatus?.installationFeatures?.vacation !== false
+      && locationFunctionAccess().vacationPlanning?.length !== 0;
     const scheduleUrl = `/api/schedule?week=${state.weekStart}${scheduleContext}`;
     const scheduleEnrichmentUrl = `/api/schedule/enrichment?week=${state.weekStart}${scheduleContext}`;
     const settingsRead = settingsConfirmationReadToken();
-    const schedule = await api(`${scheduleUrl}&fast=1`);
+    const schedule = locationFunctionAccess().scheduleRead?.length === 0 ? null : await api(`${scheduleUrl}&fast=1`);
     if (!isCurrent() || settingsRead.key !== settingsSaveKey("main")) return;
-    applyLoadedSchedule(schedule);
-    if (schedule.settings) acknowledgeSettingsRead(settingsRead, { schedule: true });
+    if (schedule) {
+      applyLoadedSchedule(schedule, { updateContext: !Object.keys(locationFunctionAccess()).length || state.currentView === "planning" });
+      if (schedule.settings) acknowledgeSettingsRead(settingsRead, { schedule: true });
+    } else {
+      state.data = null;
+    }
     render({ period: "schedule" });
     const positionsRequest = api("/api/positions");
     const roleDataRequest = api("/api/portal/v1/roles").catch(() => ({ roles: [], catalog: [] }));
-    void enrichLoadedSchedule(scheduleEnrichmentUrl, {
+    if (schedule) void enrichLoadedSchedule(scheduleEnrichmentUrl, {
       generation,
       session,
       expectedWeekStart: state.weekStart,
@@ -3882,8 +3968,8 @@ async function loadPlanningPeriod(kind = "schedule", { errorPrefix = "" } = {}) 
   const departmentId = state.departmentId;
   const vacation = kind === "vacation";
   const url = vacation
-    ? `/api/vacations?year=${state.vacationYear}${contextQuery(session?.user?.role === "department_manager")}`
-    : `/api/schedule?week=${state.weekStart}${contextQuery(true)}`;
+    ? `/api/vacations?year=${state.vacationYear}${planningContextQuery("vacationPlanning", session?.user?.role === "department_manager")}`
+    : `/api/schedule?week=${state.weekStart}${planningContextQuery("scheduleRead")}`;
   const settingsRead = settingsConfirmationReadToken();
   try {
     const data = await api(vacation ? url : `${url}&fast=1`, { signal: controller.signal });
@@ -3893,7 +3979,7 @@ async function loadPlanningPeriod(kind = "schedule", { errorPrefix = "" } = {}) 
     if (vacation) {
       state.vacationData = data;
       state.vacationYear = data.year;
-      state.locations = data.locations || state.locations;
+      if (!Object.keys(locationFunctionAccess()).length) state.locations = data.locations || state.locations;
     } else {
       applyLoadedSchedule(data);
     }
@@ -3946,17 +4032,19 @@ function render({ period = null } = {}) {
   }
   applyShellBranding(hasManagementBrandingAccess() ? {} : state.data?.settings || {});
   renderContextNavigation();
-  renderHeader();
-  renderCrossLocationSchedule();
-  renderStaffAssignmentRequestReviewAccess();
-  renderSummary();
-  renderBranchSupervisionAssessment();
-  renderWorkRuleAssessment();
-  if (!planningAssistantWorkspace && window.GpPlanningAssistant) planningAssistantWorkspace = window.GpPlanningAssistant.mount(document.getElementById('planningAssistantPanel'), { api, onApplied: () => loadPlanningPeriod('schedule') });
-  planningAssistantWorkspace?.synchronize({ data: state.data, session: state.portalSession, allowed: canReadStartDashboardSchedule() });
-  renderTimeline();
-  renderRemarks();
-  renderHoursOverview();
+  if (state.data) {
+    renderHeader();
+    renderCrossLocationSchedule();
+    renderStaffAssignmentRequestReviewAccess();
+    renderSummary();
+    renderBranchSupervisionAssessment();
+    renderWorkRuleAssessment();
+    if (!planningAssistantWorkspace && window.GpPlanningAssistant) planningAssistantWorkspace = window.GpPlanningAssistant.mount(document.getElementById('planningAssistantPanel'), { api, onApplied: () => loadPlanningPeriod('schedule') });
+    planningAssistantWorkspace?.synchronize({ data: state.data, session: state.portalSession, allowed: canReadStartDashboardSchedule() });
+    renderTimeline();
+    renderRemarks();
+    renderHoursOverview();
+  }
   if (period === "schedule") return;
   renderStartDashboard();
   renderFilialDashboard();
@@ -4292,6 +4380,7 @@ function branchOrdersManagementLocations() {
   const locations = activeLocations();
   if (state.portalStatus?.portalEnabled !== true) return locations;
   const user = state.portalSession?.user || {};
+  if (locationFunctionAccess().branchOrders) return locationsForFunction("branchOrders", locations);
   if (user.role === "developer") return locations;
   const allowedLocationIds = new Set([
     user.homeLocationId,
@@ -5431,16 +5520,20 @@ function applyNavigationGroupState(key, visible = true) {
 function renderContextNavigation() {
   const routeChanged = sidebarNavigationGroups.sync(JSON.stringify(currentAdministrationRoute()), state.currentView);
   const activePath = sidebarNavigationGroups.navigationPath(state.currentView);
-  const locations = activeLocations();
+  const planningLocations = locationsForFunction("scheduleRead");
+  const vacationLocations = locationsForFunction("vacationPlanning");
   const departmentOnly = state.portalSession?.user?.role === "department_manager";
+  const departmentPlanningOnly = departmentOnly && locationFunctionAccess().scheduleRead === undefined;
+  const departmentVacationOnly = departmentOnly && locationFunctionAccess().vacationPlanning === undefined;
   const filialViewActive = activePath.includes("filialManagement");
   elements.filialManagementNav?.classList.toggle("contains-active", filialViewActive);
   applyNavigationGroupState("filialManagement", true);
   setNavigationCurrent(elements.filialDashboardNavButton, state.currentView === "filialAdministration");
+  setNavigationCurrent(document.getElementById("branchWebglNavButton"), state.currentView === "branchWebgl");
   setNavigationCurrent(elements.filialTeamsNavButton, state.currentView === "personnel");
   setNavigationCurrent(elements.loanManagementNavButton, state.currentView === "loans");
   setNavigationCurrent(elements.branchOrdersManagementNavButton, state.currentView === "branchOrders");
-  const planningContexts = locations.flatMap((location) => departmentOnly
+  const planningContexts = planningLocations.flatMap((location) => departmentPlanningOnly
     ? (location.departments || []).map((department) => ({ locationId: location.id, departmentId: String(department.id), locationName: location.name, planLabel: department.name }))
     : [{ locationId: location.id, departmentId: "", locationName: location.name, planLabel: "Gesamtplan" }]);
   const showPlanningChildren = planningContexts.length > 1;
@@ -5451,12 +5544,12 @@ function renderContextNavigation() {
     <button type="button" class="nav-child nav-planning-context ${state.currentView === "planning" && item.locationId === state.locationId && String(item.departmentId || "") === String(state.departmentId || "") ? "active" : ""}" ${state.currentView === "planning" && item.locationId === state.locationId && String(item.departmentId || "") === String(state.departmentId || "") ? 'aria-current="page"' : ""} data-context-view="planning" data-location-id="${escapeHtml(item.locationId)}" data-department-id="${escapeHtml(item.departmentId)}" title="${escapeHtml(`${item.locationName} · ${item.planLabel}`)}"><strong>${escapeHtml(item.locationName)}</strong><small>${escapeHtml(item.planLabel)}</small></button>
   `).join("") : "";
 
-  const showVacationChildren = locations.length > 1;
+  const showVacationChildren = vacationLocations.length > 1;
   setNavigationCurrent(elements.vacationsNavButton, state.currentView === "vacations" && !showVacationChildren);
   elements.vacationsNavButton?.classList.toggle("contains-active", state.currentView === "vacations" && showVacationChildren);
   applyNavigationGroupState("vacations", showVacationChildren);
-  elements.vacationNavChildren.innerHTML = showVacationChildren ? locations.map((location) => `
-    <button type="button" class="nav-child ${state.currentView === "vacations" && location.id === state.locationId ? "active" : ""}" ${state.currentView === "vacations" && location.id === state.locationId ? 'aria-current="page"' : ""} data-context-view="vacations" data-location-id="${escapeHtml(location.id)}" data-department-id="${departmentOnly ? escapeHtml(String(location.departments?.[0]?.id || "")) : ""}">${escapeHtml(location.name)}</button>
+  elements.vacationNavChildren.innerHTML = showVacationChildren ? vacationLocations.map((location) => `
+    <button type="button" class="nav-child ${state.currentView === "vacations" && location.id === state.locationId ? "active" : ""}" ${state.currentView === "vacations" && location.id === state.locationId ? 'aria-current="page"' : ""} data-context-view="vacations" data-location-id="${escapeHtml(location.id)}" data-department-id="${departmentVacationOnly ? escapeHtml(String(location.departments?.[0]?.id || "")) : ""}">${escapeHtml(location.name)}</button>
   `).join("") : "";
 
   const personnelModuleVisible = !elements.personnelAdministrationNav?.classList.contains("hidden");
@@ -5669,6 +5762,7 @@ function renderHeader() {
   document.querySelector("#weekJumpDate").value = state.weekStart;
   const automaticallyLocked = isAutomaticallyWeekLocked();
   const manuallyLocked = isManuallyWeekLocked();
+  const readOnly = !locationFunctionAllows("scheduleWrite", state.locationId);
   elements.weekLockNotice.classList.toggle("hidden", !automaticallyLocked);
   renderManualScheduleLockControl();
   const hasNote = Boolean(state.data.scheduleNote?.note_text);
@@ -5678,9 +5772,9 @@ function renderHeader() {
   ["autoPlanButton", "optionsButton", "resetWeekButton", "scheduleNoteButton"].forEach((id) => {
     const button = document.querySelector(`#${id}`);
     if (button) {
-      button.disabled = automaticallyLocked;
-      button.setAttribute("aria-disabled", String(automaticallyLocked || manuallyLocked));
-      button.title = automaticallyLocked || manuallyLocked
+      button.disabled = automaticallyLocked || readOnly;
+      button.setAttribute("aria-disabled", String(automaticallyLocked || manuallyLocked || readOnly));
+      button.title = automaticallyLocked || manuallyLocked || readOnly
         ? scheduleEditingLockExplanation()
         : "";
     }
@@ -6545,7 +6639,10 @@ function scheduleHasSundayEntries() {
 }
 
 function renderTimeline() {
+  const timelineDrag = state.timelineShiftDrag;
+  timelineDrag?.cancel();
   const employees = state.data.employees;
+  const canDrag = Boolean(timelineDrag && canDragTimelineShifts());
   const settings = state.data.settings;
   const timedOptionStarts = state.data.weekOptions.filter((option) => !optionIsAllDay(option) && option.start_time).map((option) => timeToMinutes(option.start_time));
   const timedOptionEnds = state.data.weekOptions.filter((option) => !optionIsAllDay(option) && option.end_time).map((option) => timeToMinutes(option.end_time));
@@ -6632,7 +6729,7 @@ function renderTimeline() {
             const top = ((optionStart - start) / range) * 100;
             const height = Math.max(2.5, ((optionEnd - optionStart) / range) * 100);
             const title = `${optionLabels[option.option_type]} · ${formatOptionTime(option)}${option.note ? ` – ${option.note}` : ""}`;
-            return `<span class="option-block ${option.soft_pending ? "soft-pending-option" : ""}" data-option-title="${escapeHtmlAttribute(title)}" style="top:${top}%;height:${height}%"><em>${escapeHtml(option.soft_pending ? "ZA beantragt" : optionLabels[option.option_type])}</em></span>`;
+            return `<span class="option-block ${option.soft_pending ? "soft-pending-option" : ""}" data-option-title="${escapeHtmlAttribute(title)}" style="top:${top}%;height:${height}%"><em>${escapeHtml(option.soft_pending ? (option.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt") : optionLabels[option.option_type])}</em></span>`;
           }).join("");
           const assignmentBlocks = [...outgoingAssignments, ...incomingAssignments].map((assignment) => {
             const incoming = String(assignment.destination_location_id || assignment.destinationLocationId) === String(state.locationId);
@@ -6649,7 +6746,7 @@ function renderTimeline() {
             const height = Math.max(2.5, ((assignmentEnd - assignmentStart) / range) * 100);
             return `<span class="employee-lending-marker ${incoming ? "incoming" : "outgoing"}" style="top:${top}%;height:${height}%" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`;
           }).join("");
-          const softPendingBlock = softPending ? '<span class="option-block soft-pending-option soft-pending-all-day"><em>ZA beantragt</em></span>' : "";
+          const softPendingBlock = softPending ? `<span class="option-block soft-pending-option soft-pending-all-day"><em>${softPending.option_type === "vacation" ? "Urlaub beantragt" : "ZA beantragt"}</em></span>` : "";
           const shifts = state.data.shifts.filter((shift) => shift.shift_date === date && shift.employee_number === employee.personnel_number);
           const bars = shifts.map((shift) => {
             const barStart = Math.max(start, timeToMinutes(shift.start_time));
@@ -6660,7 +6757,11 @@ function renderTimeline() {
             const dutyColor = window.GPScheduleDuty.scheduleDutyColor(duty.code, settings.schedule_duty_colors);
             const dutyContrast = window.GPScheduleDuty.scheduleDutyTextColor(dutyColor);
             const title = `${scheduleEmployeeAccessibleLabel(employee)} · ${shift.start_time}–${shift.end_time} · ${formatHours(shift.counted_minutes)} · ${duty.label}${shift.area ? ` · ${shift.area}` : ""}`;
-            return `<button class="shift-bar" type="button" data-shift-id="${shift.id}" style="top:${top}%;height:${height}%;--employee-color:${safeCssColor(employee.color)};--employee-contrast:${contrastColor(employee.color)}" title="${escapeHtmlAttribute(title)}" aria-label="${escapeHtmlAttribute(title)}"><span class="shift-duty-badge" style="--duty-color:${dutyColor};--duty-contrast:${dutyContrast}" aria-hidden="true">${escapeHtml(duty.code)}</span></button>`;
+            const draggable = canDrag && Boolean(shift.revision);
+            const handles = draggable
+              ? '<span class="shift-drag-handle" data-shift-edge="start" aria-hidden="true"></span><span class="shift-drag-handle" data-shift-edge="end" aria-hidden="true"></span>'
+              : "";
+            return `<button class="shift-bar" type="button" data-shift-id="${shift.id}" ${draggable ? "data-shift-draggable" : ""} style="top:${top}%;height:${height}%;--employee-color:${safeCssColor(employee.color)};--employee-contrast:${contrastColor(employee.color)}" title="${escapeHtmlAttribute(title)}" aria-label="${escapeHtmlAttribute(title)}"><span class="shift-duty-badge" style="--duty-color:${dutyColor};--duty-contrast:${dutyContrast}" aria-hidden="true">${escapeHtml(duty.code)}</span>${handles}</button>`;
           }).join("");
           const unavailableLabel = locked
             ? "gesperrt"
@@ -6672,11 +6773,12 @@ function renderTimeline() {
                   ? "Filialeinsatz"
                 : "frei";
           const laneLabel = `${scheduleEmployeeAccessibleLabel(employee)} · ${date}${unavailableText ? ` · ${unavailableText}` : ""}`;
-          return `<div class="employee-lane ${specialCase || fullDayOutgoingAssignment ? "unavailable" : ""} ${fixedUnavailable ? "fixed-unavailable" : ""} ${globalBlock ? "global-unavailable" : ""} ${locked ? "locked-unavailable" : ""}" ${unavailable ? "" : `data-employee-number="${escapeHtml(employee.personnel_number)}" data-date="${date}"`} title="${escapeHtmlAttribute(laneLabel)}" aria-label="${escapeHtmlAttribute(laneLabel)}">${bars}${optionBlocks}${assignmentBlocks}${softPendingBlock}${unavailable ? `<span class="unavailable-mark">${escapeHtml(unavailableLabel)}</span>` : ""}</div>`;
+          const dropReason = unavailableText ? `data-shift-drop-reason="${escapeHtmlAttribute(unavailableText)}"` : "";
+          return `<div class="employee-lane ${specialCase || fullDayOutgoingAssignment ? "unavailable" : ""} ${fixedUnavailable ? "fixed-unavailable" : ""} ${globalBlock ? "global-unavailable" : ""} ${locked ? "locked-unavailable" : ""}" data-timeline-employee="${escapeHtmlAttribute(employee.personnel_number)}" ${dropReason} ${unavailable ? "" : `data-employee-number="${escapeHtml(employee.personnel_number)}" data-date="${date}"`} title="${escapeHtmlAttribute(laneLabel)}" aria-label="${escapeHtmlAttribute(laneLabel)}">${bars}${optionBlocks}${assignmentBlocks}${softPendingBlock}${unavailable ? `<span class="unavailable-mark">${escapeHtml(unavailableLabel)}</span>` : ""}</div>`;
         }).join("")
       : '<div class="employee-lane"></div>';
 
-    return `<section class="day-column ${dayIndex === 6 ? "sunday" : ""}" style="grid-column:${dayIndex + 2};--employee-count:${Math.max(1, dayEmployees.length)}">
+    return `<section class="day-column ${dayIndex === 6 ? "sunday" : ""}" data-timeline-date="${date}" style="grid-column:${dayIndex + 2};--employee-count:${Math.max(1, dayEmployees.length)}">
       <div class="day-title">${weekday} ${formatDate(date, { day: "2-digit", month: "2-digit" })}${holiday ? ` · ${escapeHtml(holiday.name)}` : ""}</div>
       <div class="employee-strips">${headers}</div>
       <div class="day-body ${hours ? "" : "closed-day"}" style="--open-start:${openStart}%;--open-end:${openEnd}%">${lunchBand}<div class="lane-grid">${lanes}</div>${teamMeetingBands}</div>
@@ -6687,6 +6789,11 @@ function renderTimeline() {
   elements.timeline.style.setProperty("--day-min-width", `${Math.max(124, employeeCount * 32)}px`);
   elements.timeline.style.setProperty("--day-count", dayCount);
   elements.timeline.style.setProperty("--hour-step", `${100 / (range / 60)}%`);
+  if (timelineDrag) {
+    elements.timeline.dataset.startMinute = start;
+    elements.timeline.dataset.endMinute = end;
+    document.getElementById("timelineDragHint")?.classList.toggle("hidden", !canDrag);
+  }
   elements.timeline.innerHTML = `<div class="time-header">Zeit</div>${dayColumns}<div class="time-axis">${timeLabels.join("")}</div>`;
 }
 
@@ -7344,6 +7451,134 @@ function canManageMaintenanceSchedules() {
     && permissions.includes("backup:write");
 }
 
+function syncDeployBackupScopeActor() {
+  const user = state.portalSession?.user;
+  const actor = canManageMaintenanceSchedules()
+    ? JSON.stringify([user?.employeeNumber || "", user?.id || "", user?.sessionKind || "", user?.role || ""]) : "";
+  if (state.deployBackupScopeActor !== actor) {
+    state.deployBackupScopeActor = actor;
+    state.deployBackupScopeEpoch = (state.deployBackupScopeEpoch || 0) + 1;
+    state.deployBackupScope = null;
+    state.deployBackupScopeDraft = "full";
+    state.deployBackupScopeLoadState = "idle";
+    state.deployBackupScopeMessage = "";
+    state.deployBackupScopePending = false;
+  }
+  return actor;
+}
+
+function validDeployBackupScope(result) {
+  return Boolean(result && ["full", "deploy-owned"].includes(result.scope)
+    && typeof result.revision === "string" && result.revision.length > 0
+    && result.available === true && result.appliesTo === "deploy-auto");
+}
+
+function renderDeployBackupScope() {
+  const actor = syncDeployBackupScopeActor();
+  elements.deployBackupScopeCard?.classList.toggle("hidden", !actor);
+  const confirmed = validDeployBackupScope(state.deployBackupScope);
+  const busy = state.deployBackupScopePending || state.deployBackupScopeLoadState === "loading";
+  const draft = state.deployBackupScopeDraft;
+  const changed = confirmed && (draft !== state.deployBackupScope.scope || state.deployBackupScope.valid === false);
+  if (elements.deployBackupScopeSelect) {
+    elements.deployBackupScopeSelect.value = draft === "deploy-owned" ? "deploy-owned" : "full";
+    elements.deployBackupScopeSelect.disabled = !actor || !confirmed || busy;
+  }
+  if (elements.deployBackupScopeDescription) elements.deployBackupScopeDescription.textContent = draft === "deploy-owned"
+    ? "GP Core und eigene GP-Inhalte einschließlich Bildern und manuellen Änderungen bleiben gesichert. Importwerte, zugehörige Historien und abgeleitete Zuordnungen werden bei Bedarf aus sechs neuen Access-Dateien wieder aufgebaut. Falls eine vollständige Sicherung erforderlich ist, wird sie weiterhin verwendet."
+    : "Die vollständige Sicherung enthält GP Core und die gesamte Sales-Datenbank einschließlich der importierten Daten.";
+  if (elements.deployBackupScopeStatus) {
+    elements.deployBackupScopeStatus.textContent = state.deployBackupScopeMessage || (busy
+      ? "Die gespeicherte Auswahl wird geladen …" : confirmed && state.deployBackupScope.valid === false
+        ? "Die bisherige Auswahl ist ungültig. Vollständig: GP Core und Sales wird verwendet. Bitte die gewünschte Auswahl erneut speichern."
+        : changed ? "Die geänderte Auswahl ist noch nicht gespeichert."
+        : confirmed ? `Gespeichert: ${state.deployBackupScope.scope === "deploy-owned" ? "GP Core und eigene Inhalte" : "Vollständig: GP Core und Sales"}.`
+          : "Die gespeicherte Auswahl wird beim Öffnen geladen.");
+    elements.deployBackupScopeStatus.dataset.state = state.deployBackupScopeLoadState;
+  }
+  elements.deployBackupScopeForm?.setAttribute("aria-busy", busy ? "true" : "false");
+  if (elements.reloadDeployBackupScopeButton) elements.reloadDeployBackupScopeButton.disabled = !actor || busy;
+  if (elements.saveDeployBackupScopeButton) {
+    elements.saveDeployBackupScopeButton.disabled = !actor || !confirmed || !changed || busy;
+    elements.saveDeployBackupScopeButton.textContent = state.deployBackupScopePending ? "Auswahl wird gespeichert …" : "Auswahl speichern";
+  }
+}
+
+function updateDeployBackupScopeDraft(event) {
+  event?.stopPropagation();
+  if (!syncDeployBackupScopeActor() || state.deployBackupScopePending || state.deployBackupScopeLoadState === "loading" || !validDeployBackupScope(state.deployBackupScope)) return;
+  const scope = elements.deployBackupScopeSelect?.value;
+  if (!["full", "deploy-owned"].includes(scope)) return;
+  state.deployBackupScopeDraft = scope;
+  state.deployBackupScopeMessage = "";
+  state.deployBackupScopeLoadState = "ready";
+  renderDeployBackupScope();
+}
+
+async function loadDeployBackupScope({ announce = false } = {}) {
+  const actor = syncDeployBackupScopeActor();
+  if (!actor || state.deployBackupScopePending || state.deployBackupScopeLoadState === "loading") return false;
+  if (!announce && validDeployBackupScope(state.deployBackupScope)) return true;
+  const epoch = state.deployBackupScopeEpoch;
+  state.deployBackupScopeLoadState = "loading";
+  state.deployBackupScopeMessage = "Die gespeicherte Auswahl wird geladen …";
+  renderDeployBackupScope();
+  try {
+    const result = await api("/api/backup/deploy-scope");
+    if (syncDeployBackupScopeActor() !== actor || state.deployBackupScopeEpoch !== epoch) return false;
+    if (!validDeployBackupScope(result)) throw new Error("Der Sicherungsumfang ist derzeit nicht verfügbar. Bitte erneut laden.");
+    state.deployBackupScope = result;
+    state.deployBackupScopeDraft = result.scope;
+    state.deployBackupScopeLoadState = "ready";
+    state.deployBackupScopeMessage = "";
+    if (announce) showToast("Sicherungsumfang aktualisiert.");
+    return true;
+  } catch (error) {
+    if (syncDeployBackupScopeActor() !== actor || state.deployBackupScopeEpoch !== epoch) return false;
+    state.deployBackupScopeLoadState = "error";
+    state.deployBackupScopeMessage = error.message;
+    if (announce) showToast(error.message, true);
+    return false;
+  } finally {
+    if (state.deployBackupScopeActor === actor && state.deployBackupScopeEpoch === epoch) renderDeployBackupScope();
+  }
+}
+
+async function saveDeployBackupScope(event) {
+  event?.preventDefault();
+  const actor = syncDeployBackupScopeActor(), scope = state.deployBackupScopeDraft;
+  if (!actor || state.deployBackupScopePending || state.deployBackupScopeLoadState === "loading" || !validDeployBackupScope(state.deployBackupScope)
+    || !["full", "deploy-owned"].includes(scope) || (scope === state.deployBackupScope.scope && state.deployBackupScope.valid !== false)) return false;
+  const epoch = state.deployBackupScopeEpoch, expectedRevision = state.deployBackupScope.revision;
+  state.deployBackupScopePending = true;
+  state.deployBackupScopeMessage = "Die Auswahl wird gespeichert …";
+  renderDeployBackupScope();
+  try {
+    const result = await api("/api/backup/deploy-scope", { method: "PUT", body: JSON.stringify({ scope, expectedRevision }) });
+    if (syncDeployBackupScopeActor() !== actor || state.deployBackupScopeEpoch !== epoch) return false;
+    if (!validDeployBackupScope(result) || result.scope !== scope || result.valid === false) throw new Error("Die Auswahl wurde nicht bestätigt. Bitte den gespeicherten Stand neu laden.");
+    state.deployBackupScope = result;
+    state.deployBackupScopeDraft = result.scope;
+    state.deployBackupScopeLoadState = "ready";
+    state.deployBackupScopeMessage = "";
+    showToast("Sicherungsumfang für Updates gespeichert.");
+    return true;
+  } catch (error) {
+    if (syncDeployBackupScopeActor() !== actor || state.deployBackupScopeEpoch !== epoch) return false;
+    state.deployBackupScope = null;
+    state.deployBackupScopeLoadState = "error";
+    state.deployBackupScopeMessage = error.status === 409
+      ? "Der gespeicherte Umfang wurde inzwischen geändert. Bitte neu laden und die Auswahl erneut prüfen." : error.message;
+    showToast(state.deployBackupScopeMessage, true);
+    return false;
+  } finally {
+    if (state.deployBackupScopeActor === actor && state.deployBackupScopeEpoch === epoch) {
+      state.deployBackupScopePending = false;
+      renderDeployBackupScope();
+    }
+  }
+}
+
 function maintenanceScheduleCadenceLabel(value, task) {
   if (value === "interval") return `Alle ${Number(task.intervalMinutes || 5)} Minuten`;
   if (value === "hours") return "Mehrmals täglich";
@@ -7550,6 +7785,237 @@ function updateMaintenanceScheduleDraft(event) {
   renderMaintenanceSchedules();
 }
 
+function canManageManualDriveBackups() {
+  return canManageMaintenanceSchedules()
+    && state.serverStatus?.backups?.offsite?.provider?.selectedProviderId === "google_drive";
+}
+
+function syncManualDriveBackupsActor() {
+  const user = state.portalSession?.user;
+  const actor = canManageManualDriveBackups()
+    ? JSON.stringify([user?.employeeNumber || "", user?.id || "", user?.sessionKind || "", user?.role || ""]) : "";
+  if (state.manualDriveBackupsActor !== actor) {
+    state.manualDriveBackupsActor = actor;
+    state.manualDriveBackupsEpoch = (state.manualDriveBackupsEpoch || 0) + 1;
+    state.manualDriveBackups = null;
+    state.manualDriveBackupsLoadState = "idle";
+    state.manualDriveBackupsMessage = "";
+    state.manualDriveBackupsPending = "";
+    state.manualDriveBackupDeleteId = "";
+    state.manualDriveBackupsSort = { key: "createdAt", direction: "desc" };
+    clearTimeout(state.manualDriveBackupsTimer);
+    state.manualDriveBackupsTimer = null;
+    state.manualDriveBackupsTable?.destroy();
+    state.manualDriveBackupsTable = null;
+    if (elements.manualDriveBackupDeletePassword) {
+      elements.manualDriveBackupDeletePassword.value = "";
+      resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+    }
+    elements.manualDriveBackupDeleteDialog?.close();
+  }
+  return actor;
+}
+
+function normalizedManualDriveBackups(result) {
+  const time = value => typeof value === "string" && Number.isFinite(Date.parse(value));
+  const hash = value => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+  const uuid = value => typeof value === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(value);
+  const valid = result && result.available === true && result.providerId === "google_drive"
+    && time(result.generatedAt) && typeof result.stale === "boolean" && (result.stale ? result.verifiedAt === null || time(result.verifiedAt) : time(result.verifiedAt))
+    && typeof result.busy === "boolean" && Array.isArray(result.backups) && result.backups.length <= 10000
+    && new Set(result.backups.map(row => row?.snapshotId)).size === result.backups.length
+    && result.backups.every(row => row && hash(row.snapshotId) && time(row.createdAt)
+      && (row.sizeBytes === null || Number.isSafeInteger(row.sizeBytes) && row.sizeBytes >= 0)
+      && row.scope === "full" && row.status === "confirmed" && typeof row.manual === "boolean" && typeof row.deletable === "boolean"
+      && [null, "NEWEST_BACKUP", "AUTOMATIC_BACKUP", "OPERATION_BUSY"].includes(row.blockedDeleteReason)
+      && (!row.deletable || row.manual && row.blockedDeleteReason === null));
+  const operation = result?.operation;
+  if (!valid || operation !== null && !(operation && uuid(operation.requestId) && ["create", "delete"].includes(operation.action)
+    && ["queued", "running", "succeeded", "failed"].includes(operation.state) && typeof operation.phase === "string"
+    && time(operation.requestedAt) && [operation.startedAt, operation.finishedAt].every(value => value === null || time(value))
+    && (operation.snapshotId === null || hash(operation.snapshotId)) && (operation.errorCode === null || typeof operation.errorCode === "string")
+    && (!(operation.action === "create" && operation.state === "succeeded") || hash(operation.snapshotId)))) {
+    throw new Error("Die Sicherungsliste wurde nicht vollständig bestätigt. Bitte neu laden.");
+  }
+  return result;
+}
+
+function manualDriveBackupsVisible() {
+  return document.visibilityState !== "hidden" && state.currentView === "settings"
+    && elements.backupSettings?.classList.contains("active") && Boolean(syncManualDriveBackupsActor());
+}
+
+function scheduleManualDriveBackupsRefresh() {
+  clearTimeout(state.manualDriveBackupsTimer);
+  state.manualDriveBackupsTimer = null;
+  if (!state.manualDriveBackups?.busy || state.manualDriveBackupsLoadState === "error" || !manualDriveBackupsVisible()) return;
+  state.manualDriveBackupsTimer = setTimeout(() => {
+    state.manualDriveBackupsTimer = null;
+    if (manualDriveBackupsVisible()) void loadManualDriveBackups({ force: true });
+  }, 30000);
+}
+
+function manualDriveBackupTablePreferences(actor) {
+  if (!window.GrabenplanerTradeTables?.mount) return null;
+  const key = `grabenplaner.manual-drive-backups.table.v1:${actor}`;
+  return window.GrabenplanerTradeTables.mount({ api: async (_route, value) => {
+    if (syncManualDriveBackupsActor() !== actor) throw Object.assign(new Error("Sitzung geändert"), { name: "AbortError" });
+    if (value === undefined) {
+      try { return JSON.parse(localStorage.getItem(key) || "null"); } catch { return null; }
+    }
+    localStorage.setItem(key, JSON.stringify(value));
+    return value;
+  } });
+}
+
+function renderManualDriveBackupTable() {
+  const container = elements.manualDriveBackupTableContainer;
+  if (!container) return;
+  state.manualDriveBackupsTable?.clear(container);
+  const model = state.manualDriveBackups;
+  if (!model) {
+    container.innerHTML = '<p class="settings-note">Noch keine bestätigte Sicherungsliste geladen.</p>';
+    return;
+  }
+  if (!model.backups.length) {
+    container.innerHTML = '<p class="settings-note">Im eingerichteten Ziel sind noch keine bestätigten Grabenplaner-Sicherungen vorhanden.</p>';
+    return;
+  }
+  const sort = state.manualDriveBackupsSort || { key: "createdAt", direction: "desc" };
+  const columns = [{ id: "createdAt", label: "Erstellt" }, { id: "sizeBytes", label: "Größe" }, { id: "scope", label: "Umfang" }, { id: "manual", label: "Auslöser" }, { id: "status", label: "Status" }];
+  const rows = [...model.backups].sort((a, b) => {
+    const value = row => sort.key === "createdAt" ? Date.parse(row.createdAt) : sort.key === "sizeBytes" ? row.sizeBytes ?? -1 : sort.key === "manual" ? Number(row.manual) : row[sort.key];
+    const aa = value(a), bb = value(b), compared = aa < bb ? -1 : aa > bb ? 1 : a.snapshotId.localeCompare(b.snapshotId);
+    return compared * (sort.direction === "asc" ? 1 : -1);
+  });
+  const blocked = row => model.stale ? "Liste zuerst aktualisieren" : model.busy || state.manualDriveBackupsPending ? "Ein Vorgang läuft" : row.blockedDeleteReason === "NEWEST_BACKUP" ? "Jüngste Sicherung bleibt erhalten" : row.blockedDeleteReason === "AUTOMATIC_BACKUP" ? "Automatische Sicherung wird vom Server verwaltet" : "Diese Sicherung ist geschützt";
+  container.innerHTML = `<table aria-label="Grabenplaner-Sicherungen auf Google Drive"><thead><tr>${columns.map(column => `<th aria-sort="${sort.key === column.id ? sort.direction === "asc" ? "ascending" : "descending" : "none"}"><button type="button" data-sort="${column.id}">${column.label}${sort.key === column.id ? sort.direction === "asc" ? " ↑" : " ↓" : ""}</button></th>`).join("")}<th>Aktion</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(diagnosticTimestamp(row.createdAt))}<small>${escapeHtml(row.snapshotId.slice(0, 12))}</small></td><td>${escapeHtml(row.sizeBytes === null ? "Nicht verfügbar" : systemCenterByteLabel(row.sizeBytes))}</td><td>GP Core und Sales</td><td>${row.manual ? "Manuell" : "Automatisch"}</td><td><span class="status-badge active">Auf Drive bestätigt</span></td><td><button type="button" class="danger-button compact-button" data-manual-drive-delete="${row.snapshotId}" ${!row.deletable || model.stale || model.busy || state.manualDriveBackupsPending ? `disabled title="${escapeHtml(blocked(row))}"` : ""}>Löschen</button>${!row.deletable ? `<small>${escapeHtml(blocked(row))}</small>` : ""}</td></tr>`).join("")}</tbody></table>`;
+  if (!state.manualDriveBackupsTable) state.manualDriveBackupsTable = manualDriveBackupTablePreferences(state.manualDriveBackupsActor);
+  state.manualDriveBackupsTable?.attach(container, "manual-drive-backups", { onSort(key, direction) {
+    if (state.manualDriveBackupsSort?.key === key && state.manualDriveBackupsSort?.direction === direction) return;
+    state.manualDriveBackupsSort = { key, direction };
+    renderManualDriveBackupTable();
+  } });
+}
+
+function renderManualDriveBackups() {
+  const actor = syncManualDriveBackupsActor(), model = state.manualDriveBackups;
+  elements.manualDriveBackupCard?.classList.toggle("hidden", !actor);
+  const unavailable = !actor || !model || model.busy || model.stale || state.manualDriveBackupsPending || state.manualDriveBackupsLoadState !== "ready";
+  if (elements.manualDriveBackupCreateButton) elements.manualDriveBackupCreateButton.disabled = Boolean(unavailable);
+  if (elements.manualDriveBackupReloadButton) elements.manualDriveBackupReloadButton.disabled = !actor || state.manualDriveBackupsLoadState === "loading" || Boolean(state.manualDriveBackupsPending);
+  if (elements.manualDriveBackupStatus) {
+    elements.manualDriveBackupStatus.textContent = state.manualDriveBackupsMessage || (state.manualDriveBackupsLoadState === "loading"
+      ? "Sicherungsstand wird geladen …" : model?.stale ? `Letzter bestätigter Listenstand: ${diagnosticTimestamp(model.verifiedAt)}. Nach dem laufenden Vorgang wird die Liste aktualisiert.`
+        : model ? `Sicherungsliste bestätigt: ${diagnosticTimestamp(model.verifiedAt)}.` : "Sicherungen werden beim Öffnen geladen.");
+    elements.manualDriveBackupStatus.dataset.state = state.manualDriveBackupsLoadState;
+  }
+  const operation = model?.operation;
+  if (elements.manualDriveBackupJobStatus) elements.manualDriveBackupJobStatus.textContent = !operation ? model?.busy ? "Ein Sicherungs- oder Wartungsvorgang läuft auf dem Server." : ""
+    : operation.state === "queued" ? `${operation.action === "create" ? "Sicherung" : "Löschung"} ist beauftragt und wartet auf den Start.`
+      : operation.state === "running" ? `${operation.action === "create" ? "Sicherung und Upload laufen" : "Löschung läuft"}. Du kannst diese Ansicht schließen.`
+        : operation.state === "succeeded" ? operation.action === "create" ? "Sicherung abgeschlossen und auf Google Drive bestätigt." : "Die ausgewählte Sicherung wurde gelöscht."
+          : `${operation.action === "create" ? "Sicherung" : "Löschung"} ist fehlgeschlagen. Bitte die Liste aktualisieren und den Serverstatus prüfen.`;
+  const selected = model?.backups.find(row => row.snapshotId === state.manualDriveBackupDeleteId);
+  if (elements.manualDriveBackupDeleteConfirmButton) elements.manualDriveBackupDeleteConfirmButton.disabled = Boolean(unavailable || !selected?.deletable);
+  renderManualDriveBackupTable();
+  scheduleManualDriveBackupsRefresh();
+}
+
+async function loadManualDriveBackups({ force = false } = {}) {
+  const actor = syncManualDriveBackupsActor();
+  if (!actor || state.manualDriveBackupsPending || state.manualDriveBackupsLoadState === "loading") return false;
+  if (!force && state.manualDriveBackupsLoadState === "ready") return true;
+  const epoch = state.manualDriveBackupsEpoch;
+  state.manualDriveBackupsLoadState = "loading";
+  state.manualDriveBackupsMessage = "";
+  renderManualDriveBackups();
+  try {
+    const result = await api("/api/backup/drive");
+    if (syncManualDriveBackupsActor() !== actor || state.manualDriveBackupsEpoch !== epoch) return false;
+    state.manualDriveBackups = normalizedManualDriveBackups(result);
+    state.manualDriveBackupsLoadState = "ready";
+    return true;
+  } catch (error) {
+    if (syncManualDriveBackupsActor() !== actor || state.manualDriveBackupsEpoch !== epoch) return false;
+    state.manualDriveBackups = null;
+    state.manualDriveBackupsLoadState = "error";
+    state.manualDriveBackupsMessage = `Der aktuelle Sicherungsstatus ist nicht erreichbar. Ein bereits beauftragter Vorgang läuft unabhängig weiter. Bitte nach Wiederverbindung die Liste aktualisieren. ${error.message}`;
+    return false;
+  } finally {
+    if (state.manualDriveBackupsActor === actor && state.manualDriveBackupsEpoch === epoch) renderManualDriveBackups();
+  }
+}
+
+async function requestManualDriveBackup(event) {
+  event.preventDefault();
+  return mutateManualDriveBackup("create");
+}
+
+async function mutateManualDriveBackup(action) {
+  const actor = syncManualDriveBackupsActor(), model = state.manualDriveBackups;
+  if (!actor || !model || model.busy || model.stale || state.manualDriveBackupsPending || state.manualDriveBackupsLoadState !== "ready") return false;
+  const selected = model.backups.find(row => row.snapshotId === state.manualDriveBackupDeleteId);
+  const currentPassword = elements.manualDriveBackupDeletePassword?.value || "";
+  if (action === "delete" && (!selected?.deletable || !currentPassword)) {
+    if (elements.manualDriveBackupDeleteStatus) elements.manualDriveBackupDeleteStatus.textContent = "Bitte die Freigabe prüfen und das aktuelle Passwort eingeben.";
+    return false;
+  }
+  const epoch = state.manualDriveBackupsEpoch, requestId = window.crypto?.randomUUID?.();
+  if (!requestId) {
+    state.manualDriveBackupsMessage = "Dieser Browser kann den Auftrag nicht sicher kennzeichnen. Bitte einen aktuellen Browser verwenden.";
+    renderManualDriveBackups();
+    return false;
+  }
+  state.manualDriveBackupsPending = action;
+  state.manualDriveBackupsMessage = action === "create" ? "Sicherungsauftrag wird übermittelt …" : "Löschauftrag wird übermittelt …";
+  renderManualDriveBackups();
+  try {
+    const send = () => api(action === "create" ? "/api/backup/drive" : `/api/backup/drive/${selected.snapshotId}`, {
+      method: action === "create" ? "POST" : "DELETE",
+      body: JSON.stringify(action === "create" ? { requestId } : { requestId, currentPassword, confirmation: "DELETE_BACKUP" }),
+    });
+    const result = action === "delete" ? await withAdminReauthentication(send) : await send();
+    if (syncManualDriveBackupsActor() !== actor || state.manualDriveBackupsEpoch !== epoch) return false;
+    const confirmed = normalizedManualDriveBackups(result);
+    if (confirmed.operation?.requestId !== requestId || confirmed.operation.action !== action) throw new Error("Der Auftrag wurde nicht eindeutig bestätigt. Bitte den Status neu laden.");
+    state.manualDriveBackups = confirmed;
+    state.manualDriveBackupsMessage = "";
+    if (action === "delete") elements.manualDriveBackupDeleteDialog?.close();
+    return true;
+  } catch (error) {
+    if (syncManualDriveBackupsActor() !== actor || state.manualDriveBackupsEpoch !== epoch) return false;
+    state.manualDriveBackups = null;
+    state.manualDriveBackupsLoadState = "error";
+    state.manualDriveBackupsMessage = error.status === 409
+      ? "Der Sicherungsstand hat sich geändert oder ein Vorgang läuft bereits. Bitte die Liste neu laden."
+      : `${error.message} Der Auftragsstatus ist unklar; bitte nach Wiederverbindung die Liste aktualisieren. Ein bereits beauftragter Vorgang läuft serverseitig weiter. Der Auftrag wird nicht automatisch wiederholt.`;
+    if (elements.manualDriveBackupDeleteStatus) elements.manualDriveBackupDeleteStatus.textContent = state.manualDriveBackupsMessage;
+    return false;
+  } finally {
+    if (state.manualDriveBackupsActor === actor && state.manualDriveBackupsEpoch === epoch) {
+      state.manualDriveBackupsPending = "";
+      if (elements.manualDriveBackupDeletePassword) {
+        elements.manualDriveBackupDeletePassword.value = "";
+        resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+      }
+      renderManualDriveBackups();
+    }
+  }
+}
+
+function openManualDriveBackupDelete(snapshotId) {
+  if (!syncManualDriveBackupsActor() || state.manualDriveBackupsPending || state.manualDriveBackupsLoadState !== "ready") return;
+  const model = state.manualDriveBackups, row = model?.backups.find(item => item.snapshotId === snapshotId);
+  if (!row?.deletable || model.busy || model.stale) return;
+  state.manualDriveBackupDeleteId = snapshotId;
+  if (elements.manualDriveBackupDeleteDescription) elements.manualDriveBackupDeleteDescription.textContent = `Vollständige Sicherung vom ${diagnosticTimestamp(row.createdAt)} (${row.snapshotId.slice(0, 12)}${row.sizeBytes === null ? "" : ` · ${systemCenterByteLabel(row.sizeBytes)}`}).`;
+  if (elements.manualDriveBackupDeletePassword) elements.manualDriveBackupDeletePassword.value = "";
+  if (elements.manualDriveBackupDeleteStatus) elements.manualDriveBackupDeleteStatus.textContent = "";
+  renderManualDriveBackups();
+  elements.manualDriveBackupDeleteDialog?.showModal();
+}
+
 function canManageOffsiteFolders() {
   const role = state.portalSession?.user?.role || "";
   const permissions = state.portalSession?.user?.permissions || [];
@@ -7720,6 +8186,8 @@ async function loadManagedOffsiteFolders({ force = false } = {}) {
 function renderServerDiagnostics(status, technical = null) {
   if (!elements.serverDiagnostics || !status) return;
   renderGoogleDriveManagementStatus(status);
+  renderManualDriveBackups();
+  if (manualDriveBackupsVisible() && state.manualDriveBackupsLoadState === "idle") void loadManualDriveBackups();
   const alerts = Array.isArray(status.alerts) ? status.alerts : [];
   const alertMarkup = alerts.length
     ? `<div class="diagnostic-alerts">${alerts.map((alert) => `<article class="${escapeHtml(alert.severity || "warning")}"><strong>${escapeHtml(alert.title || "Serverzustand prüfen")}</strong><span>${escapeHtml(alert.message || "")}</span></article>`).join("")}</div>`
@@ -7737,7 +8205,7 @@ function renderServerDiagnostics(status, technical = null) {
       <summary>Technische Details anzeigen</summary>
       <div class="diagnostic-grid">
         <span><small>HTTPS-Pflicht</small><strong>${technical.httpsRequired ? "aktiv" : "nicht erforderlich"}</strong></span>
-        <span><small>Passwortminimum</small><strong>${Number(technical.passwordMinLength || 6)} Zeichen</strong></span>
+        <span><small>Passwortminimum</small><strong>${Number(technical.passwordMinLength || 8)} Zeichen</strong></span>
         <span><small>Datenbank</small><strong>PostgreSQL · gemeinsames Core-/Sales-Paar</strong></span>
         <span><small>Integrität</small><strong>${escapeHtml(technical.database?.integrity || "unbekannt")}</strong></span>
         <span><small>Migration</small><strong>${escapeHtml(technical.database?.migration?.id || "–")}</strong></span>
@@ -21751,7 +22219,7 @@ function startDashboardWorkspaceActorKey() {
   const user = state.portalSession?.user;
   return JSON.stringify([state.portalSession?.authenticated === true, user?.employeeNumber, user?.accountId,
     user?.sessionKind, user?.isEmployee, user?.role, user?.mustChangePassword, user?.active,
-    user?.permissions, user?.scopes, user?.salesAnalytics, user?.salesHistory]);
+    user?.permissions, user?.scopes, user?.locationFunctions, user?.salesAnalytics, user?.salesHistory]);
 }
 
 function startDashboardWorkspaceFieldAllowed(id) {
@@ -22027,14 +22495,18 @@ function canReadStartDashboardSchedule() {
   return Boolean(state.portalStatus)
     && state.portalStatus.installationFeatures?.schedule !== false
     && (!state.portalStatus?.portalEnabled
-      || state.portalSession?.user?.permissions?.includes("schedule:read") === true);
+      || (locationFunctionAccess().scheduleRead
+        ? locationFunctionAccess().scheduleRead.length > 0
+        : state.portalSession?.user?.permissions?.includes("schedule:read") === true));
 }
 
 function canReadStartDashboardVacations() {
   return Boolean(state.portalStatus)
     && state.portalStatus.installationFeatures?.vacation !== false
     && (!state.portalStatus?.portalEnabled
-      || state.portalSession?.user?.permissions?.includes("vacation:read") === true);
+      || (locationFunctionAccess().vacationPlanning
+        ? locationFunctionAccess().vacationPlanning.length > 0
+        : state.portalSession?.user?.permissions?.includes("vacation:read") === true));
 }
 
 function startDashboardCardAccessible(cardId) {
@@ -22684,6 +23156,7 @@ function normalizePersonnelDashboardLayout(value) {
 function filialDashboardCatalog() {
   const features = state.portalStatus?.installationFeatures || {};
   return [
+    { id: "webgl", symbol: "⬡", eyebrow: "Räumliche Planung", label: "WebGL · Grabenweg", description: "Die Grundlage für Grundriss, Raumhöhe und Geschäftsausstattung öffnen.", view: "branchWebgl", available: canOpenBranchWebgl() },
     { id: "team", symbol: "◎", eyebrow: "Organisation", label: "Teams & Standorte", description: "Team, Farben, Spitznamen und operative Filialdaten verwalten.", view: "personnel", available: canAccessTeamManagement() },
     { id: "loans", symbol: "▣", eyebrow: "Leihe", label: "Leihverwaltung", description: "Leihvorgänge und Rücknahmen im freigegebenen Bereich bearbeiten.", view: "loans", available: canReadLoanManagement() },
     { id: "branchOrders", symbol: "▤", eyebrow: "Beschaffung", label: "Filialbestellungen", description: "Bestellgruppen, Ziele und Nachweise im erlaubten Bereich verwalten.", view: "branchOrders", available: canManageBranchOrders() },
@@ -22729,7 +23202,7 @@ function defaultScheduleSearchQuery() {
 }
 
 function scheduleSearchLocationOptions() {
-  return activeLocations().map((location) => ({
+  return locationsForFunction("scheduleRead").map((location) => ({
     id: String(location.id),
     name: String(location.name || location.id),
   }));
@@ -22739,14 +23212,15 @@ function scheduleSearchDepartmentOptions(locationId) {
   const serverOptions = Array.isArray(state.scheduleSearchData?.filters?.departments)
     ? state.scheduleSearchData.filters.departments
     : [];
-  const localOptions = activeLocations().flatMap((location) => (
+  const locations = locationsForFunction("scheduleRead");
+  const localOptions = locations.flatMap((location) => (
     departmentsForLocation(location.id).map((department) => ({
       id: department.id,
       name: department.name,
       locationId: location.id,
     }))
   ));
-  const locationsById = new Map(activeLocations().map((location) => [String(location.id), location]));
+  const locationsById = new Map(locations.map((location) => [String(location.id), location]));
   const byId = new Map();
   for (const department of [...localOptions, ...serverOptions]) {
     const id = String(department?.id || "");
@@ -23512,6 +23986,7 @@ function canEditEmployeeWindow() {
 
 function canEditLocationWindow() {
   return canWriteLocationsFully() || canManageTimeTrackingSettings()
+    || Boolean(locationFunctionAccess().locationSettings?.length)
     || state.portalSession?.user?.permissions?.includes("locations:operational:write") === true;
 }
 
@@ -23730,8 +24205,9 @@ function renderLocations() {
   const locations = state.locations || [];
   const permissions = state.portalSession?.user?.permissions || [];
   const localAccess = !state.portalStatus?.portalEnabled;
+  const locationSettingsScope = locationFunctionAccess().locationSettings;
   const canEditLocations = localAccess || permissions.includes("locations:write")
-    || permissions.includes("locations:operational:write");
+    || permissions.includes("locations:operational:write") || Boolean(locationSettingsScope?.length);
   const canEditDepartments = localAccess || permissions.includes("departments:write");
   elements.departmentLocation.innerHTML = locations.map((location) =>
     `<option value="${escapeHtml(location.id)}">${escapeHtml(location.id)} · ${escapeHtml(location.name)}</option>`,
@@ -23740,17 +24216,25 @@ function renderLocations() {
   if (!state.editingLocationId) setLocationDayFields(currentLocation()?.day_settings || locations[0]?.day_settings || {});
   elements.locationList.innerHTML = locations.length ? locations.map((location) => {
     const departments = location.departments || [];
-    const openingSummary = planningDayKeys.filter((day) => location.day_settings?.[day]?.open !== false).map((day) => `${preferredDayLabels[day]?.slice(0, 2) || (day === "saturday" ? "Sa" : day.slice(0, 2))} ${location.day_settings?.[day]?.start || "–"}–${location.day_settings?.[day]?.end || "–"}`).join(" · ");
+    const openingSummary = planningDayKeys.flatMap(day => {
+      const hours = location.day_settings?.[day];
+      if (!hours || hours.open === false) return [];
+      const label = preferredDayLabels[day]?.slice(0, 2) || day.slice(0, 2);
+      const interval = hours.lunchEnabled && hours.lunchStart && hours.lunchEnd
+        ? `${hours.start}–${hours.lunchStart}, ${hours.lunchEnd}–${hours.end}`
+        : `${hours.start || "–"}–${hours.end || "–"}`;
+      return [`${label} ${interval}`];
+    }).join(" · ");
     return `<article class="location-card">
       <div class="location-card-head">
         <div><strong>${escapeHtml(location.id)} · ${escapeHtml(location.name)}</strong><small>${location.active ? "Aktiv" : "Inaktiv"} · ${departments.length} Abteilung(en) · Mindestbesetzung Filiale: ${Number(location.min_staff || 0)} · Zeiterfassung ${location.time_tracking_enabled ? "aktiv" : "aus"}</small><small>Kostenstelle: ${escapeHtml([location.cost_center_code ?? location.costCenterCode, location.cost_center_name ?? location.costCenterName].filter(Boolean).join(" · ") || "noch nicht zugeordnet")} · ${escapeHtml(openingSummary)}</small></div>
-        ${canEditLocations ? `<button type="button" class="edit-button" data-edit-location="${escapeHtml(location.id)}">Filiale bearbeiten</button>` : ""}
+        ${canEditLocations && locationFunctionAllows("locationSettings", location.id) ? `<button type="button" class="edit-button" data-edit-location="${escapeHtml(location.id)}">Filiale bearbeiten</button>` : ""}
       </div>
       <div class="department-list">${
         departments.length ? departments.map((department) => `
           <div class="department-item">
             <span>${escapeHtml(department.name)}${department.active ? "" : " · inaktiv"} · Mindestbesetzung: ${Number(department.min_staff || 0)}</span>
-            ${canEditDepartments ? `<button type="button" class="edit-button" data-edit-department="${department.id}">Bearbeiten</button>` : ""}
+            ${canEditDepartments ? `<button type="button" class="edit-button" data-edit-department="${escapeHtmlAttribute(department.id)}">Bearbeiten</button>` : ""}
           </div>
         `).join("") : '<div class="empty-options">Keine Abteilungen angelegt.</div>'
       }</div>
@@ -25225,6 +25709,8 @@ function organizationAccountLocationOptions(selected = "") {
 function syncOrganizationAccountPermissionControls() {
   if (!elements.organizationAccountType) return;
   const branchAccount = elements.organizationAccountType.value === "branch";
+  elements.organizationAccountRecoveryEmailRow?.classList.toggle("hidden", !branchAccount);
+  if (elements.organizationAccountRecoveryEmail) elements.organizationAccountRecoveryEmail.disabled = !branchAccount;
   [
     elements.organizationAccountLoanOverview,
     elements.organizationAccountScheduleView,
@@ -25265,6 +25751,7 @@ function resetOrganizationAccountForm() {
     state.locationId || state.locations[0]?.id || "",
   );
   elements.organizationAccountPassword.value = "";
+  if (elements.organizationAccountRecoveryEmail) elements.organizationAccountRecoveryEmail.value = "";
   resetAdminCredentialVisibility(elements.organizationAccountPassword);
   window.GrabenplanerPasswordPolicy?.validate(elements.organizationAccountPassword);
   elements.organizationAccountLoanOverview.checked = true;
@@ -25297,10 +25784,12 @@ function renderOrganizationAccounts() {
       account.permissions?.includes("branch_articles:read") ? "Artikelsuche" : "",
       account.permissions?.includes("branch_receipts:read") ? "Belegsuche" : "",
     ].filter(Boolean).join(" · ");
+    const lockReason = account.accountType === "branch" && account.failedLoginAttempts > 0
+      ? " · zu viele fehlgeschlagene Anmeldungen" : "";
     const status = !account.active
       ? "Inaktiv"
       : account.locked
-        ? `Gesperrt bis ${new Date(account.lockedUntil).toLocaleString("de-AT")}`
+        ? `Gesperrt bis ${new Date(account.lockedUntil).toLocaleString("de-AT")}${lockReason}`
         : account.passwordConfigured ? "Anmeldung bereit" : "Noch kein Passwort";
     return `<article class="organization-account-row" data-organization-account="${escapeHtmlAttribute(account.id)}">
       <div class="organization-account-copy">
@@ -25349,6 +25838,7 @@ function editOrganizationAccount(accountId) {
     account.scopes?.[0]?.locationId || state.locations[0]?.id || "",
   );
   elements.organizationAccountPassword.value = "";
+  if (elements.organizationAccountRecoveryEmail) elements.organizationAccountRecoveryEmail.value = account.recoveryEmail || "";
   resetAdminCredentialVisibility(elements.organizationAccountPassword);
   elements.organizationAccountLoanOverview.checked = account.permissions?.includes("loans:overview:read") === true;
   elements.organizationAccountScheduleView.checked = account.permissions?.includes("schedule:location:view") === true;
@@ -25383,6 +25873,9 @@ async function saveOrganizationAccount(event) {
     accountType: elements.organizationAccountType.value,
     active: elements.organizationAccountActive.checked,
     password: elements.organizationAccountPassword.value,
+    ...(elements.organizationAccountRecoveryEmail && {
+      recoveryEmail: elements.organizationAccountRecoveryEmail.value.trim(),
+    }),
     permissions,
     scopes: [{ locationId: elements.organizationAccountLocation.value }],
   };
@@ -25731,6 +26224,117 @@ function enforceRightsEditorPermissionDependencies(changedInput = null, announce
   if (announce && announcement) rightsEditorAnnounce(announcement);
 }
 
+const locationFunctionRightsColumns = [
+  ["scheduleRead", "Dienstplan"],
+  ["vacationPlanning", "Urlaubsplanung"],
+  ["branchOrders", "Filialbestellungen"],
+  ["locationSettings", "Standorteinstellungen"],
+];
+
+function locationFunctionRightsCurrent(draft) {
+  return draft === locationFunctionRightsDraft && draft.generation === rightsEditorGeneration
+    && draft.actor === rightsWorkspaceActorKey() && canUseRightsWorkspace();
+}
+
+function renderLocationFunctionRightsFields(fields, { access, locations }) {
+  const headers = locationFunctionRightsColumns.map(([feature, title]) => {
+    const mode = access[feature] === "all" ? "all" : Array.isArray(access[feature]) ? "selection" : "inherit";
+    return `<th scope="col">${title}
+      <select data-location-function-mode="${feature}" aria-label="${title} Geltungsbereich">
+        <option value="inherit" ${mode === "inherit" ? "selected" : ""}>Bestehende Rechte</option>
+        <option value="selection" ${mode === "selection" ? "selected" : ""}>Filialauswahl</option>
+        ${feature === "vacationPlanning" ? `<option value="all" ${mode === "all" ? "selected" : ""}>Alle Filialen</option>` : ""}
+      </select></th>`;
+  }).join("");
+  const rows = locations.map(location => {
+    const id = escapeHtml(location.id);
+    const name = escapeHtml(`${location.id} · ${location.name}`);
+    const schedule = access.scheduleWrite?.includes(location.id) ? "write"
+      : access.scheduleRead?.includes(location.id) ? "read" : "";
+    const cells = locationFunctionRightsColumns.slice(1).map(([feature, title]) =>
+      `<td><input type="checkbox" data-location-function="${feature}" value="${id}"
+        aria-label="${title} für ${name}" ${access[feature]?.includes(location.id) ? "checked" : ""} /></td>`,
+    ).join("");
+    return `<tr><th scope="row">${name}</th><td>
+      <select data-location-function="scheduleRead" data-location-id="${id}" aria-label="Dienstplan für ${name}">
+        <option value="">Kein Zugriff</option>
+        <option value="read" ${schedule === "read" ? "selected" : ""}>Lesen</option>
+        <option value="write" ${schedule === "write" ? "selected" : ""}>Bearbeiten</option>
+      </select></td>${cells}</tr>`;
+  }).join("");
+  fields.innerHTML = `<div class="location-function-rights-table" role="region" aria-label="Filialrechte nach Funktion" tabindex="0">
+    <table><thead><tr><th scope="col">Filiale</th>${headers}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  fields.onchange = () => {
+    for (const mode of fields.querySelectorAll("[data-location-function-mode]")) {
+      for (const input of fields.querySelectorAll(`[data-location-function="${mode.dataset.locationFunctionMode}"]`)) {
+        input.disabled = mode.value !== "selection";
+        if (input.type === "checkbox" && mode.value === "all") input.checked = true;
+      }
+    }
+  };
+  fields.onchange();
+}
+
+async function openLocationFunctionRights(user, generation, actor) {
+  const section = document.getElementById("rightsLocationFunctions");
+  const fields = document.getElementById("rightsLocationFunctionsFields");
+  const status = document.getElementById("rightsLocationFunctionsStatus");
+  const save = document.getElementById("saveRightsLocationFunctionsButton");
+  if (!section || !fields || !status || !save) return;
+  const editor = state.portalSession?.user;
+  const allowed = user.manageable && (!state.portalStatus?.portalEnabled
+    || (["developer", "admin", "hr"].includes(editor?.role) && editor.permissions?.includes("rights:write")));
+  locationFunctionRightsDraft = null;
+  section.hidden = !allowed;
+  section.open = false;
+  fields.replaceChildren();
+  fields.disabled = save.disabled = true;
+  save.onclick = null;
+  if (!allowed) return;
+  const draft = { generation, actor, url: `/api/portal/v1/rights/${encodeURIComponent(user.employeeNumber)}/location-functions` };
+  locationFunctionRightsDraft = draft;
+  status.textContent = "Filialrechte werden geladen …";
+  try {
+    const result = await api(draft.url);
+    if (!locationFunctionRightsCurrent(draft)) return;
+    draft.revision = result.revision;
+    renderLocationFunctionRightsFields(fields, result);
+    fields.disabled = save.disabled = false;
+    status.textContent = "Eine Filialauswahl gilt für alle Abteilungen der ausgewählten Filialen.";
+  } catch (error) {
+    if (locationFunctionRightsCurrent(draft)) status.textContent = error.message;
+    return;
+  }
+  save.onclick = async () => {
+    if (!locationFunctionRightsCurrent(draft) || save.disabled) return;
+    const access = {};
+    for (const mode of fields.querySelectorAll("[data-location-function-mode]")) {
+      const feature = mode.dataset.locationFunctionMode;
+      if (mode.value === "inherit") continue;
+      const inputs = [...fields.querySelectorAll(`[data-location-function="${feature}"]`)];
+      if (feature === "scheduleRead") {
+        access.scheduleRead = inputs.filter(input => input.value).map(input => input.dataset.locationId);
+        access.scheduleWrite = inputs.filter(input => input.value === "write").map(input => input.dataset.locationId);
+      } else {
+        access[feature] = mode.value === "all" ? "all" : inputs.filter(input => input.checked).map(input => input.value);
+      }
+    }
+    fields.disabled = save.disabled = true;
+    try {
+      const result = await api(draft.url, {
+        method: "PUT", body: JSON.stringify({ access, revision: draft.revision }),
+      });
+      if (!locationFunctionRightsCurrent(draft)) return;
+      draft.revision = result.revision;
+      status.textContent = "Filialrechte gespeichert.";
+    } catch (error) {
+      if (locationFunctionRightsCurrent(draft)) status.textContent = error.message;
+    } finally {
+      if (locationFunctionRightsCurrent(draft)) fields.disabled = save.disabled = false;
+    }
+  };
+}
+
 function openRightsEditor(employeeNumber) {
   const result = state.rightsManagement || {};
   const user = (result.users || []).find((entry) => entry.employeeNumber === employeeNumber);
@@ -25806,6 +26410,7 @@ function openRightsEditor(employeeNumber) {
           : "Als Filialleitung können Sie Grundrechte dieser Abteilungsleitung entziehen oder wiederherstellen. Zusatzrechte, Rollen und Geltungsbereiche bleiben unverändert."
       : "Aktivierte Rollenrechte bleiben wirksam; abgewählte Rollenrechte werden persönlich entzogen. Änderungen gelten sofort.";
   refreshRightsEditorScope();
+  void openLocationFunctionRights(user, generation, actor);
   void rightsWorkspace?.showProfile(state.rightsEditorReturnFocus, user).then(() => {
     if (generation !== rightsEditorGeneration || actor !== rightsWorkspaceActorKey() || !elements.rightsEditorModal.open) return;
     window.requestAnimationFrame(() => elements.rightsEditorTitle?.focus());
@@ -26158,6 +26763,7 @@ async function saveUserRights(event) {
 const UI_APPEARANCE_VIEWS = Object.freeze([
   "startDashboard",
   "filialAdministration",
+  "branchWebgl",
   "planning",
   "requests",
   "timeTracking",
@@ -26295,6 +26901,7 @@ function pageViewElement(view) {
   return ({
     startDashboard: elements.startDashboardView,
     filialAdministration: elements.filialAdministrationView,
+    branchWebgl: document.getElementById("branchWebglView"),
     planning: elements.planningView,
     requests: elements.requestsView,
     timeTracking: elements.timeTrackingView,
@@ -29937,7 +30544,8 @@ let managerRequestsInFlight = null;
 let managerRequestsLastRefresh = 0;
 async function loadManagerVacationRequests({ background = false } = {}) {
   if (!elements.managerVacationRequestList) return;
-  if (background && (document.hidden || shiftMutation || planningPeriodController || Date.now() - managerRequestsLastRefresh < 10000)) return;
+  if (background && (document.hidden || shiftMutation || state.timelineShiftSave || planningPeriodController
+    || Date.now() - managerRequestsLastRefresh < 10000)) return;
   const session = state.portalSession;
   if (managerRequestsInFlight?.session === session) return managerRequestsInFlight.pending;
   const pending = refreshManagerVacationRequests(session);
@@ -36052,14 +36660,20 @@ function syncSalesHistoryAccess() {
   document.getElementById("receiptSearchDashboardCard")?.classList.toggle("hidden", !user?.salesHistory?.read);
   if (user?.salesHistory?.read) receiptSearchWorkspace = window.GrabenplanerReceiptSearch?.mount(document.getElementById("receiptSearchWorkspace"), { api, rawApi,
     accessKey: startDashboardWorkspaceActorKey, canUse: () => state.portalSession?.authenticated === true && !state.portalSession?.user?.mustChangePassword && state.portalSession?.user?.salesHistory?.read === true,
-    active: () => state.currentView === "receiptSearch", windowPreferences: gpWindowManager?.preferences, scale: salesArticleSearchWindowScale });
+    active: () => state.currentView === "receiptSearch", windowPreferences: gpWindowManager?.preferences, scale: salesArticleSearchWindowScale,
+    openTradeDeviceHistory: user.salesHistory.customerPurchases && tradeInsightsAccess ? criteria => {
+      if (!canAccessTradeInsights() || !state.portalSession?.user?.salesHistory?.customerPurchases) return;
+      tradeInsightsTab = "device-history";
+      setView("tradeInsights");
+      void tradeInsightsWorkspace?.openDeviceHistory(criteria);
+    } : undefined });
   if (state.currentView === "receiptSearch") { if (user?.salesHistory?.read) void receiptSearchWorkspace?.load(); else setView("startDashboard"); }
   salesHistoryWorkspace?.destroy(); salesHistoryWorkspace = null;
   dataImportWorkspace?.destroy(); dataImportWorkspace = null;
   importMappingWorkspace?.destroy(); importMappingWorkspace = null;
   const importPanel = document.getElementById("dataImportPanel");
   importPanel?.classList.toggle("hidden", !user?.dataImport?.read);
-  if (importPanel && user?.dataImport?.read) dataImportWorkspace = window.GrabenplanerDataImport?.mount(importPanel, { api });
+  if (importPanel && user?.dataImport?.read) dataImportWorkspace = window.GrabenplanerDataImport?.mount(importPanel, { api, rawApi });
   const mappingPanel = document.getElementById("importMappingPanel");
   mappingPanel?.classList.toggle("hidden", !user?.dataImport?.read);
   if (mappingPanel && user?.dataImport?.read) importMappingWorkspace = window.GrabenplanerImportMappings?.mount(mappingPanel, { api });
@@ -38422,11 +39036,13 @@ function setView(view) {
   }
   if (!pageViewElement(view)) view = "startDashboard";
   const features = state.portalStatus?.installationFeatures || {};
-  if ((view === "vacations" && features.vacation === false)
+  if ((view === "vacations" && (features.vacation === false || locationFunctionAccess().vacationPlanning?.length === 0))
+    || (view === "planning" && locationFunctionAccess().scheduleRead?.length === 0)
     || (view === "requests" && (features.requests === false || !canReadManagerRequests()))
     || (view === "timeTracking" && (features.timeTracking === false || !canReadManagedTimeTracking()))
     || (view === "personnelAdministration" && !canOpenPersonnelAdministrationModule())
-    || (view === "personnel" && !canAccessTeamManagement())
+    || (view === "personnel" && !canOpenTeamWorkspace())
+    || (view === "branchWebgl" && !canOpenBranchWebgl())
     || (view === "salesAdministration" && !canOpenSalesAdministrationModule())
     || (view === "receiptSearch" && !state.portalSession?.user?.salesHistory?.read)
     || (view === "tradeInsights" && !canAccessTradeInsights())
@@ -38465,6 +39081,21 @@ function setView(view) {
   )) clearPersonnelLifecycleAutomationState();
   if (state.currentView === "settings" && view !== "settings") clearUsbProvisioningPasswords();
   state.currentView = view;
+  if (view !== "settings") {
+    clearTimeout(state.manualDriveBackupsTimer);
+    state.manualDriveBackupsTimer = null;
+    if (elements.manualDriveBackupDeletePassword) {
+      elements.manualDriveBackupDeletePassword.value = "";
+      resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+    }
+    elements.manualDriveBackupDeleteDialog?.close();
+  }
+  if (Object.keys(locationFunctionAccess()).length && ["planning", "vacations"].includes(view)) {
+    const locations = locationsForFunction(view === "planning" ? "scheduleRead" : "vacationPlanning");
+    if (locations.length && !locations.some(location => location.id === state.locationId)) {
+      setDefaultContext(locations);
+    }
+  }
   if (view === 'personnel' && state.personnelTab === 'employees') resumeEmployeeProfile('team');
   if (view === "requests") ensureAccessibleManagerRequestTab();
   if (view === "personnelAdministration") setPersonnelAdministrationTab(state.personnelAdministrationTab);
@@ -38482,6 +39113,8 @@ function setView(view) {
   renderContextNavigation();
   elements.startDashboardView?.classList.toggle("active", view === "startDashboard");
   elements.filialAdministrationView?.classList.toggle("active", view === "filialAdministration");
+  document.getElementById("branchWebglView")?.classList.toggle("active", view === "branchWebgl");
+  activateBranchWebgl();
   elements.planningView.classList.toggle("active", view === "planning");
   elements.requestsView.classList.toggle("active", view === "requests");
   elements.timeTrackingView?.classList.toggle("active", view === "timeTracking");
@@ -38565,7 +39198,7 @@ function applyRequestedView({ fromHistory = false, loadContext = true } = {}) {
     if (fromHistory) closeMobileNavigation({ restoreFocus: false });
     return;
   }
-  if (!["startDashboard", "filialAdministration", "planning", "requests", "timeTracking", "vacations", "personnelAdministration", "salesAdministration", "salesAnalytics", "receiptSearch", "tradeInsights", "logistics", "privacyOrganization", "technicalSecurity", "articleCatalog", "articleReport", "salesBwl", "gpDefinitions", "priceLabels", "crm", "personnel", "loans", "branchOrders", "rightsDashboard", "settings"].includes(requestedView)) {
+  if (!["startDashboard", "filialAdministration", "branchWebgl", "planning", "requests", "timeTracking", "vacations", "personnelAdministration", "salesAdministration", "salesAnalytics", "receiptSearch", "tradeInsights", "logistics", "privacyOrganization", "technicalSecurity", "articleCatalog", "articleReport", "salesBwl", "gpDefinitions", "priceLabels", "crm", "personnel", "loans", "branchOrders", "rightsDashboard", "settings"].includes(requestedView)) {
     setView("startDashboard");
     return;
   }
@@ -38730,6 +39363,11 @@ function setSettingsTab(tab) {
     ? requestedTab : buttons[0]?.dataset.settingsTab || "";
   if (elements.backupSettings.classList.contains("active") && activeTab !== "backup") {
     clearUsbProvisioningPasswords();
+    if (elements.manualDriveBackupDeletePassword) {
+      elements.manualDriveBackupDeletePassword.value = "";
+      resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+    }
+    elements.manualDriveBackupDeleteDialog?.close();
   }
   syncManagedTabSelection("settings", activeTab);
   document.querySelector(`[data-settings-tab="${activeTab}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
@@ -38795,7 +39433,11 @@ function setSettingsTab(tab) {
   if (activeTab === "timeTracking") loadWifiAutomationSettings();
   if (activeTab === "backup") {
     refreshServerDiagnostics();
-    if (canManageMaintenanceSchedules()) loadMaintenanceSchedules();
+    void loadManualDriveBackups({ force: true });
+    if (canManageMaintenanceSchedules()) {
+      loadMaintenanceSchedules();
+      loadDeployBackupScope();
+    }
     if (canManageOffsiteFolders()) loadManagedOffsiteFolders();
   }
   if (personnelTarget || databaseTarget) {
@@ -38820,7 +39462,7 @@ function setSettingsTab(tab) {
 }
 
 function setPersonnelTab(tab) {
-  if (!canAccessTeamManagement()) return;
+  if (!canOpenTeamWorkspace()) return;
   const buttons = visibleManagedTabButtons("personnel");
   tab = buttons.some(button => button.dataset.personnelTab === tab) ? tab : buttons[0]?.dataset.personnelTab || "";
   if (tab !== "employees" && employeeProfileIsOpen() && state.employeeProfileHost === "team") {
@@ -40066,7 +40708,7 @@ async function openShiftModalForPlanningDate(employeeNumber, date, shift = null)
 
 function openShiftModal(employeeNumber, date, shift = null, planningCandidates = null) {
   if (guardScheduleEditing()) return;
-  if (shiftMutation && shiftMutationCurrent(shiftMutation)) return;
+  if (state.timelineShiftSave || (shiftMutation && shiftMutationCurrent(shiftMutation))) return;
   finishShiftMutation(shiftMutation);
   shiftEditorGeneration++;
   const planningHours = window.GPScheduleDuty.manualPlanningHours();
@@ -40960,6 +41602,56 @@ function finishShiftMutation(mutation) {
   for (const { control, disabled } of mutation.controls) control.disabled = disabled;
   elements.shiftForm.removeAttribute("aria-busy");
   shiftMutation = null;
+}
+
+function canDragTimelineShifts() {
+  return !isWeekLocked() && (!state.portalStatus?.portalEnabled
+    || state.portalSession?.user?.permissions?.includes("schedule:write"));
+}
+
+function readTimelineShift(id) {
+  if (!canDragTimelineShifts() || state.timelineShiftSave || shiftMutation || elements.shiftModal.open
+    || state.data?.weekStart !== state.weekStart) return null;
+  const plan = state.data.context;
+  if (String(plan?.locationId) !== String(state.locationId)
+    || String(plan?.departmentId || "") !== String(state.departmentId || "")) return null;
+  const shift = state.data.shifts.find(item => String(item.id) === id);
+  if (!shift?.revision) return null;
+  const hours = window.GPScheduleDuty.manualPlanningHours();
+  const context = captureGpContext(canDragTimelineShifts,
+    () => JSON.stringify([state.currentView, state.weekStart, state.locationId, state.departmentId]));
+  return {
+    shift, context, date: shift.shift_date, employeeNumber: shift.employee_number,
+    startMinute: timeToMinutes(shift.start_time), endMinute: timeToMinutes(shift.end_time),
+    minMinute: timeToMinutes(hours.start), maxMinute: timeToMinutes(hours.end),
+  };
+}
+
+async function saveTimelineShift({ shift, context }, change) {
+  if (state.timelineShiftSave || shiftMutation || elements.shiftModal.open || !gpContextCurrent(context)) return;
+  state.timelineShiftSave = context;
+  elements.timeline.setAttribute("aria-busy", "true");
+  const body = {
+    ...change, employeeNumber: shift.employee_number, locationId: shift.location_id,
+    area: shift.area, note: shift.note, expectedRevision: shift.revision,
+  };
+  try {
+    try {
+      await api(`/api/shifts/${shift.id}`, { method: "PUT", body: JSON.stringify(body) });
+    } catch (error) {
+      if (gpContextCurrent(context)) {
+        showToast(error.message, true);
+        if (error.code === "SHIFT_REVISION_CONFLICT") await loadPlanningPeriod();
+      }
+      return;
+    }
+    if (!gpContextCurrent(context)) return;
+    showToast("Dienst wurde aktualisiert.");
+    await loadPlanningPeriod("schedule", { errorPrefix: "Dienst gespeichert. Die Ansicht konnte nicht aktualisiert werden: " });
+  } finally {
+    state.timelineShiftSave = null;
+    elements.timeline.removeAttribute("aria-busy");
+  }
 }
 
 async function saveShift(event) {
@@ -43349,6 +44041,44 @@ elements.validatePersonnelLifecycleEditorButton?.addEventListener("click", () =>
 elements.refreshServerDiagnosticsButton?.addEventListener("click", () => refreshServerDiagnostics({ announce: true }));
 elements.reloadMaintenanceSchedulesButton?.addEventListener("click", () => loadMaintenanceSchedules({ announce: true }));
 elements.maintenanceScheduleForm?.addEventListener("submit", saveMaintenanceSchedules);
+elements.reloadDeployBackupScopeButton?.addEventListener("click", () => loadDeployBackupScope({ announce: true }));
+elements.deployBackupScopeSelect?.addEventListener("change", updateDeployBackupScopeDraft);
+elements.deployBackupScopeForm?.addEventListener("input", event => event.stopPropagation());
+elements.deployBackupScopeForm?.addEventListener("submit", saveDeployBackupScope);
+elements.manualDriveBackupForm?.addEventListener("submit", requestManualDriveBackup);
+elements.manualDriveBackupForm?.addEventListener("input", event => event.stopPropagation());
+elements.manualDriveBackupReloadButton?.addEventListener("click", () => loadManualDriveBackups({ force: true }));
+elements.manualDriveBackupDeleteForm?.addEventListener("input", event => event.stopPropagation());
+elements.manualDriveBackupDeleteForm?.addEventListener("submit", event => { event.preventDefault(); return mutateManualDriveBackup("delete"); });
+elements.manualDriveBackupDeleteDialog?.addEventListener("close", () => {
+  state.manualDriveBackupDeleteId = "";
+  if (elements.manualDriveBackupDeletePassword) {
+    elements.manualDriveBackupDeletePassword.value = "";
+    resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+  }
+});
+elements.manualDriveBackupTableContainer?.addEventListener("click", event => {
+  const deletion = event.target.closest("[data-manual-drive-delete]");
+  if (deletion && !deletion.disabled) return openManualDriveBackupDelete(deletion.dataset.manualDriveDelete);
+  const sorting = event.target.closest("[data-sort]");
+  if (!sorting || !["createdAt", "sizeBytes", "scope", "manual", "status"].includes(sorting.dataset.sort)) return;
+  const key = sorting.dataset.sort, direction = state.manualDriveBackupsSort?.key === key && state.manualDriveBackupsSort.direction === "asc" ? "desc" : "asc";
+  state.manualDriveBackupsSort = { key, direction };
+  state.manualDriveBackupsTable?.setSort("manual-drive-backups", key, direction);
+  renderManualDriveBackupTable();
+});
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(state.manualDriveBackupsTimer);
+  state.manualDriveBackupsTimer = null;
+  if (document.visibilityState === "hidden") {
+    if (elements.manualDriveBackupDeletePassword) {
+      elements.manualDriveBackupDeletePassword.value = "";
+      resetAdminCredentialVisibility(elements.manualDriveBackupDeletePassword);
+    }
+    elements.manualDriveBackupDeleteDialog?.close();
+  }
+  if (manualDriveBackupsVisible()) void loadManualDriveBackups({ force: true });
+});
 elements.maintenanceScheduleRows?.addEventListener("change", updateMaintenanceScheduleDraft);
 elements.serverDiagnostics?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-server-monitor-action]");
@@ -46037,7 +46767,14 @@ elements.positionList?.addEventListener("click", (event) => {
   if (deleteButton) openPositionDeleteDialog(deleteButton.dataset.deletePosition, deleteButton);
 });
 
+state.timelineShiftDrag = window.GPScheduleTimelineDrag?.bind(elements.timeline, {
+  readShift: readTimelineShift,
+  save: saveTimelineShift,
+  reportInvalid: reason => showToast(reason, true),
+});
+
 elements.timeline.addEventListener("click", (event) => {
+  if (state.timelineShiftSave) return;
   const optionBlock = event.target.closest(".option-block");
   if (optionBlock) {
     showToast(optionBlock.dataset.optionTitle || "Dieser Zeitraum ist bereits belegt.", true);
@@ -46047,7 +46784,7 @@ elements.timeline.addEventListener("click", (event) => {
   if (shiftButton) {
     event.stopPropagation();
     const shift = state.data.shifts.find((item) => item.id === Number(shiftButton.dataset.shiftId));
-    openShiftModalForPlanningDate(shift.employee_number, shift.shift_date, shift);
+    if (shift) openShiftModalForPlanningDate(shift.employee_number, shift.shift_date, shift);
     return;
   }
   const lane = event.target.closest("[data-employee-number][data-date]");
@@ -46127,7 +46864,8 @@ window.GrabenplanerSessionLifecycle?.listen(() => {
 });
 bootstrapApplication();
 setInterval(() => {
-  if (!document.hidden && !shiftMutation && !planningPeriodController && !document.body.classList.contains("portal-locked")) loadSystemInfo();
+  if (!document.hidden && !shiftMutation && !state.timelineShiftSave && !planningPeriodController
+    && !document.body.classList.contains("portal-locked")) loadSystemInfo();
 }, 120000);
 setInterval(() => {
   if (!document.body.classList.contains("portal-locked") && state.portalStatus?.portalEnabled) loadManagerVacationRequests({ background: true });

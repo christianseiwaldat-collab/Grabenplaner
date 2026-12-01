@@ -34,6 +34,7 @@
     <link rel="stylesheet" href="/sales-price-label-search-window.css" />
     <link rel="stylesheet" href="/sales-article-price-labels.css" />
     <link rel="stylesheet" href="/receipt-search.css" />
+    <link rel="stylesheet" href="/branch-webgl.css" />
     <link rel="stylesheet" href="/trade-insights.css" />
     <link rel="stylesheet" href="/trade-movements.css" />
     <link rel="stylesheet" href="/trade-stocktakes.css" />
@@ -72,9 +73,10 @@
         <p>Filialleitung und Administration verwenden hier ihre Personalnummer.</p>
         <label class="field"><span>Personalnummer</span><input id="adminLoginPersonnelNumber" name="username" autocomplete="username" required disabled /></label>
         <label class="field"><span>Passwort</span><span class="password-field"><input id="adminLoginPassword" name="password" type="password" autocomplete="current-password" required disabled /><button class="password-toggle" type="button" data-password-toggle="adminLoginPassword" aria-label="Passwort anzeigen">Anzeigen</button></span></label>
-        <p class="login-error hidden" id="adminLoginError"></p>
+        <p class="login-error hidden" id="adminLoginError" role="alert"></p>
         <button class="primary-button" type="submit">Anmelden</button>
         <button class="secondary-button" id="adminPasskeyLogin" data-gp-passkey-login type="button" hidden>Mit Passkey anmelden</button>
+        <a href="/portal.html#passwort-zuruecksetzen">Passwort zurücksetzen</a>
         <a href="/portal.html">Zum Mitarbeiterportal</a>
       </form>
     </section>
@@ -86,7 +88,7 @@
         <div class="brand">
           <button class="brand-home-button" id="startDashboardBrandButton" data-gp-print-fallback type="button" aria-label="Startdashboard öffnen">
             <img class="brand-logo" id="brandLogo" src="/assets/grabenplaner-logo.svg" alt="" />
-            <span class="brand-app"><span id="sidebarVersion">v0.92.101 Beta</span><span class="sidebar-developer-text">Developer-Kontakt · christian.seiwald.at@gmail.com</span></span>
+            <span class="brand-app"><span id="sidebarVersion">v0.92.107 Beta</span><span class="sidebar-developer-text">Developer-Kontakt · christian.seiwald.at@gmail.com</span></span>
           </button>
           <button class="sidebar-mobile-close" id="mobileNavigationClose" type="button" aria-label="Hauptmenü schließen">×</button>
         </div>
@@ -154,6 +156,9 @@
             <div class="nav-module-children hidden" id="filialManagementNavChildren">
               <button class="nav-item nav-module-route" data-view="personnel" id="filialTeamsNavButton">
                 <span class="nav-symbol">◎</span><span>Teams &amp; Standorte</span>
+              </button>
+              <button class="nav-item nav-module-route hidden" data-view="branchWebgl" id="branchWebglNavButton" type="button">
+                <span class="nav-symbol" aria-hidden="true">⬡</span><span>WebGL</span>
               </button>
               <button class="nav-item nav-module-route hidden" data-view="loans" id="loanManagementNavButton">
                 <span class="nav-symbol">▣</span><span>Leih&shy;verwaltung</span><strong class="nav-count hidden" id="loanManagementNavCount">0</strong>
@@ -389,6 +394,62 @@
                 </section>
               </div>
             </article>
+          </div>
+        </section>
+        <section id="branchWebglView" class="view" aria-labelledby="branchWebglTitle">
+          <header class="topbar">
+            <div><span class="eyebrow">Filialverwaltung / WebGL</span><h1 id="branchWebglTitle">Grabenweg in 3D</h1><p class="subtitle">Filiale 18 · eine erste begehbare Annäherung an Grabenweg 2, Innsbruck.</p></div>
+          </header>
+          <div id="branchWebglWorkspace">
+            <div class="branch-webgl-layout">
+              <section class="branch-webgl-scene" aria-labelledby="branchWebglSceneTitle">
+                <header class="branch-webgl-toolbar">
+                  <div><h2 id="branchWebglSceneTitle">Grabenweg · Filiale 18</h2><p>Lageplan, Fotowelt und begehbare Ich-Perspektive</p></div>
+                  <div class="branch-webgl-controls" role="group" aria-label="3D-Ansicht steuern">
+                    <button type="button" data-webgl-action="reset" title="3D-Ansicht zurücksetzen">Übersicht</button>
+                    <button type="button" data-webgl-action="top">Draufsicht</button>
+                    <button type="button" data-webgl-action="building">Gesamtgebäude</button>
+                    <button type="button" data-webgl-action="map" aria-pressed="false">Lageplan</button>
+                    <button type="button" data-webgl-action="fotowelt">Fotowelt</button>
+                    <button type="button" data-webgl-action="walk" aria-pressed="false">Begehen</button>
+                    <button type="button" data-webgl-action="outside">10 m vor Eingang</button>
+                    <button type="button" data-webgl-action="street">Blick vom Grabenweg</button>
+                    <button type="button" data-webgl-action="fullscreen">Vollbild</button>
+                    <button type="button" data-webgl-action="in" aria-label="Vergrößern">+</button>
+                    <button type="button" data-webgl-action="out" aria-label="Verkleinern">−</button>
+                  </div>
+                </header>
+                <div class="branch-webgl-stage">
+                  <canvas class="branch-webgl-canvas" tabindex="0" aria-label="Begehbares 3D-Modell der Filiale Grabenweg. In der Übersicht ziehen und zoomen. In der Ich-Perspektive WASD zum Gehen und Maus zum Umsehen." aria-describedby="branchWebglStatus"></canvas>
+                  <div class="branch-webgl-map" data-webgl-map hidden></div>
+                  <div class="branch-webgl-stage-note"><strong>Erste räumliche Annäherung</strong>Kontur aus deiner Markierung<br>Maßstab, Höhe und Möbelpositionen vorläufig<br>Gelb: korrigierte Filialgrenze zu ORION</div>
+                  <span class="branch-webgl-crosshair" data-webgl-crosshair role="img" aria-label="Zielpunkt" hidden></span>
+                  <div class="branch-webgl-walk-controls" data-webgl-walk-controls role="group" aria-label="Begehung ohne Maussteuerung" hidden>
+                    <button type="button" data-webgl-action="turn-left" aria-label="Nach links umsehen">↶</button>
+                    <button type="button" data-webgl-action="forward" aria-label="Vorwärts gehen">↑</button>
+                    <button type="button" data-webgl-action="turn-right" aria-label="Nach rechts umsehen">↷</button>
+                    <button type="button" data-webgl-action="left" aria-label="Seitwärts nach links gehen">←</button>
+                    <button type="button" data-webgl-action="back" aria-label="Rückwärts gehen">↓</button>
+                    <button type="button" data-webgl-action="right" aria-label="Seitwärts nach rechts gehen">→</button>
+                    <button type="button" data-webgl-action="spawn">Zum Eingang</button>
+                  </div>
+                  <div class="branch-webgl-fallback" data-webgl-fallback hidden><strong>Die 3D-Ansicht ist derzeit nicht verfügbar.</strong><br>Bitte WebGL im Browser prüfen. Die Angaben zum geplanten Modell stehen rechts.</div>
+                </div>
+                <p class="branch-webgl-status" id="branchWebglStatus" data-webgl-status role="status">Die 3D-Ansicht wird beim Öffnen vorbereitet.</p>
+              </section>
+              <aside class="branch-webgl-brief" aria-labelledby="branchWebglBriefTitle">
+                <span class="branch-webgl-badge">FIL18 · PROPORTIONSMODELL</span>
+                <h2 id="branchWebglBriefTitle">Ein erster Rundgang</h2>
+                <p>Nach deiner korrigierten Filialgrenze, der breiteren Schiebetür und deinen Street-View-Bildern. Die genaue Innenaufteilung und Abmessungen sind noch unbestätigt.</p>
+                <ol class="branch-webgl-checklist">
+                  <li><div><strong>Filiale &amp; ORION</strong><p>Unser Geschäft endet an der gelben Markierung. Nach dem Mauerstück beginnt das Glasschaufenster von ORION. Die Schiebetür ist breiter angelegt.</p><small>Proportionen nach deiner Skizze · noch nicht vermessen</small></div></li>
+                  <li><div><strong>Lageplan &amp; Nachbarn</strong><p>Grabenweg, Greif Center, Hervis, Onkel Hasan, JYSK und ORION zur Orientierung.</p><small>Straßen und Gebäude aus OpenStreetMap</small></div></li>
+                  <li><div><strong>Fotowelt &amp; FineArt</strong><p>Zwei Canon imagePROGRAF PRO-2000 mit Papierauffangkorb und Standfuß. Fotowelt ersetzt die frühere Sony-Center-Beschriftung.</p><small>Gerätemaße nach Canon · Aufstellung vorläufig</small></div></li>
+                </ol>
+                <p><a href="https://lamprechter.com/Service/UEber-uns-Karriere/Unsere-Standorte-Teams/Filiale-Grabenweg/" target="_blank" rel="noopener noreferrer">Verwendete Filialfotos ansehen ↗</a></p>
+              </aside>
+            </div>
+            <p class="branch-webgl-help">Begehen: WASD oder Bildschirmtasten · Mausblick per Klick in die Ansicht · Esc gibt die Maus frei · Umschalt zum schnelleren Gehen. Übersicht: Ziehen zum Drehen, Mausrad zum Zoomen. Lageplan: Ziehen zum Verschieben, Mausrad oder +/− zum Zoomen. Für eine maßstäbliche Innenplanung fehlen noch bestätigte Maße und der aktuelle Innenplan.</p>
           </div>
         </section>
         <section id="filialAdministrationView" class="view" aria-labelledby="filialAdministrationTitle">
@@ -638,6 +699,7 @@
               <div>
                 <h2 id="scheduleTitle">Dienstplan</h2>
                 <p>Ein freies Feld anklicken, um einen Dienst einzutragen.</p>
+                <p id="timelineDragHint" class="hidden">Dienste an den Kanten kürzen oder verlängern. In der Mitte ziehen, um sie zu verschieben.</p>
               </div>
               <div class="schedule-key">
                 <span><i class="key-line"></i> Arbeitszeit</span>
@@ -2440,7 +2502,7 @@
                 <span class="settings-accordion-copy"><strong>Branding</strong><small>Firmenauftritt und Standortzuordnungen verwalten.</small></span>
                 <span class="settings-accordion-chevron" aria-hidden="true">›</span>
               </summary>
-              <div class="settings-accordion-body settings-accordion-grid">
+              <div class="settings-accordion-body settings-accordion-stack">
                 <div class="settings-card">
                   <div class="card-heading"><div class="card-icon">Logo</div><div><h2>Branding für Oberfläche und PDFs</h2><p>Firmenname, Logo und Admin-Kontakt für Oberfläche und PDF-Ausgabe.</p></div></div>
                   <div class="branding-settings-grid">
@@ -2759,6 +2821,7 @@
                   <label class="field"><span>Kontotyp</span><select id="organizationAccountType"><option value="branch">Filialkonto</option><option value="terminal">Terminalkonto</option></select></label>
                   <label class="field"><span>Filiale</span><select id="organizationAccountLocation" required></select></label>
                   <label class="field"><span>Passwort neu vergeben</span><span class="password-field"><input data-gp-new-password id="organizationAccountPassword" type="password" autocomplete="new-password" placeholder="Beim Bearbeiten optional" /><button class="password-toggle" type="button" data-password-toggle="organizationAccountPassword" aria-label="Passwort anzeigen">Anzeigen</button></span></label>
+                  <label class="field" id="organizationAccountRecoveryEmailRow"><span>Rücksetz-E-Mail</span><input id="organizationAccountRecoveryEmail" type="email" maxlength="320" autocomplete="off" /><small>An diese Adresse sendet der Grabenplaner den Rücksetzlink für das Filialkonto.</small></label>
                 </div>
                 <div class="organization-account-permissions" aria-label="Freigegebene Filialfunktionen">
                   <label class="switch-row"><span><strong>Offene Leihen ansehen</strong><small>Name der ausleihenden Person sowie die in der Leihverwaltung für das Filialkonto freigegebenen Gerätedaten.</small></span><input id="organizationAccountLoanOverview" type="checkbox" checked /></label>
@@ -2986,6 +3049,19 @@
                 <div class="backup-actions"><button type="button" class="secondary-button" id="reloadMaintenanceSchedulesButton">Neu laden</button><button type="submit" class="primary-button" id="saveMaintenanceSchedulesButton">Zeitpläne speichern</button></div>
               </form>
             </div>
+            <div class="settings-card full-settings-card hidden" id="deployBackupScopeCard">
+              <div class="card-heading"><div class="card-icon">Backup</div><div><h2>Sicherungsumfang bei Updates</h2><p>Den bevorzugten Umfang der Vorsicherung bei Updates mit automatischer Auswahl festlegen.</p></div></div>
+              <form id="deployBackupScopeForm" aria-describedby="deployBackupScopeHint deployBackupScopeStatus">
+                <label class="field"><span>Bevorzugter Sicherungsumfang</span><select id="deployBackupScopeSelect" disabled>
+                  <option value="full" selected>Vollständig: GP Core und Sales</option>
+                  <option value="deploy-owned">GP Core und eigene Inhalte</option>
+                </select></label>
+                <p class="settings-note" id="deployBackupScopeDescription">Die vollständige Sicherung enthält GP Core und die gesamte Sales-Datenbank einschließlich der importierten Daten.</p>
+                <p class="settings-note" id="deployBackupScopeHint">Für Vorsicherungen bei Updates mit automatischer Auswahl. Erforderliche Vollprüfungen und nächtliche Vollsicherungen haben Vorrang.</p>
+                <p class="settings-note" id="deployBackupScopeStatus" role="status" aria-live="polite">Die gespeicherte Auswahl wird beim Öffnen geladen.</p>
+                <div class="backup-actions"><button type="button" class="secondary-button" id="reloadDeployBackupScopeButton">Neu laden</button><button type="submit" class="primary-button" id="saveDeployBackupScopeButton" disabled>Auswahl speichern</button></div>
+              </form>
+            </div>
             <div class="settings-card full-settings-card hidden" id="databaseBackupSettingsCard">
               <div class="card-heading"><div class="card-icon">DB</div><div><h2>Datenbank &amp; Backups</h2><p>Interne Sicherungen, ein geprüfter Datenbankexport und die externe Wiederherstellbarkeit werden passend zur Betriebsart bereitgestellt.</p></div></div>
               <div class="database-backup-path"><span>Interne Startsicherung</span><strong id="appBackupDirectoryText">geschützter interner Sicherungsbereich</strong></div>
@@ -3030,6 +3106,16 @@
                 </div>
               </div>
               <p class="settings-note" id="googleDriveManagementHint">Verfügbar sind ausschließlich von Grabenplaner verwaltete Ordnernamen. Es gibt keine freie Pfadeingabe und keinen Zugriff auf andere Bereiche in Google Drive.</p>
+            </div>
+            <div class="settings-card full-settings-card hidden" id="manualDriveBackupCard">
+              <div class="card-heading"><div class="card-icon">Drive</div><div><h2>Manuelle Google-Drive-Sicherungen</h2><p>Eine vollständige Sicherung von GP Core, Sales und eigenen GP-Dateien im eingerichteten Google-Drive-Ziel erstellen.</p></div></div>
+              <p class="settings-note" id="manualDriveBackupHint">Während der vollständigen Sicherung ist GP vorübergehend nicht erreichbar. Der Auftrag läuft auf dem Server weiter, auch wenn du diese Ansicht schließt. Ein Wiederherstellungstest wird dabei nicht gestartet.</p>
+              <form id="manualDriveBackupForm" class="manual-drive-backup-form" aria-describedby="manualDriveBackupHint manualDriveBackupStatus">
+                <div class="backup-actions"><button type="submit" class="primary-button" id="manualDriveBackupCreateButton" disabled>Vollständig auf Google Drive sichern</button><button type="button" class="secondary-button" id="manualDriveBackupReloadButton">Liste aktualisieren</button></div>
+              </form>
+              <p class="settings-note" id="manualDriveBackupStatus" role="status" aria-live="polite">Sicherungen werden beim Öffnen geladen.</p>
+              <p class="settings-note" id="manualDriveBackupJobStatus" role="status" aria-live="polite"></p>
+              <div class="manual-drive-backup-table table-scroll" id="manualDriveBackupTableContainer"><p class="settings-note">Noch keine bestätigte Sicherungsliste geladen.</p></div>
             </div>
             <div class="settings-card full-settings-card hidden" id="backupRestoreGuidanceCard">
               <div class="card-heading"><div class="card-icon">Restore</div><div><h2>Wiederherstellung im Wartungsfenster</h2><p>In der produktiven Installation ist ein Datenbankimport absichtlich gesperrt. Datenbank, verschlüsselte Dokumentablage und zugehörige Schlüssel müssen gemeinsam durch die technische Administration wiederhergestellt und geprüft werden.</p></div></div>
@@ -3211,7 +3297,7 @@
         </section>
 
         <footer class="system-footer">
-          <div class="system-footer-brand"><img id="footerBrandLogo" src="/assets/grabenplaner-logo.svg" alt="" /><span id="versionLabel"><strong>Grabenplaner</strong> v0.92.101 Beta</span></div>
+          <div class="system-footer-brand"><img id="footerBrandLogo" src="/assets/grabenplaner-logo.svg" alt="" /><span id="versionLabel"><strong>Grabenplaner</strong> v0.92.107 Beta</span></div>
           <div class="system-data" id="systemData"><span>Technische Daten werden geladen …</span></div>
           <a id="adminContactLink" class="hidden" href="#">Admin</a>
         </footer>
@@ -4144,6 +4230,12 @@
         <div class="rights-profile-summary"><h2 id="rightsEditorTitle" tabindex="-1">Rechte bearbeiten</h2><p id="rightsEditorSummary"></p></div>
         <div class="rights-editor-legend" aria-label="Bedeutung der Rechtezustände"><span><i class="role-right-dot"></i> Grundrecht der Rolle</span><span><i class="additional-right-dot"></i> Individuell hinzugefügt</span><span><i class="revoked-right-dot"></i> Individuell entzogen</span><span><i class="unassigned-right-dot"></i> Nicht vergeben</span><span><i class="locked-right-dot"></i> Für diesen Zugang nicht änderbar</span></div>
         </div>
+        <details class="rights-editor-scope" id="rightsLocationFunctions" hidden>
+          <summary>Rechte je Funktion und Filiale</summary>
+          <fieldset id="rightsLocationFunctionsFields" aria-label="Filialrechte" disabled></fieldset>
+          <p id="rightsLocationFunctionsStatus" role="status"></p>
+          <button type="button" class="secondary-button" id="saveRightsLocationFunctionsButton" disabled>Filialrechte speichern</button>
+        </details>
         <div class="rights-editor-permissions" id="rightsEditorPermissions"></div>
         <fieldset class="rights-editor-scope hidden" id="rightsEditorScope">
           <legend>Verantwortungsbereich</legend>
@@ -4440,6 +4532,17 @@
       </form>
     </dialog>
 
+    <dialog class="modal" id="manualDriveBackupDeleteDialog" aria-labelledby="manualDriveBackupDeleteTitle" aria-describedby="manualDriveBackupDeleteDescription">
+      <form id="manualDriveBackupDeleteForm">
+        <div class="modal-header"><div><span class="eyebrow">Google-Drive-Sicherung</span><h2 id="manualDriveBackupDeleteTitle">Diese Sicherung löschen?</h2></div><button type="button" class="close-button" data-close="manualDriveBackupDeleteDialog" aria-label="Dialog schließen">×</button></div>
+        <p id="manualDriveBackupDeleteDescription"></p>
+        <p class="settings-note">Die ausgewählte Sicherung steht danach nicht mehr für eine Wiederherstellung zur Verfügung. Andere Sicherungen bleiben erhalten. Nicht mehr benötigter Speicherplatz wird bei der regulären automatischen Bereinigung freigegeben.</p>
+        <label class="field"><span>Aktuelles Passwort</span><input id="manualDriveBackupDeletePassword" type="password" autocomplete="current-password" required /></label>
+        <p class="settings-note" id="manualDriveBackupDeleteStatus" role="status" aria-live="polite"></p>
+        <div class="modal-actions"><span></span><button type="button" class="secondary-button" data-close="manualDriveBackupDeleteDialog">Abbrechen</button><button type="submit" class="danger-button" id="manualDriveBackupDeleteConfirmButton">Diese Sicherung löschen</button></div>
+      </form>
+    </dialog>
+
     <dialog class="modal offsite-folder-modal" id="offsiteFolderManagementModal" aria-labelledby="offsiteFolderManagementTitle" aria-describedby="offsiteFolderManagementDescription" data-gp-window-mode="workspace">
       <form method="dialog" id="offsiteFolderManagementForm">
         <div class="modal-header">
@@ -4623,6 +4726,13 @@
     <script src="/api-errors.js"></script>
     <script src="/vendor/quill/quill.js"></script>
     <script src="/date-range-calendar.js"></script>
+    <script src="/source-date-time.js"></script>
+    <script src="/branch-webgl-materials.js"></script>
+    <script src="/branch-webgl-plotter.js"></script>
+    <script src="/branch-webgl-scene.js"></script>
+    <script src="/branch-webgl-map-data.js"></script>
+    <script src="/branch-webgl-map.js"></script>
+    <script src="/branch-webgl.js"></script>
     <script src="/trade-article-history.js"></script>
     <script src="/trade-supplier-invoices.js"></script>
     <script src="/gp-data-quality.js"></script>
@@ -4752,6 +4862,7 @@
     </dialog>
     <script src="/vps-storage.js"></script>
     <script src="/emma-contact.js"></script>
+    <script src="/schedule-timeline-drag.js"></script>
     <script src="/app.js"></script>
   </body>
 </html>

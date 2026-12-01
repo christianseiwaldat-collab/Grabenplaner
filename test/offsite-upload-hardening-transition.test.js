@@ -24,13 +24,13 @@ function envelope(receipt) {
     installerSha256: receipt.files.find(item => item.path === INSTALLER).sha256,
     managedArtifacts: receipt.files.map(item => "server-tools/linux/offsite/" + item.path) } };
 }
-function publishedRebindBytes() {
+function publishedOffsiteBytes(file, expectedSha256) {
   const result = spawnSync("git", ["-c", "safe.directory=" + ROOT, "-c", "core.fsmonitor=false", "show",
-    "dbe3d998f6e6a96d6078376e50125db233caaa6c:server-tools/linux/offsite/" + helper.REBIND.artifact],
+    "dbe3d998f6e6a96d6078376e50125db233caaa6c:server-tools/linux/offsite/" + file],
   { cwd: ROOT, timeout: 10000 });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stderr.toString("utf8"));
-  assert.equal(crypto.createHash("sha256").update(result.stdout).digest("hex"), helper.REBIND.oldSha);
+  assert.equal(crypto.createHash("sha256").update(result.stdout).digest("hex"), expectedSha256);
   return result.stdout;
 }
 function addPublishedInstallerVariant(directory) {
@@ -53,8 +53,11 @@ function fixture(t, { kind = "upload", alternateInstaller = null } = {}) {
   const root = fs.mkdtempSync("/root/gp-offsite-upload-refresh-test-"); fs.chmodSync(root, 0o700);
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const old = path.join(root, "module"), candidate = path.join(root, "candidate"), receipt = path.join(root, "receipt.json");
-  for (const target of [old, candidate]) fs.cpSync(MODULE, target, { recursive: true });
-  const rebind = publishedRebindBytes();
+  for (const target of [old, candidate]) {
+    fs.cpSync(MODULE, target, { recursive: true });
+    fs.writeFileSync(path.join(target, INSTALLER), publishedOffsiteBytes(INSTALLER, helper.REBIND.installer));
+  }
+  const rebind = publishedOffsiteBytes(helper.REBIND.artifact, helper.REBIND.oldSha);
   fs.writeFileSync(path.join(old, helper.REBIND.artifact), rebind);
   if (kind === "upload") {
     fs.writeFileSync(path.join(candidate, helper.REBIND.artifact), rebind);
@@ -82,7 +85,8 @@ function fixture(t, { kind = "upload", alternateInstaller = null } = {}) {
   return { root, old, candidate, receipt, before, after, app, nextApp, prepare };
 }
 test("generic same-version fingerprint gate remains closed for the new upload", () => {
-  const candidate = replacedHash(contract(MODULE), helper.REBIND.artifact, helper.REBIND.oldSha);
+  const normalized = replacedHash(contract(MODULE), INSTALLER, helper.REBIND.installer);
+  const candidate = replacedHash(normalized, helper.REBIND.artifact, helper.REBIND.oldSha);
   assert.equal(candidate.fingerprint, helper.REBIND.before);
   const before = replacedHash(candidate, helper.ARTIFACT, helper.OLD_UPLOAD);
   assert.equal(before.fingerprint, helper.OLD_FINGERPRINT);
@@ -90,7 +94,7 @@ test("generic same-version fingerprint gate remains closed for the new upload", 
   assert.equal(classify(envelope(candidate), candidate), "compatible");
 });
 test("the old updater accepts the new rebind only after the exact module refresh", () => {
-  const base = contract(MODULE);
+  const base = replacedHash(contract(MODULE), INSTALLER, helper.REBIND.installer);
   assert.equal(base.fingerprint, helper.REBIND.after);
   for (const installer of [helper.REBIND.installer, helper.REBIND.release105Installer]) {
     const after = replacedHash(base, INSTALLER, installer);
