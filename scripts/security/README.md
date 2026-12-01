@@ -15,10 +15,11 @@ eingerichtet und an einem tatsächlichen Actions-Lauf nachgewiesen werden.
   anderer Plattformen. Übertragen werden Paketmetadaten, keine Kennwörter.
 - SAST: Semgrep 1.181.0 mit vollständig hashgebundenen Python-Abhängigkeiten.
   `install_semgrep_runtime.py` bindet die offiziellen Linux-/Windows-Wheels und
-  einen reproduzierbaren Patch ausschließlich ihrer sechs Abhängigkeitsfelder
-  und des zugehörigen `RECORD`. `mcp` wird auf 1.30.0 und OpenTelemetry auf
-  1.45.1/0.66b1 angehoben. Die bisherigen Hersteller-Pins verhindern diese
-  Sicherheitsupdates auch in Semgrep 1.184.0. Python-Quellen, Binärdateien,
+  einen reproduzierbaren Patch ausschließlich ihrer sieben Abhängigkeitsfelder
+  und des zugehörigen `RECORD`. `mcp` wird auf 1.30.0, OpenTelemetry auf
+  1.45.2/0.66b2 und `wcmatch` auf 11.2 angehoben. Semgrep nutzt aus `wcmatch`
+  nur `glob.globmatch` mit `GLOBSTAR | DOTGLOB`. Die bisherigen Hersteller-Pins
+  verhindern diese Sicherheitsupdates auch in Semgrep 1.184.0. Python-Quellen, Binärdateien,
   Einstiegspunkte und Version bleiben bytegleich. Original und Ergebnis sind
   durch feste SHA256-Werte gebunden; Metadatendrift blockiert. Die Installation
   erfolgt im eigenen Venv mit normaler Pip-Abhängigkeitsauflösung,
