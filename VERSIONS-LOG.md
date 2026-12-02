@@ -1,6 +1,12 @@
 # Versionsstatus
 
-## v0.92.107 Beta · Quellstand
+## v0.92.108 Beta · Quellstand
+
+Die WebGL-Ansicht der Filiale Grabenweg zeigt in der Draufsicht die ganze Filiale mit ausgeblendetem Dach. Gebäude, abgesenkter Shop, Zufahrten, Servicestraße, Grünstreifen und der Parkplatz mit Fahrzeugen folgen dem Luftbild. Fassade und nach außen öffnender Personaleingang entsprechen den Referenzbildern. Die Bildschirmtasten zum Gehen entfallen; gegangen wird mit WASD oder den Pfeiltasten.
+
+Abhängigkeiten mit bekannten Sicherheitslücken sind aktualisiert (minimatch 11.0.8, @azure/msal-node 7.2.3).
+
+Enthält den bisherigen Quellstand v0.92.107 Beta.
 
 Im grafischen Dienstplan lassen sich Dienste an den Kanten verlängern und kürzen sowie in der Mitte verschieben. Das Verschieben in eine andere Tages­spalte behält die Person und die Dauer bei.
 
