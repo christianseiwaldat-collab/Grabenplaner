@@ -63,7 +63,7 @@ async function qualifyHttp({root,config,rehearsal='application-11',connectionPor
   const url=new URL('postgresql://127.0.0.1:'+connectionPort+'/'+(config.binding?'grabenplaner_core':'gp_migration_core'));url.username='gp_core_app';url.password=config.recoveryAccounts.gp_core_app;
   fixtureAccess=await require('../../../../lib/persistence/postgresql/application-operations/access').openCoreOperations({profile:config.binding?.profile||'core-migration-development',binding:config.binding,databaseUrl:url.href,tlsMode:'disable-local-only'});
   const interrupted=scenario==='resume-report'?JSON.parse(fs.readFileSync(root+'/interrupted-report.json','utf8')):null;
-  const identity=interrupted?.identity||'b11-'+crypto.randomUUID(),password=interrupted?.password||crypto.randomBytes(30).toString('base64url');
+  const identity=interrupted?.identity||'b11-'+crypto.randomUUID(),password=interrupted?.password||require('./postgresql-smoke-fixture').fixturePassword();
   const location=await fixtureAccess.prepare('SELECT id FROM locations WHERE active=1 ORDER BY id LIMIT 1').get();assert.ok(location);
   if(!interrupted)await fixtureAccess.transaction(async()=>{
    await fixtureAccess.prepare("INSERT INTO employees(personnel_number,full_name,nickname,home_location_id,position_id) VALUES(?,?,?,?,'verkaufsmitarbeiter')").run(identity,'PostgreSQL Generalprobe','Generalprobe',location.id);
