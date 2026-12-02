@@ -398,13 +398,13 @@
         </section>
         <section id="branchWebglView" class="view" aria-labelledby="branchWebglTitle">
           <header class="topbar">
-            <div><span class="eyebrow">Filialverwaltung / WebGL</span><h1 id="branchWebglTitle">Grabenweg in 3D</h1><p class="subtitle">Filiale 18 · eine erste begehbare Annäherung an Grabenweg 2, Innsbruck.</p></div>
+            <div><span class="eyebrow">Filialverwaltung / WebGL</span><h1 id="branchWebglTitle">Grabenweg in 3D</h1><p class="subtitle">Filiale 18 · Grabenweg 2, Innsbruck</p></div>
           </header>
           <div id="branchWebglWorkspace">
             <div class="branch-webgl-layout">
               <section class="branch-webgl-scene" aria-labelledby="branchWebglSceneTitle">
                 <header class="branch-webgl-toolbar">
-                  <div><h2 id="branchWebglSceneTitle">Grabenweg · Filiale 18</h2><p>Lageplan, Fotowelt und begehbare Ich-Perspektive</p></div>
+                  <h2 id="branchWebglSceneTitle">3D-Ansicht</h2>
                   <div class="branch-webgl-controls" role="group" aria-label="3D-Ansicht steuern">
                     <button type="button" data-webgl-action="reset" title="3D-Ansicht zurücksetzen">Übersicht</button>
                     <button type="button" data-webgl-action="top">Draufsicht</button>
@@ -422,34 +422,24 @@
                 <div class="branch-webgl-stage">
                   <canvas class="branch-webgl-canvas" tabindex="0" aria-label="Begehbares 3D-Modell der Filiale Grabenweg. In der Übersicht ziehen und zoomen. In der Ich-Perspektive WASD zum Gehen und Maus zum Umsehen." aria-describedby="branchWebglStatus"></canvas>
                   <div class="branch-webgl-map" data-webgl-map hidden></div>
-                  <div class="branch-webgl-stage-note"><strong>Erste räumliche Annäherung</strong>Kontur aus deiner Markierung<br>Maßstab, Höhe und Möbelpositionen vorläufig<br>Gelb: korrigierte Filialgrenze zu ORION</div>
                   <span class="branch-webgl-crosshair" data-webgl-crosshair role="img" aria-label="Zielpunkt" hidden></span>
-                  <div class="branch-webgl-walk-controls" data-webgl-walk-controls role="group" aria-label="Begehung ohne Maussteuerung" hidden>
-                    <button type="button" data-webgl-action="turn-left" aria-label="Nach links umsehen">↶</button>
-                    <button type="button" data-webgl-action="forward" aria-label="Vorwärts gehen">↑</button>
-                    <button type="button" data-webgl-action="turn-right" aria-label="Nach rechts umsehen">↷</button>
-                    <button type="button" data-webgl-action="left" aria-label="Seitwärts nach links gehen">←</button>
-                    <button type="button" data-webgl-action="back" aria-label="Rückwärts gehen">↓</button>
-                    <button type="button" data-webgl-action="right" aria-label="Seitwärts nach rechts gehen">→</button>
-                    <button type="button" data-webgl-action="spawn">Zum Eingang</button>
-                  </div>
-                  <div class="branch-webgl-fallback" data-webgl-fallback hidden><strong>Die 3D-Ansicht ist derzeit nicht verfügbar.</strong><br>Bitte WebGL im Browser prüfen. Die Angaben zum geplanten Modell stehen rechts.</div>
+                  <div class="branch-webgl-fallback" data-webgl-fallback hidden><strong>Die 3D-Ansicht ist derzeit nicht verfügbar.</strong><br>Der Lageplan lässt sich weiterhin öffnen.</div>
                 </div>
                 <p class="branch-webgl-status" id="branchWebglStatus" data-webgl-status role="status">Die 3D-Ansicht wird beim Öffnen vorbereitet.</p>
               </section>
               <aside class="branch-webgl-brief" aria-labelledby="branchWebglBriefTitle">
-                <span class="branch-webgl-badge">FIL18 · PROPORTIONSMODELL</span>
-                <h2 id="branchWebglBriefTitle">Ein erster Rundgang</h2>
-                <p>Nach deiner korrigierten Filialgrenze, der breiteren Schiebetür und deinen Street-View-Bildern. Die genaue Innenaufteilung und Abmessungen sind noch unbestätigt.</p>
-                <ol class="branch-webgl-checklist">
-                  <li><div><strong>Filiale &amp; ORION</strong><p>Unser Geschäft endet an der gelben Markierung. Nach dem Mauerstück beginnt das Glasschaufenster von ORION. Die Schiebetür ist breiter angelegt.</p><small>Proportionen nach deiner Skizze · noch nicht vermessen</small></div></li>
-                  <li><div><strong>Lageplan &amp; Nachbarn</strong><p>Grabenweg, Greif Center, Hervis, Onkel Hasan, JYSK und ORION zur Orientierung.</p><small>Straßen und Gebäude aus OpenStreetMap</small></div></li>
-                  <li><div><strong>Fotowelt &amp; FineArt</strong><p>Zwei Canon imagePROGRAF PRO-2000 mit Papierauffangkorb und Standfuß. Fotowelt ersetzt die frühere Sony-Center-Beschriftung.</p><small>Gerätemaße nach Canon · Aufstellung vorläufig</small></div></li>
-                </ol>
-                <p><a href="https://lamprechter.com/Service/UEber-uns-Karriere/Unsere-Standorte-Teams/Filiale-Grabenweg/" target="_blank" rel="noopener noreferrer">Verwendete Filialfotos ansehen ↗</a></p>
+                <h2 id="branchWebglBriefTitle">Gebäudedaten</h2>
+                <dl class="branch-webgl-dimensions">
+                  <div><dt>Länge × Breite</dt><dd>62 × 40 m</dd></div>
+                  <div><dt>Gebäudehöhe</dt><dd>3,80 m <small>geschätzt</small></dd></div>
+                  <div><dt>Lichte Höhe</dt><dd>3,46 m <small>geschätzt</small></dd></div>
+                  <div><dt>Filialniveau</dt><dd>ca. 1 m unter der Straße</dd></div>
+                </dl>
+                <p>Die Draufsicht zeigt Fil18 mit ausgeblendetem Dach. Lage der Trennwand zu ORION, Schiebetür und Einrichtung sind aus deinen Referenzen abgeleitet und noch nicht vermessen.</p>
+                <p class="branch-webgl-source">Umgebung nach Referenzbildern und <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap-Mitwirkenden</a>.</p>
               </aside>
             </div>
-            <p class="branch-webgl-help">Begehen: WASD oder Bildschirmtasten · Mausblick per Klick in die Ansicht · Esc gibt die Maus frei · Umschalt zum schnelleren Gehen. Übersicht: Ziehen zum Drehen, Mausrad zum Zoomen. Lageplan: Ziehen zum Verschieben, Mausrad oder +/− zum Zoomen. Für eine maßstäbliche Innenplanung fehlen noch bestätigte Maße und der aktuelle Innenplan.</p>
+            <p class="branch-webgl-help">Begehen mit WASD oder den Pfeiltasten. Ein Klick in die Ansicht aktiviert den Mausblick, Esc gibt die Maus frei. In der Übersicht zum Drehen ziehen. Mausrad oder +/− ändern den Zoom.</p>
           </div>
         </section>
         <section id="filialAdministrationView" class="view" aria-labelledby="filialAdministrationTitle">
@@ -4729,8 +4719,10 @@
     <script src="/source-date-time.js"></script>
     <script src="/branch-webgl-materials.js"></script>
     <script src="/branch-webgl-plotter.js"></script>
-    <script src="/branch-webgl-scene.js"></script>
     <script src="/branch-webgl-map-data.js"></script>
+    <script src="/branch-webgl-vehicles.js"></script>
+    <script src="/branch-webgl-site.js"></script>
+    <script src="/branch-webgl-scene.js"></script>
     <script src="/branch-webgl-map.js"></script>
     <script src="/branch-webgl.js"></script>
     <script src="/trade-article-history.js"></script>
