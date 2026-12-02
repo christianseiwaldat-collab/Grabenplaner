@@ -14,4 +14,13 @@ async function unusedArticleNumber(request,{randomInt=crypto.randomInt}={}){
  }
  throw Object.assign(new Error('PG_RECOVERY_FIXTURE_UNAVAILABLE'),{code:'PG_RECOVERY_FIXTURE_UNAVAILABLE'});
 }
-module.exports={unusedArticleNumber};
+// Portal password policy v2 requires a digit and a punctuation/symbol for every
+// new password. 40 base64url characters lack '-'/'_' in about 28 % of draws and
+// a digit in about 0.1 %, so both classes are appended explicitly. The 240-bit
+// random body keeps it out of the common/breached corpora and context names.
+const FIXTURE_PASSWORD_SPECIALS='-._~';
+function fixturePassword({randomBytes=crypto.randomBytes,randomInt=crypto.randomInt}={}){
+ const body=randomBytes(30).toString('base64url');
+ return body+String(randomInt(10))+FIXTURE_PASSWORD_SPECIALS[randomInt(FIXTURE_PASSWORD_SPECIALS.length)];
+}
+module.exports={unusedArticleNumber,fixturePassword};

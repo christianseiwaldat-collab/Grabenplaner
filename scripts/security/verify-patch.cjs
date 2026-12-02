@@ -97,7 +97,7 @@ function packageInventory(root) {
 function checkGlobCompatibilityPolicy(policy, context, now = new Date()) {
   assert.equal(policy.schemaVersion, 1); assert.equal(policy.kind, "verified_compatibility_patch");
   assert.equal(policy.package, "glob"); assert.equal(policy.version, "7.2.3");
-  assert.equal(policy.minimatchVersion, "11.0.3");
+  assert.equal(policy.minimatchVersion, "11.0.8");
   checkDates(policy, now);
   for (const [actual, expected] of [["patchHash","patchSha256"],["packageJsonHash","packageJsonSha256"],
     ["licenseHash","licenseSha256"],["treeHash","installedTreeSha256"],["fileCount","installedFileCount"],
@@ -127,7 +127,9 @@ function childEnvironment(extra = {}) {
 
 function verify(root = repository) {
   const policy = JSON.parse(fs.readFileSync(path.join(__dirname, "patch-policy.json"), "utf8"));
-  assert(Array.isArray(policy.securityBackports) && policy.securityBackports.length === 1, "Exactly the registered MSAL security backport is required");
+  // MSAL Node 7.2.3 contains the upstream fix; the 5.4.0 backport registration is retired. The
+  // registration contract stays fail-closed for that exact identity only.
+  assert(Array.isArray(policy.securityBackports) && policy.securityBackports.length <= 1, "At most the registered MSAL security backport is permitted");
   assert(Array.isArray(policy.compatibilityPatches) && policy.compatibilityPatches.length === 1, "Exactly the registered glob compatibility patch is required");
   const policies = [policy, ...policy.securityBackports, ...policy.compatibilityPatches], workspace = fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"), lock = fs.readFileSync(path.join(root, "pnpm-lock.yaml"), "utf8");
   const compatibility = policy.compatibilityPatches[0];

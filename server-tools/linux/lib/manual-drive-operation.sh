@@ -46,9 +46,24 @@ trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
 offsite_assert_dedicated_rclone_oauth "$credentials"
-offsite_verify_repository_identity "$credentials" "$temp/repository.json" || exit 1
+# Reads never create a restic lock. The fixed local repository flock (fd 8) is
+# held here and by every local writer (upload, check, restore test, prepare),
+# so no concurrent local write is possible. A broker list request that the
+# 32-second unit timeout kills together with rclone can then no longer leave a
+# stale repository lock behind that blocks every later `restic check`.
+restic_read() { offsite_restic "$credentials" --no-lock "$@"; }
+# Same identity check as offsite_verify_repository_identity, whose fixed
+# `cat config` would take a repository lock.
+verify_repository_identity() {
+  local config_file="$temp/repository.json" actual expected
+  restic_read cat config >"$config_file" 2>/dev/null || return 1
+  actual="$("$OFFSITE_NODE" -e 'const fs=require("node:fs");const value=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));if(!/^[a-f0-9]{16,64}$/i.test(String(value.id||"")))process.exit(1);process.stdout.write(String(value.id).toLowerCase())' "$config_file")" || return 1
+  expected="$(tr -d '\r\n' <"$credentials/repository-id")"
+  [[ "$expected" =~ ^[a-f0-9]{16,64}$ && "$actual" == "$expected" ]]
+}
+verify_repository_identity || exit 1
 host="$(offsite_installation_host "$credentials")"
-list_snapshots() { offsite_restic "$credentials" snapshots --json >"$temp/snapshots.json" 2>"$temp/list.error"; }
+list_snapshots() { restic_read snapshots --json >"$temp/snapshots.json" 2>"$temp/list.error"; }
 if [[ "$action" == list ]]; then
   list_snapshots
   "$OFFSITE_NODE" - "$temp/snapshots.json" "$temp/repository.json" "$host" <<'NODE'
