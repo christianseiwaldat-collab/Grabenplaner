@@ -1,6 +1,12 @@
 # Versionsstatus
 
-## v0.92.108 Beta · Quellstand
+## v0.92.109 Beta · Quellstand
+
+Die Liste der Google-Drive-Sicherungen in der Administration liest das Sicherungsarchiv, ohne es zu sperren. Bricht die Liste bei langsamer Verbindung ab, bleibt keine Sperre mehr zurück, die die nächtliche Archivprüfung blockiert.
+
+Der nächtliche Wiederherstellungstest legt sein Testkonto immer mit einem Passwort an, das die Passwortregeln erfüllt. Bisher scheiterte etwa jeder vierte Lauf daran.
+
+Enthält den bisherigen Quellstand v0.92.108 Beta.
 
 Die WebGL-Ansicht der Filiale Grabenweg zeigt in der Draufsicht die ganze Filiale mit ausgeblendetem Dach. Gebäude, abgesenkter Shop, Zufahrten, Servicestraße, Grünstreifen und der Parkplatz mit Fahrzeugen folgen dem Luftbild. Fassade und nach außen öffnender Personaleingang entsprechen den Referenzbildern. Die Bildschirmtasten zum Gehen entfallen; gegangen wird mit WASD oder den Pfeiltasten.
 
