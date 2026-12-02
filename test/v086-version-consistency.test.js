@@ -6,9 +6,9 @@ const path = require("node:path");
 const root = path.resolve(__dirname, "..");
 const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "utf8");
 
-test("v0.92.107: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent", () => {
+test("v0.92.108: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent", () => {
   const packageJson = JSON.parse(read("package.json"));
-  assert.equal(packageJson.version, "0.92.107-beta");
+  assert.equal(packageJson.version, "0.92.108-beta");
   assert.equal(packageJson.grabenplaner.passkeysSchemaPolicy, "required");
   assert.equal(packageJson.dependencies.sharp, "0.35.5");
   assert.equal(packageJson.dependencies["pdfjs-dist"], "6.2.108");
@@ -43,7 +43,7 @@ test("v0.92.107: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent",
   const versionLog = read("VERSIONS-LOG.md");
   const genericLauncher = read("Dienstplan starten.cmd");
 
-  assert.match(indexHtml, /v0\.92\.107 Beta/);
+  assert.match(indexHtml, /v0\.92\.108 Beta/);
   assert.match(indexHtml, /id="serverRestartModal"/);
   assert.match(indexHtml, /Nicht gespeicherte Eingaben in geöffneten Browserfenstern können verloren gehen/);
   assert.match(indexHtml, /Vor dem Neustart erstellt Grabenplaner automatisch einen verifizierten Sicherungspunkt/);
@@ -52,7 +52,7 @@ test("v0.92.107: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent",
   assert.match(appJavascript, /\/api\/portal\/v1\/server-monitor\/restart/);
   assert.match(appJavascript, /JSON\.stringify\(\{ confirmation: "SERVER_RESTART" \}\)/);
   assert.match(read("server.js"), /branchOrderOperations\.ensureConfiguredLocationCatalogContent\(\)/);
-  assert.match(readme, /v0\.92\.107 Beta/);
+  assert.match(readme, /v0\.92\.108 Beta/);
   assert.match(readme, /verwalteten Ubuntu-Einzelserver/i);
   assert.match(readme, /SQLite/);
   assert.match(readme, /PostgreSQL/);
@@ -64,7 +64,7 @@ test("v0.92.107: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent",
   assert.match(securityPolicy, /Legacy/i);
   assert.match(codespacesDocs, /Repository ist öffentlich/i);
   assert.match(codespacesDocs, /synthetischen\s+PostgreSQL-Dienst/);
-  assert.equal(devcontainer.name, "Grabenplaner v0.92.107 Codespaces");
+  assert.equal(devcontainer.name, "Grabenplaner v0.92.108 Codespaces");
   assert.equal(Object.hasOwn(devcontainer.features, "ghcr.io/devcontainers/features/sshd:1"), false);
   assert.equal(Object.hasOwn(devcontainer, "postStartCommand"), false);
   assert.equal(devcontainer.portsAttributes["3000"].visibility, "private");
@@ -74,7 +74,7 @@ test("v0.92.107: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent",
   assert.match(usbNotes, /v0\.87\.0-beta\.legacy\.1/);
   assert.match(usbNotes, /keine automatische Reduktion/i);
   assert.match(genericLauncher, /Grabenplaner v0\.86 Beta starten\.cmd/);
-  assert.match(versionLog, /v0\.92\.107 Beta · Quellstand/);
+  assert.match(versionLog, /v0\.92\.108 Beta · Quellstand/);
   assert.match(versionLog, /v0\.92\.72 Beta · GitHub-Serverrelease/);
   assert.match(versionLog, /v0\.87\.0-beta\.legacy\.1 · Legacy/);
   assert.equal((versionLog.match(/^## /gm) || []).length, 3);
