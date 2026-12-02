@@ -4,10 +4,11 @@ const {createRequire}=require('node:module');
 const {monitorActivity}=require('../server-tools/linux/recovery/lib/postgresql-recovery-activity');
 const {safeDiagnostics}=require('../server-tools/linux/recovery/lib/postgresql-recovery-diagnostics');
 const {createSalesReportBatchWorker}=require('../lib/sales-report-batch-worker');
+const {assertNewPassword}=require('../lib/portal-password-policy');
 const file=path.resolve(__dirname,'../server-tools/linux/recovery/lib/postgresql-application-smoke.js');
 const source=fs.readFileSync(file,'utf8'),localRequire=createRequire(file);
 function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};}
-function harness(t,{initialize,health=()=>({status:200,body:{ok:true}}),diagnose=async()=>({syntheticFixture:true})}={}){
+function harness(t,{initialize,health=()=>({status:200,body:{ok:true}}),diagnose=async()=>({syntheticFixture:true}),core,hash,respond}={}){
  const workspace=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'gp-smoke-startup-'))),root=path.join(workspace,'work','application');
  fs.mkdirSync(root,{recursive:true});
  t.after(()=>{assert.ok(workspace.startsWith(fs.realpathSync(os.tmpdir())+path.sep));fs.rmSync(workspace,{recursive:true});});
@@ -18,21 +19,21 @@ function harness(t,{initialize,health=()=>({status:200,body:{ok:true}}),diagnose
  const subject={
   async initializeApplicationPersistence(options){events.push('init-start');await initialize?.(options);initialized=true;events.push('init-done');},
   app:{listen(_port,_host,done){assert.equal(initialized,true,'listener must follow complete initialization');events.push('listen');queueMicrotask(done);return server;}},
-  async closePersistenceForTests(){events.push('closed');},serverDiagnostics:diagnose,
+  async closePersistenceForTests(){events.push('closed');},serverDiagnostics:diagnose,hashPortalPassword:hash,
  };
  const context={module:{exports:{}},Buffer,URL,performance,setTimeout,setInterval,clearInterval,queueMicrotask,
   process:{env:{},platform:process.platform,memoryUsage:process.memoryUsage},
   AbortSignal:{timeout(ms){assert.equal(initialized,true,'HTTP budget cannot begin during startup');budgets.push(ms);return AbortSignal.timeout(25);}},
-  async fetch(url,{signal}){signal.throwIfAborted();const route=new URL(url).pathname;routes.push(route);const value=health(route);return {status:value.status,json:async()=>value.body};},
+  async fetch(url,init){init.signal.throwIfAborted();const route=new URL(url).pathname;routes.push(route);const value=respond&&!route.startsWith('/api/health/')?respond(route,init):health(route);return {status:value.status,headers:new Headers(value.headers),json:async()=>value.body};},
   require(name){
    if(name==='../../../../server')return subject;
-   if(name==='../../../../lib/persistence/postgresql/application-operations/access')return {async openCoreOperations(){events.push('data-checks');throw reachedDataChecks;}};
+   if(name==='../../../../lib/persistence/postgresql/application-operations/access')return {async openCoreOperations(){events.push('data-checks');if(core)return core;throw reachedDataChecks;}};
    return localRequire(name);
   },
  };
  vm.runInNewContext(source,context,{filename:file});
  return {root,workspace,events,budgets,routes,reachedDataChecks,
-  run:()=>context.module.exports.qualifyHttp({root,config:{recoveryAccounts:{gp_core_app:'synthetic-only'}}}),
+  run:(options={})=>context.module.exports.qualifyHttp({root,config:{recoveryAccounts:{gp_core_app:'synthetic-only'}},...options}),
   phases:()=>fs.readFileSync(path.join(root,'http-progress.jsonl'),'utf8').trim().split('\n').map(line=>JSON.parse(line).phase)};
 }
 
@@ -103,4 +104,33 @@ for(const mode of ['active','idle','unobservable'])test('native supervisor conti
   await assert.rejects(watch,{code});await assert.rejects(completion,{code});assert.deepEqual(terminations,[code]);
   assert.equal(now,mode==='idle'?615000:75000);assert.deepEqual(h.budgets,[]);
  }
+});
+
+function fixtureCore(statements){
+ return {prepare(sql){return {get:async()=>({id:'synthetic-location'}),run:async(...args)=>{statements.push({sql,args});}};},async transaction(work){await work();},async close(){}};
+}
+function loginResponder(logins){
+ return (route,{body})=>{assert.equal(route,'/api/portal/v1/auth/login');logins.push(JSON.parse(body));return {status:200,headers:{'content-type':'application/json'},body:{ok:true}};};
+}
+
+test('fixture-create hashes a fresh policy-compliant password and signs in with exactly that password',async t=>{
+ // The former raw 40-character base64url draw failed the v2 policy in about 28 % of runs.
+ for(let attempt=0;attempt<32;attempt++){
+  const hashed=[],logins=[],statements=[];
+  const h=harness(t,{core:fixtureCore(statements),hash:async password=>{assertNewPassword(password);hashed.push(password);return 'scrypt-v1$synthetic$synthetic';},respond:loginResponder(logins)});
+  const result=await h.run({extraScenario:async({password})=>({password})});
+  assert.equal(hashed.length,1);assert.match(hashed[0],/^[A-Za-z0-9_-]{40}[0-9][-._~]$/);
+  assert.equal(result.password,hashed[0]);assert.deepEqual(logins.map(row=>row.password),hashed);
+  assert.equal(statements.filter(row=>/^INSERT INTO portal_users/.test(row.sql)).length,1);
+ }
+});
+
+test('a resumed report run signs in with the interrupted password verbatim and never re-hashes it',async t=>{
+ const hashed=[],logins=[],statements=[],legacy=Buffer.from('PostgreSQL Generalprobe 2026-1','latin1').toString('base64url');
+ const h=harness(t,{core:fixtureCore(statements),hash:async password=>{hashed.push(password);return 'scrypt-v1$synthetic$synthetic';},respond:loginResponder(logins)});
+ fs.writeFileSync(path.join(h.root,'interrupted-report.json'),JSON.stringify({id:'synthetic-job',identity:'b11-synthetic',password:legacy,processed:1,interruptedAt:Date.now()}));
+ const result=await h.run({scenario:'resume-report',extraScenario:async({identity,password})=>({identity,password})});
+ assert.deepEqual(result,{identity:'b11-synthetic',password:legacy});assert.deepEqual(hashed,[]);
+ assert.deepEqual(logins,[{employeeNumber:'b11-synthetic',password:legacy}]);
+ assert.equal(statements.some(row=>/^INSERT/.test(row.sql)),false);
 });

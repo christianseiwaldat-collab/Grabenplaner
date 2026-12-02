@@ -81,6 +81,68 @@ test('privileged manual operation uses fixed inherited locks and exact deletion 
  assert.ok(shell.indexOf('flock --unlock 9')<shell.indexOf('phase "$id" uploading'));
 });
 
+test('Drive reads never take a restic repository lock; only backup and forget may lock',()=>{
+ const shell=fs.readFileSync(path.join(__dirname,'../server-tools/linux/lib/manual-drive-operation.sh'),'utf8');
+ // A broker list killed with its unit (whole cgroup incl. rclone) left lock 8076833f on 2026-11-29.
+ assert.match(shell,/^restic_read\(\) \{ offsite_restic "\$credentials" --no-lock "\$@"; \}$/m);
+ assert.deepEqual([...shell.matchAll(/offsite_restic "\$credentials" (\S+)/g)].map(match=>match[1]),['--no-lock','backup','forget']);
+ assert.match(shell,/^list_snapshots\(\) \{ restic_read snapshots --json /m);
+ assert.match(shell,/restic_read cat config >"\$config_file"/);
+ assert.doesNotMatch(shell,/^[^#\n]*offsite_verify_repository_identity/m);
+ const module=fs.readFileSync(path.join(__dirname,'../server-tools/linux/offsite/lib/offsite-common.sh'),'utf8');
+ for(const check of ['if(!/^[a-f0-9]{16,64}$/i.test(String(value.id||"")))process.exit(1);process.stdout.write(String(value.id).toLowerCase())',
+  String.raw`expected="$(tr -d '\r\n' <"$credentials/repository-id")"`,'[[ "$expected" =~ ^[a-f0-9]{16,64}$ && "$actual" == "$expected" ]]'])
+  assert.ok(shell.includes(check)&&module.includes(check),'identity check mirrors the offsite module: '+check);
+});
+
+// Run the real list path against a synthetic offsite module: no root, network,
+// credentials or repository. Only the root guard and the module path differ.
+function listWithSyntheticModule(t,{configId}){
+ const work=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'gp-manual-drive-list-')),repositoryId='e'.repeat(64);
+ t.after(()=>fs.rmSync(work,{recursive:true,force:true}));
+ assert.doesNotMatch(work+process.execPath,/['\n]/);
+ const log=path.join(work,'restic.log'),run=path.join(work,'run'),common=path.join(work,'offsite-common.sh'),script=path.join(work,'manual-drive-operation.sh');
+ for(const lock of ['maintenance.lock','repository.lock'])fs.writeFileSync(path.join(work,lock),'');
+ fs.writeFileSync(common,[
+  `readonly OFFSITE_RUN_ROOT='${run}' OFFSITE_MAINTENANCE_LOCK='${work}/maintenance.lock' OFFSITE_REPOSITORY_LOCK='${work}/repository.lock'`,
+  `readonly OFFSITE_CONFIG_ROOT='${work}/config' OFFSITE_NODE='${process.execPath}' FAKE_LOG='${log}' FAKE_CONFIG_ID='${configId}'`,
+  'offsite_assert_runtime_binaries() { :; }','offsite_assert_dedicated_rclone_oauth() { :; }',
+  'offsite_prepare_run_root() { mkdir -p -- "$OFFSITE_RUN_ROOT"; }',
+  `offsite_make_uploader_credentials() { local d; d="$(mktemp --directory --tmpdir="$OFFSITE_RUN_ROOT" credentials.XXXXXXXX)"; printf '%s\\n' '${repositoryId}' >"$d/repository-id"; printf '%s\\n' "$d"; }`,
+  'offsite_remove_uploader_credentials() { [[ "$1" == "$OFFSITE_RUN_ROOT/credentials."* ]] && rm -rf -- "$1"; }',
+  `offsite_installation_host() { printf '%s\\n' '${host}'; }`,
+  `offsite_verify_repository_identity() { printf 'locking-module-identity\\n' >>"$FAKE_LOG"; return 1; }`,
+  'offsite_restic() {',
+  ' local IFS=" " credentials="$1"; shift',
+  ' [[ -f "$credentials/repository-id" ]] || return 1',
+  ' printf "%s\\n" "$*" >>"$FAKE_LOG"',
+  ' case "$*" in',
+  `  *"cat config") printf '{"version":2,"id":"%s"}\\n' "$FAKE_CONFIG_ID" ;;`,
+  `  *"snapshots --json") printf '[]\\n' ;;`,
+  '  *) return 1 ;;',
+  ' esac',
+  '}',''].join('\n'));
+ let source=fs.readFileSync(path.join(__dirname,'../server-tools/linux/lib/manual-drive-operation.sh'),'utf8');
+ for(const [from,to] of [['[[ "$EUID" == 0 ]] || exit 1\n',''],['readonly COMMON=/opt/grabenplaner-offsite/module/lib/offsite-common.sh\n',`readonly COMMON='${common}'\n`]]){
+  assert.ok(source.includes(from),from);source=source.replace(from,to);
+ }
+ fs.writeFileSync(script,source);
+ const result=spawnSync('/bin/bash',[script,'list'],{encoding:'utf8',env:{PATH:'/usr/bin:/bin'},timeout:20000});
+ const calls=fs.existsSync(log)?fs.readFileSync(log,'utf8').split('\n').filter(Boolean):[];
+ assert.deepEqual(fs.readdirSync(run),[],'credentials and the temporary list directory are removed');
+ return {result,calls,repositoryId};
+}
+test('list path reads identity and snapshots lock-free and binds the verified repository',{skip:process.platform!=='linux'},t=>{
+ const {result,calls,repositoryId}=listWithSyntheticModule(t,{configId:'e'.repeat(64)});
+ assert.equal(result.status,0,result.stderr);
+ assert.deepEqual(calls,['--no-lock cat config','--no-lock snapshots --json']);
+ assert.deepEqual(JSON.parse(result.stdout),{binding:{repositoryId,host},snapshots:[]});
+});
+test('list path fails closed on a foreign repository before listing snapshots',{skip:process.platform!=='linux'},t=>{
+ const {result,calls}=listWithSyntheticModule(t,{configId:'f'.repeat(64)});
+ assert.equal(result.status,1);assert.equal(result.stdout,'');assert.deepEqual(calls,['--no-lock cat config']);
+});
+
 test('manual worker finds required system-account tools with a minimal inherited environment',{skip:process.platform!=='linux'},()=>{
  const shell=fs.readFileSync(path.join(__dirname,'../server-tools/linux/lib/manual-drive-operation.sh'),'utf8');
  const fixedPath=shell.match(/^export PATH=[^\r\n]+$/m);
