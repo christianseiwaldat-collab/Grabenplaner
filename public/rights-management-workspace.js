@@ -87,6 +87,11 @@
     const head = element('thead'), body = element('tbody');table.append(head, body);tableScroll.append(table);roster?.replaceChildren(tableScroll);
     root.hidden = true;root.dataset.gpWindowManual = '';editor.dataset.gpWindowManual = '';
     root.classList.add('rights-management-window');editor.classList.add('rights-profile-window');
+    // In the settings tab the team table is a regular settings card; only the
+    // per-person profile editor keeps its window.
+    const docks = win.RightsSettingsWindows;
+    const docked = docks?.dock?.(root, docks.dockHost?.(options.opener)) || null;
+    const setMainVisible = value => {if (docked) docked.setVisible(value);else root.hidden = !value;};
     let actor = '', identity = '', epoch = 0, destroyed = false, rows = [], managerDenialOnly = false;
     let prefs = normalize(null), mainWindow = null, profileWindow = null, layout = null;
     let mainOpen = false, profileOpen = false, profileOpener = null, profileEmployeeNumber = '', profileShortTitle = '';
@@ -132,7 +137,7 @@
       epoch++;actor = next;identity = nextIdentity;rows = [];managerDenialOnly = false;mainOpen = false;profileOpen = false;profileOpener = null;profileEmployeeNumber = '';profileShortTitle = '';
       mainActivated = false;profileActivated = false;mainClosing = false;profileClosing = false;
       mainWindow?.destroy();mainWindow = null;profileWindow?.destroy();profileWindow = null;
-      if (editor.open) editor.close();editor.hidden = true;root.hidden = true;clearProfile();
+      if (editor.open) editor.close();editor.hidden = true;setMainVisible(false);clearProfile();
       if (query) query.value = '';
       loadMetadata();renderRows();
     }
@@ -200,7 +205,7 @@
       if (hint) hint.textContent = !allowed() ? 'Rechtemanagement ist für diesen Zugang nicht verfügbar.'
         : `${visible.length} von ${rows.length} Teammitgliedern${managerDenialOnly ? ' im eigenen Standort' : ''} angezeigt.`;
       renderChooser();layout?.render();
-      if (focusTarget && active() && !root.hidden) {
+      if (focusTarget && active() && (docked ? !docked.card.hidden : !root.hidden)) {
         const target = [...root.querySelectorAll('[' + focusTarget.attribute + ']')]
           .find(node => node.getAttribute(focusTarget.attribute) === focusTarget.value && node.dataset.direction === focusTarget.direction);
         if (target && !target.disabled) target.focus({preventScroll:true});
@@ -231,6 +236,11 @@
     }
     async function show(intent = {}) {
       synchronize();if (!active()) return false;
+      if (docked) {
+        mainOpen = true;docked.setVisible(true);options.opener?.setAttribute('aria-expanded','true');renderRows();
+        if (intent.minimized !== true) docked.reveal(query);
+        return true;
+      }
       const ticket = epoch;mainOpen = true;mainMinimizeOnActivate = intent.minimized === true;mainRestoreOnActivate = !mainMinimizeOnActivate && intent.restore !== false;await options.windowPreferences?.activate();
       if (!allowed() || ticket !== epoch || !mainOpen) return false;
       attachMain();if (!active()) {mainWindow.suspend();mainActivated = false;return false;}
@@ -250,7 +260,7 @@
       editor.querySelector('#rightsEditorTitle')?.focus({preventScroll:true});return true;
     }
     async function closeMain() {
-      if (!mainOpen || !active() || mainClosing) return;
+      if (docked || !mainOpen || !active() || mainClosing) return;
       mainOpen = false;mainClosing = true;try {await mainWindow?.close();} finally {mainClosing = false;}
     }
     async function closeProfile() {
@@ -298,17 +308,18 @@
       synchronize();if (!allowed()) return;
       rows = projectRows(value.users,value.locations);managerDenialOnly = value.managerDenialOnly === true;renderRows();
     },sync() {
-      synchronize();if (!active()) {mainWindow?.suspend();profileWindow?.suspend();mainActivated = false;profileActivated = false;root.hidden = true;editor.hidden = true;}
+      synchronize();if (docked) setMainVisible(allowed());
+      if (!active()) {mainWindow?.suspend();profileWindow?.suspend();mainActivated = false;profileActivated = false;if (!docked) root.hidden = true;editor.hidden = true;}
       else {
-        if (mainOpen && mainWindow && !mainActivated) {mainWindow.activate();mainActivated = true;if (mainMinimizeOnActivate) mainWindow.minimize(true);else if (mainRestoreOnActivate) mainWindow.restore();mainRestoreOnActivate = false;mainMinimizeOnActivate = false;options.opener?.setAttribute('aria-expanded','true');}
+        if (!docked && mainOpen && mainWindow && !mainActivated) {mainWindow.activate();mainActivated = true;if (mainMinimizeOnActivate) mainWindow.minimize(true);else if (mainRestoreOnActivate) mainWindow.restore();mainRestoreOnActivate = false;mainMinimizeOnActivate = false;options.opener?.setAttribute('aria-expanded','true');}
         if (profileOpen && editor.open && !profileActivated) {editor.hidden = false;profileWindow?.activate();profileActivated = true;if (profileRestoreOnActivate) profileWindow?.restore();profileRestoreOnActivate = false;}
-        if (mainOpen && mainActivated && !mainClosing && !root.matches('.is-moving,.is-resizing')) mainWindow?.refresh();
+        if (!docked && mainOpen && mainActivated && !mainClosing && !root.matches('.is-moving,.is-resizing')) mainWindow?.refresh();
         if (profileOpen && profileActivated && !profileClosing && !editor.matches('.is-moving,.is-resizing')) profileWindow?.refresh();
       }
       renderRows();
-    },suspend() {mainWindow?.suspend();profileWindow?.suspend();mainActivated = false;profileActivated = false;root.hidden = true;editor.hidden = true;},
+    },suspend() {mainWindow?.suspend();profileWindow?.suspend();mainActivated = false;profileActivated = false;setMainVisible(false);editor.hidden = true;},
     destroy() {destroyed = true;epoch++;unsubscribe?.();for (const remove of listeners) remove();mainWindow?.destroy();profileWindow?.destroy();layout?.destroy();
-      rows = [];if (editor.open) editor.close();editor.hidden = true;clearProfile();roster?.replaceChildren();root.hidden = true;},
+      rows = [];if (editor.open) editor.close();editor.hidden = true;clearProfile();roster?.replaceChildren();setMainVisible(false);},
     get preferences() {return normalize(prefs);}};
   }
   return Object.freeze({COLUMNS,normalize,projectRows,sortRows,shortProfileTitle,mount});
