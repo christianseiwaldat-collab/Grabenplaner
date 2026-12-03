@@ -10,25 +10,40 @@ test('the Grabenweg page follows branch navigation and requires the existing tea
  vm.runInContext(functionSource('canOpenBranchWebgl'),context);
  assert.equal(context.canOpenBranchWebgl(),true);allowed=false;assert.equal(context.canOpenBranchWebgl(),false);
  allowed=true;locations=[{name:'Andere Filiale'}];assert.equal(context.canOpenBranchWebgl(),false);
- const page=section('branchWebglView');assert.match(page,/Maßstab, Höhe und Möbelpositionen vorläufig/);assert.match(page,/noch nicht vermessen/);
+ const page=section('branchWebglView');assert.match(page,/62 × 40 m/);assert.match(page,/3,80 m.*geschätzt/);assert.match(page,/noch nicht vermessen/);
  assert.match(read('index.html'),/data-view="branchWebgl"/);
 });
 
-test('traced concave footprint triangulates without changing its area and keeps all model dimensions explicitly provisional',()=>{
+test('the 62-by-40 m building follows the traced setbacks and keeps the height approximate',()=>{
  const S=require('../public/branch-webgl-scene'),model=S.create(),p=S.footprint;
  const area=Math.abs(p.reduce((sum,a,i)=>{const b=p[(i+1)%p.length];return sum+a[0]*b[1]-b[0]*a[1];},0))/2;
  const triangles=S.triangulate(p),covered=triangles.reduce((n,[i,j,k])=>n+Math.abs((p[j][0]-p[i][0])*(p[k][1]-p[i][1])-(p[j][1]-p[i][1])*(p[k][0]-p[i][0]))/2,0);
  assert.ok(Math.abs(area-covered)<1e-7);assert.equal(triangles.length,p.length-2);
- for(const name of ['opaque','glass','ceiling','lines'])assert.ok([...model[name]].every(Number.isFinite),name);
- assert.equal(model.assumptions.scaleVerified,false);assert.equal(model.assumptions.interiorLayoutVerified,false);assert.equal(model.assumptions.heightVerified,false);
+ for(const name of ['opaque','glass','shadows'])assert.ok(model[name].every(Number.isFinite),name);
+ for(const surface of model.surfaces)assert.ok(surface.vertices.every(Number.isFinite),surface.material);
+ const span=(polygon,axis)=>Math.max(...polygon.map(point=>point[axis]))-Math.min(...polygon.map(point=>point[axis]));
+ assert.equal(span(model.buildingFootprint,0),40);
+ assert.equal(span(model.buildingFootprint,1),62);
+ assert.ok(model.buildingFootprint.every(([x,z])=>S.contains(x,z,model.walkway)));
+ assert.ok(model.dimensions.ceiling<model.dimensions.height&&model.dimensions.height<=4);
+ assert.equal(model.assumptions.scaleVerified,true);assert.equal(model.assumptions.interiorLayoutVerified,false);assert.equal(model.assumptions.heightVerified,false);
+ for(const group of ['shopRoof','neighborRoof','ceiling']){
+  const surfaces=model.surfaces.filter(surface=>surface.group===group);
+  assert.ok(surfaces.length>0,group);
+  for(const {vertices} of surfaces){
+   for(let i=1;i<vertices.length;i+=5)assert.ok(vertices[i]<=4,group);
+  }
+ }
 });
 
 test('walking passes through the entrance while solid walls and furnishing stop swept movement',()=>{
- const S=require('../public/branch-webgl-scene'),model=S.create();let entrance=S.entranceView(2),wall={x:8,z:-2,yaw:Math.PI,pitch:0};
+ const S=require('../public/branch-webgl-scene'),model=S.create();let entrance=S.entranceView(2),wall={x:29,z:-2,yaw:Math.PI,pitch:0};
  for(let i=0;i<80;i++){entrance=S.move(model,entrance,0,1,.05);wall=S.move(model,wall,0,1,.05);}
  assert.ok(S.contains(entrance.x,entrance.z));assert.ok(entrance.x<S.entrance.center[0]-1);assert.ok(wall.z<-.24);
- let cabinet={...S.spawn(),x:6,z:3};for(let i=0;i<100;i++)cabinet=S.move(model,cabinet,0,1,.1,true);
- assert.ok(cabinet.z<4.36);assert.equal(S.blocked(model,S.spawn().x,S.spawn().z),false);
+ const printer=model.obstacles.find(obstacle=>obstacle.id==='canon-pro-2000-1');
+ let walker={x:(printer.minX+printer.maxX)/2,z:printer.maxZ+.85,yaw:0,pitch:0};
+ for(let i=0;i<100;i++)walker=S.move(model,walker,0,1,.1,true);
+ assert.ok(walker.z>printer.maxZ+.24);assert.equal(S.blocked(model,S.spawn().x,S.spawn().z),false);
 });
 
 test('the exterior first-person preset stands ten model metres from the parking-side entrance and looks directly at it',()=>{
@@ -40,16 +55,24 @@ test('the exterior first-person preset stands ten model metres from the parking-
  assert.ok(S.create().labels.some(label=>label.text==='EINGANG'));
 });
 
-test('the yellow shop boundary separates GP from Orion and keeps GP furniture on its own side',()=>{
+test('the solid partition spans the shop and blocks crossing to Orion along its full width',()=>{
  const S=require('../public/branch-webgl-scene'),model=S.create();
  const area=polygon=>Math.abs(polygon.reduce((n,a,i)=>{const b=polygon[(i+1)%polygon.length];return n+a[0]*b[1]-a[1]*b[0];},0))/2;
  assert.ok(Math.abs(area(model.footprint)+area(model.neighborFootprint)-area(model.buildingFootprint))<1e-7);
  assert.ok(area(model.footprint)<area(model.buildingFootprint)*.75);
  assert.ok(model.footprint.every(p=>p[1]<=model.tenancy.shopEnd));assert.ok(model.neighborFootprint.every(p=>p[1]>=model.tenancy.shopEnd));
  for(const fixture of model.obstacles){for(const x of[fixture.minX+.001,fixture.maxX-.001])for(const z of[fixture.minZ+.001,fixture.maxZ-.001])assert.ok(S.contains(x,z),fixture.id);}
- let walker={x:21.3,z:7.4,yaw:Math.PI,pitch:0};for(let i=0;i<60;i++)walker=S.move(model,walker,0,1,.1);
- assert.ok(walker.z<model.tenancy.shopEnd-.24);assert.ok(S.contains(walker.x,walker.z));assert.ok(model.labels.some(l=>l.text==='ORION'));
- assert.equal(model.assumptions.provisionalHeight,3.3);assert.equal(model.tenancy.dimensionsVerified,false);
+ const {from,to,height,thickness}=model.partition;
+ assert.ok(to[0]-from[0]>36);
+ assert.equal(height,model.dimensions.ceiling);
+ for(const x of [from[0]+.66,12,26,to[0]-.66]){
+  let walker={x,z:model.tenancy.shopEnd-.96,yaw:Math.PI,pitch:0};
+  for(let i=0;i<60;i++)walker=S.move(model,walker,0,1,.1);
+  assert.ok(walker.z<model.tenancy.shopEnd-thickness-.24);
+  assert.ok(S.contains(walker.x,walker.z));
+ }
+ assert.ok(model.labels.some(l=>l.text==='ORION'));
+ assert.equal(model.assumptions.provisionalHeight,3.80);assert.equal(model.tenancy.dimensionsVerified,false);
 });
 
 test('the wider open sliding door admits an off-centre walker and the street viewpoint faces south',()=>{
@@ -130,7 +153,7 @@ test('the two FineArt plotters use Canon dimensions and stop walking through the
     galleryVertices+=1;
     continue;
    }
-   assert.ok(px>=x&&px<=x+width&&py>0&&py<=height&&pz>=z&&pz<=z+depth);
+   assert.ok(px>=x-1e-5&&px<=x+width+1e-5&&py>0&&py<=height+1e-5&&pz>=z-1e-5&&pz<=z+depth+1e-5);
    depths.add(pz);
   }
   assert.ok(depths.size>2);
@@ -141,7 +164,7 @@ test('the two FineArt plotters use Canon dimensions and stop walking through the
 test('exterior geometry uses separate repeatable high-resolution materials',()=>{
  const model=require('../public/branch-webgl-scene').create(),materials=require('../public/branch-webgl-materials');
  assert.equal(materials.size,512);
- for(const name of ['road','parking','pavers','concrete','grass','paint','facade']){
+ for(const name of ['road','parking','worn','pavers','concrete','grass','paint','facade','bark','leaves']){
   const vertices=model.surfaces.find(surface=>surface.material===name).vertices;
   assert.ok(vertices.length>0&&vertices.length%15===0);
   assert.ok(vertices.every(Number.isFinite));
@@ -149,7 +172,12 @@ test('exterior geometry uses separate repeatable high-resolution materials',()=>
  const asphalt=materials.pixels('road');
  assert.equal(asphalt.length,512*512*4);
  assert.ok(asphalt.some((value,index)=>index%4===0&&value!==asphalt[0]));
- const index=read('index.html'),order=['materials','plotter','scene','map-data','map'].map(name=>index.indexOf('/branch-webgl-'+name+'.js'));
+ const fs=require('node:fs'),path=require('node:path');
+ for(const material of ['road','parking','worn','grass','ceiling','bark','leaves']){
+  const asset=materials.surfaces[material].asset;
+  assert.ok(fs.statSync(path.join(__dirname,'../public/assets/branch-webgl',asset+'.webp')).size>1000);
+ }
+ const index=read('index.html'),order=['materials','plotter','map-data','site','scene','map'].map(name=>index.indexOf('/branch-webgl-'+name+'.js'));
  order.push(index.indexOf('/branch-webgl.js'));
  assert.ok(order.every((position,i)=>position>=0&&(i===0||position>order[i-1])));
 });
@@ -157,7 +185,12 @@ test('exterior geometry uses separate repeatable high-resolution materials',()=>
 test('painted parking bays contain their parked vehicles without blocking the approaches to the shop',()=>{
  const scene=require('../public/branch-webgl-scene'),model=scene.create();
  const vehicles=model.exteriorObstacles.filter(obstacle=>obstacle.kind==='car');
- assert.equal(vehicles.length,4);
+ const row=vehicles.filter(vehicle=>vehicle.minX>41&&vehicle.maxX<49&&vehicle.minZ>0);
+ assert.ok(row.length>=6);
+ for(const vehicle of row){
+  assert.ok(vehicle.minX>=43.05&&vehicle.maxX<=48.45);
+  assert.ok(vehicle.minZ>10.8&&vehicle.maxZ<59);
+ }
  for(const vehicle of vehicles){
   const x=(vehicle.minX+vehicle.maxX)/2,z=(vehicle.minZ+vehicle.maxZ)/2;
   assert.ok(!scene.contains(x,z));

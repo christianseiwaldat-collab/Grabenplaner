@@ -1,7 +1,7 @@
 """Install the hash-bound scanner with a dependency-only wheel metadata repair.
 
-Semgrep 1.181.0 (and 1.184.0) pins vulnerable MCP/OpenTelemetry releases.
-Only six Requires-Dist fields and their wheel RECORD entry change. Python
+Semgrep 1.181.0 (and 1.184.0) pins vulnerable MCP/OpenTelemetry/wcmatch releases.
+Only seven Requires-Dist fields and their wheel RECORD entry change. Python
 sources, native binaries, entrypoints, version and scanner rules stay byte exact.
 The patched wheel participates in pip's normal, hash-required resolution.
 """
@@ -23,14 +23,16 @@ VERSION = '1.181.0'
 DIST = 'semgrep-' + VERSION + '.dist-info/'
 REPLACEMENTS = {
     'mcp==1.29.0': 'mcp==1.30.0',
-    'opentelemetry-api~=1.37.0': 'opentelemetry-api==1.45.1',
-    'opentelemetry-sdk~=1.37.0': 'opentelemetry-sdk==1.45.1',
+    'opentelemetry-api~=1.37.0': 'opentelemetry-api==1.45.2',
+    'opentelemetry-sdk~=1.37.0': 'opentelemetry-sdk==1.45.2',
     'opentelemetry-exporter-otlp-proto-http~=1.37.0':
-        'opentelemetry-exporter-otlp-proto-http==1.45.1',
+        'opentelemetry-exporter-otlp-proto-http==1.45.2',
     'opentelemetry-instrumentation-requests~=0.58b0':
-        'opentelemetry-instrumentation-requests==0.66b1',
+        'opentelemetry-instrumentation-requests==0.66b2',
     'opentelemetry-instrumentation-threading~=0.58b0':
-        'opentelemetry-instrumentation-threading==0.66b1',
+        'opentelemetry-instrumentation-threading==0.66b2',
+    # Semgrep only calls glob.globmatch(path, pattern, GLOBSTAR | DOTGLOB).
+    'wcmatch~=8.3': 'wcmatch~=11.2',
 }
 WHEEL_PREFIX = 'semgrep-1.181.0-cp310.cp311.cp312.cp313.cp314.py310.py311.py312.py313.py314-none-'
 ASSETS = {
@@ -40,7 +42,7 @@ ASSETS = {
             + WHEEL_PREFIX + 'manylinux_2_34_x86_64.whl',
         'bytes': 70540779,
         'sha256': 'c142ec04a2ed144970cb0a92f6877651dd3c088505eec737bb7f4db7ae5f0ffa',
-        'patchedSha256': '91e27645d3f7255b69441577f7196b49289e9bd313ce62996853ea9f3a17bde5',
+        'patchedSha256': 'faae90829e7cbccb5472112285ef4601a491c2ea9ce60eb1faf76a7f4e433c40',
     },
     'win32': {
         'filename': WHEEL_PREFIX + 'win_amd64.whl',
@@ -48,7 +50,7 @@ ASSETS = {
             + WHEEL_PREFIX + 'win_amd64.whl',
         'bytes': 58091264,
         'sha256': 'c3d7295bfd26f994231d82145888bd0a73ef0ad66ffb0c0341f0350a90ac3136',
-        'patchedSha256': 'b6ae83eb1fe2f143ee8309e2675001d83b61791356365ab3065c2945f41b760e',
+        'patchedSha256': '40994f996be7b28c5d5910eaadee09dc183304d50195399600241b349b351194',
     },
 }
 

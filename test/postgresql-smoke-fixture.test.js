@@ -19,3 +19,19 @@ test('invalid results and read errors are not mistaken for a free number',async(
  const error=new Error('synthetic read failure');await assert.rejects(unusedArticleNumber(async()=>{throw error;}),e=>e===error);
  await assert.rejects(unusedArticleNumber(async()=>({total:0,items:[]}),{randomInt:()=>1000000}),{code:'ERR_ASSERTION'});
 });
+test('fixture portal passwords satisfy the complete new-password policy even for draws without digit or symbol',()=>{
+ const {fixturePassword}=require('../server-tools/linux/recovery/lib/postgresql-smoke-fixture');
+ const {assertNewPassword}=require('../lib/portal-password-policy');
+ // Production 2026-12-02: a 40-character base64url draw without '-'/'_' failed fixture-create.
+ for(const [bytes,code] of [[Buffer.from('PostgreSQL Generalprobe 2026-1','latin1'),'PORTAL_PASSWORD_SPECIAL_REQUIRED'],[Buffer.alloc(30),'PORTAL_PASSWORD_DIGIT_REQUIRED']]){
+  assert.equal(bytes.length,30);assert.throws(()=>assertNewPassword(bytes.toString('base64url')),{code});
+  for(const pick of [0,9,3]){
+   const value=fixturePassword({randomBytes:size=>{assert.equal(size,30);return bytes;},randomInt:limit=>Math.min(pick,limit-1)});
+   assert.equal(value.slice(0,40),bytes.toString('base64url'));assert.equal(assertNewPassword(value).accepted,true);
+  }
+ }
+ for(let attempt=0;attempt<2000;attempt++){
+  const value=fixturePassword();
+  assert.match(value,/^[A-Za-z0-9_-]{40}[0-9][-._~]$/);assert.equal(assertNewPassword(value).accepted,true,value);
+ }
+});
