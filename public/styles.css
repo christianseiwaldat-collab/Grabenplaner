@@ -7768,3 +7768,95 @@ html[data-active-page-theme="dark"] .custom-work-rule-sticky-actions {
 .manual-drive-backup-table td small { display:block; overflow-wrap:anywhere; }
 #manualDriveBackupStatus[data-state="error"],#manualDriveBackupDeleteStatus[data-state="error"] { color:var(--danger,#b42318); }
 #manualDriveBackupJobStatus:empty { display:none; }
+
+/* ===== Einstellungen: einheitliches Layout =====
+   One type scale, spacing and card rhythm for every settings tab. Earlier
+   per-tab overrides shrank descriptions and labels to 8-9px; this block comes
+   last and restores readable, consistent sizes. Colours stay on the theme
+   variables so the dark page theme follows automatically. */
+#settingsView { --settings-pad:16px; --settings-radius:14px; }
+#settingsView > .settings-header {
+  position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 20px;
+  margin:-12px -14px 16px; padding:12px 14px; border-radius:0 0 16px 16px;
+  background:color-mix(in srgb,var(--bg,#f6f3ec) 88%,transparent); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+}
+#settingsView > .settings-header h1 { margin:2px 0 0; line-height:1.15; }
+#settingsView .settings-header-actions { flex-wrap:wrap; gap:10px; }
+#settingsView #settingsSaveStatus:not(:empty) {
+  display:inline-flex; align-items:center; gap:7px; min-height:32px; padding:5px 12px; border:1px solid var(--line); border-radius:999px;
+  color:var(--muted); background:var(--surface); font-size:12px; font-weight:650; line-height:1.3; white-space:nowrap;
+}
+#settingsView #settingsSaveStatus:not(:empty)::before { content:""; flex:none; width:8px; height:8px; border-radius:50%; background:currentColor; }
+#settingsView #settingsSaveStatus[data-state="saved"] { color:var(--green); border-color:color-mix(in srgb,var(--green) 30%,var(--line)); }
+#settingsView #settingsSaveStatus:is([data-state="changed"],[data-state="saving"]) { color:#9a5b00; border-color:#f0c879; background:#fff7e6; }
+#settingsView #settingsSaveStatus[data-state="error"] { color:var(--danger,#a23329); border-color:color-mix(in srgb,var(--danger,#a23329) 40%,var(--line)); }
+#settingsView #saveSettingsButton:disabled { opacity:.55; cursor:not-allowed; }
+
+/* Tab navigation: one row, readable labels, clear active state. */
+#settingsView > .settings-tabs { gap:4px; margin-bottom:18px; padding:5px; scroll-snap-type:x proximity; scrollbar-width:thin; }
+#settingsView > .settings-tabs .settings-tab {
+  flex:1 0 auto; min-width:max-content; height:38px; padding:0 16px; scroll-snap-align:start;
+  font-size:12px; font-weight:700; letter-spacing:0; transition:background .15s ease,color .15s ease;
+}
+#settingsView > .settings-tabs .settings-tab:hover:not(.active) { color:var(--ink); background:color-mix(in srgb,var(--surface) 70%,transparent); }
+#settingsView > .settings-tabs .settings-tab:focus-visible { outline:2px solid var(--green); outline-offset:-2px; }
+#settingsView > .settings-tabs .settings-tab.active { box-shadow:0 3px 12px rgba(34,54,46,.1), inset 0 -2px 0 var(--green); }
+
+/* Cards. (The packed two-column grid keeps its own 1px row rhythm.) */
+#settingsView .settings-card { border-radius:var(--settings-radius); }
+#settingsView :is(.settings-field-disclosure-summary,.settings-accordion > summary) {
+  grid-template-columns:36px minmax(0,1fr) 28px; gap:12px; min-height:68px; padding:13px var(--settings-pad);
+}
+#settingsView :is(.settings-field-disclosure-summary,.settings-accordion > summary) .card-icon {
+  flex-basis:36px; width:36px; height:36px; border-radius:10px; font-size:9px; letter-spacing:0;
+}
+#settingsView :is(.settings-field-disclosure-summary,.settings-accordion > summary) h2 { margin:0; font-size:14px; line-height:1.35; }
+#settingsView :is(.settings-field-disclosure-summary,.settings-accordion > summary) p { margin:3px 0 0; color:var(--muted); font-size:12px; line-height:1.45; }
+#settingsView .settings-field-disclosure-chevron { width:28px; height:28px; font-size:20px; }
+#settingsView .settings-section .settings-accordion-copy strong { font-size:14px; font-weight:750; line-height:1.35; }
+#settingsView .settings-section .settings-accordion-copy small { margin-top:3px; color:var(--muted); font-size:12px; line-height:1.45; }
+#settingsView :is(.settings-field-disclosure-summary h2,.settings-accordion > summary h2) { font-weight:750; }
+/* Half-width cards read better as one column of setting rows. */
+#settingsView #generalSettings #viewBehaviorSettingsCard > .settings-field-disclosure-body { grid-template-columns:minmax(0,1fr); }
+#settingsView .settings-field-disclosure-summary:focus-visible { outline:2px solid var(--green); outline-offset:-2px; }
+#settingsView :is(.settings-field-disclosure-body,.settings-accordion-body) { gap:12px; padding:var(--settings-pad); }
+#settingsView .card-heading h2 { font-size:14px; line-height:1.35; }
+#settingsView .card-heading p { color:var(--muted); font-size:12px; line-height:1.45; }
+
+/* Form rows: labels, hints and controls on one scale. */
+#settingsView .settings-section .field > span:first-child { margin-bottom:5px; font-size:12px; font-weight:650; line-height:1.35; }
+#settingsView .settings-section .field > small { font-size:11.5px; line-height:1.45; color:var(--muted); }
+#settingsView .settings-section :is(.field input:not([type="checkbox"]):not([type="radio"]),.field select,.field textarea) { min-height:38px; font-size:13px; }
+#settingsView .settings-section .switch-row { gap:14px; padding:11px 13px; border:1px solid var(--line); border-radius:10px; background:var(--surface-soft); }
+#settingsView .settings-section :is(.settings-field-disclosure-body,.settings-accordion-body) > .switch-row { margin:0; }
+#settingsView .settings-section .switch-row strong { font-size:12.5px; line-height:1.4; }
+#settingsView .settings-section .switch-row small { margin-top:2px; color:var(--muted); font-size:11.5px; line-height:1.45; }
+#settingsView .settings-section .settings-note { color:var(--muted); font-size:11.5px; line-height:1.5; }
+#settingsView .settings-section .form-actions-inline { gap:10px; }
+#settingsView .settings-section .settings-grid { gap:14px 16px; }
+#settingsView .settings-section .settings-grid > .field { margin:0; }
+#settingsView .settings-section :is(.primary-button,.secondary-button) { font-size:12px; }
+
+html[data-active-page-theme="dark"] #settingsView > .settings-header { background:color-mix(in srgb,#111916 88%,transparent); }
+html[data-active-page-theme="dark"] #settingsView #settingsSaveStatus:not(:empty) { background:var(--surface); border-color:var(--line); }
+html[data-active-page-theme="dark"] #settingsView #settingsSaveStatus[data-state="saved"] { color:#79d0ad; }
+html[data-active-page-theme="dark"] #settingsView #settingsSaveStatus:is([data-state="changed"],[data-state="saving"]) { color:#f5c46b; border-color:#6b5320; background:#2a2416; }
+
+@media (max-width:820px) {
+  #settingsView > .settings-header { margin:-8px -10px 14px; padding:10px; }
+  #settingsView > .settings-tabs .settings-tab { flex:0 0 auto; padding:0 14px; }
+}
+@media (max-width:600px) {
+  #settingsView > .settings-header { position:static; display:block; }
+  #settingsView .settings-header-actions { justify-content:flex-start; margin-top:10px; }
+  #settingsView .settings-header-actions #saveSettingsButton { flex:1 1 100%; }
+  /* All areas stay visible on phones instead of hiding the active tab in a scroller. */
+  #settingsView > .settings-tabs { flex-wrap:wrap; overflow:visible; }
+  #settingsView > .settings-tabs .settings-tab { flex:1 1 calc(50% - 4px); min-width:0; padding:0 8px; white-space:normal; line-height:1.2; }
+  #settingsView :is(.settings-field-disclosure-summary,.settings-accordion > summary) { grid-template-columns:32px minmax(0,1fr) 26px; gap:10px; padding:12px; }
+  #settingsView :is(.settings-field-disclosure-body,.settings-accordion-body) { padding:12px; }
+}
+@media (pointer:coarse) {
+  #settingsView > .settings-tabs .settings-tab { height:42px; }
+  #settingsView .settings-section .switch-row input[type="checkbox"] { min-width:22px; min-height:22px; }
+}
