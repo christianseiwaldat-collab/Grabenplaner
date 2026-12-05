@@ -104,7 +104,8 @@ test('the photographed shop front: entrance beside Orion, banners towards the co
   }
   const north = scene.labels.filter(label => label.points.every(point => point[2] < 0 && point[2] > -.4));
   assert.equal(north.length, 8, 'banner wall along the Grabenweg');
-  for (const label of scene.labels.filter(item => Materials.facadeArt[item.theme])) {
+  // Repeating patterns and product prints are allowed to stretch over differently sized surfaces.
+  for (const label of scene.labels.filter(item => Materials.facadeArt[item.theme] && !Materials.facadeArt[item.theme].stretch)) {
     const [width, height] = Materials.facadeArt[label.theme].metres, [a, b, , d] = label.points;
     assert.ok(Math.abs(Math.hypot(b[0] - a[0], b[2] - a[2]) - width) < .07, label.theme + ' width');
     assert.ok(Math.abs(d[1] - a[1] - height) < .07, label.theme + ' height');
@@ -198,7 +199,7 @@ test('the corner right of the staff door follows the interior photographs', () =
   const scene = Scene.create(), Materials = require('../public/branch-webgl-materials');
   const themes = new Set(scene.labels.map(label => label.theme));
   for (const theme of ['exit-sign', 'poster-passbild', 'poster-bewerbung', 'nature-band', 'dji-screen', 'dji-lightbox',
-    'counter-front', 'dnp-ds620', 'dnp-ds40', 'flyer-digital']) assert.ok(themes.has(theme), theme);
+    'counter-end', 'qr-card', 'dji-strip', 'dji-lightbox-valley', 'box-flash', 'dnp-ds620', 'dnp-ds40', 'flyer-digital']) assert.ok(themes.has(theme), theme);
   // The curtain closes the niche between the staff door and the tripod wall.
   assert.equal(Scene.blocked(scene, 16.7, 2.12, .1), true);
   assert.equal(Scene.blocked(scene, 16.7, 2.7, .25), false);
@@ -230,4 +231,20 @@ test('the corner right of the staff door follows the interior photographs', () =
   let darkest = 255, brightest = 0;
   for (let i = 0; i < pixels.length; i += 4 * 97) { darkest = Math.min(darkest, pixels[i]); brightest = Math.max(brightest, pixels[i]); }
   assert.ok(brightest > 225 && darkest < 200);
+});
+
+test('the Tab floor plan lists walls, openings and furniture with their stored positions', () => {
+  const scene = Scene.create(), plan = Scene.floorPlan(scene);
+  assert.ok(Math.abs(plan.area - Scene.polygonArea(scene.footprint)) < .01 && plan.area > 300 && plan.area < 420);
+  const names = plan.items.map(item => item.name);
+  for (const name of ['Stativwand', 'Glasvitrinen', 'DJI-Insel', 'Kassa', 'Werbeständer', 'Canon imagePROGRAF PRO-2000']) assert.ok(names.includes(name), name);
+  assert.equal(plan.items.filter(item => item.movable).length, 4);
+  assert.equal(plan.entrance.width, scene.entrance.width);
+  assert.equal(plan.staffDoor.open, false);
+  // A pushed plotter and an opened staff door show up in the plan.
+  Scene.applyLayout(scene, { version: 1, movables: { 'canon-pro-2000-1': [0, 1.2] }, staffDoorOpen: true });
+  const moved = Scene.floorPlan(scene), plotter = moved.items.find(item => item.id === 'canon-pro-2000-1');
+  assert.ok(Math.abs(plotter.minZ - plan.items.find(item => item.id === 'canon-pro-2000-1').minZ - 1.2) < 1e-9);
+  assert.equal(moved.staffDoor.open, true);
+  assert.equal(typeof require('../public/branch-webgl').createFloorPlan, 'function');
 });

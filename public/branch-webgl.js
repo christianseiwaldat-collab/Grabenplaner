@@ -206,6 +206,356 @@
       gl_FragColor=vec4(distanceTint(color,depth),vehicle ? 1.0 : pixel.a);
     }`;
 
+  // Floor plan window opened with Tab, styled after Windows 11 (Mica surface, rounded corners,
+  // caption buttons). Built lazily from safe DOM nodes; the drawing is a 2D canvas.
+  const pixelsPerMetre = 96 / .0254;
+  const decimal = (value, digits = 2) => Number(value).toLocaleString('de-AT', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  function createFloorPlan({ doc, win, scene, host, getPlayer, onClose }) {
+    const state = { area: 'shop', grid: true, building: true, furniture: true, labels: true };
+    const off = [];
+    let shell = null, frame = null, canvas = null, ctx = null, info = null, summary = null, clock = null, scaleInput = null;
+    let timer = 0, selected = null, view = null, drag = null, fitted = false, data = null;
+    const on = (target, type, fn, options) => { target.addEventListener(type, fn, options); off.push(() => target.removeEventListener(type, fn, options)); };
+    const el = (tag, className, text) => {
+      const node = doc.createElement(tag);
+      if (className) node.className = className;
+      if (text != null) node.textContent = text;
+      return node;
+    };
+    const button = (text, className, label) => {
+      const node = el('button', 'w11-button' + (className ? ' ' + className : ''), text);
+      node.type = 'button';
+      if (label) { node.title = label; node.setAttribute('aria-label', label); }
+      return node;
+    };
+    function field(label, choices, value, change) {
+      const wrap = el('label', 'w11-field'), input = el('select', 'w11-select');
+      for (const [key, text] of choices) { const option = el('option', '', text); option.value = key; input.append(option); }
+      input.value = value;
+      on(input, 'change', () => change(input.value));
+      wrap.append(el('span', 'w11-field-label', label), input);
+      return { wrap, input };
+    }
+    function toggle(label, key) {
+      const wrap = el('label', 'w11-check'), input = el('input');
+      input.type = 'checkbox';
+      input.checked = state[key];
+      on(input, 'change', () => { state[key] = input.checked; draw(); });
+      wrap.append(input, el('span', '', label));
+      return wrap;
+    }
+    function build() {
+      shell = el('div', 'w11-plan-overlay');
+      frame = el('div', 'w11-window');
+      frame.setAttribute('role', 'dialog');
+      frame.setAttribute('aria-modal', 'true');
+      frame.setAttribute('aria-label', 'Grundriss Filiale 18');
+      const title = el('div', 'w11-titlebar'), captions = el('div', 'w11-captions');
+      const icon = el('span', 'w11-app-icon');
+      icon.setAttribute('aria-hidden', 'true');
+      const minimize = button('', 'w11-caption w11-minimize', 'Minimieren');
+      const maximize = button('', 'w11-caption w11-maximize', 'Maximieren');
+      const close = button('', 'w11-caption w11-close', 'Schließen');
+      captions.append(minimize, maximize, close);
+      title.append(icon, el('span', 'w11-title', 'Grundriss – Filiale 18 · Grabenweg 2'), captions);
+      on(minimize, 'click', hide);
+      on(close, 'click', hide);
+      const toggleSize = () => {
+        const big = frame.classList.toggle('w11-maximized');
+        maximize.setAttribute('aria-label', big ? 'Wiederherstellen' : 'Maximieren');
+        maximize.title = big ? 'Wiederherstellen' : 'Maximieren';
+        win.requestAnimationFrame(() => { fit(); });
+      };
+      on(maximize, 'click', toggleSize);
+      on(title, 'dblclick', event => { if (!event.target.closest('button')) toggleSize(); });
+
+      const commands = el('div', 'w11-commandbar');
+      const area = field('Bereich', [['shop', 'Filiale 18'], ['building', 'Gesamtgebäude']], state.area, value => { state.area = value; fit(); });
+      const scale = field('Planmaßstab', [['fit', 'Einpassen'], ['50', '1:50'], ['100', '1:100'], ['200', '1:200'], ['500', '1:500']], 'fit',
+        value => { if (value === 'fit') fit(); else { view.scale = pixelsPerMetre / Number(value); draw(); } });
+      scaleInput = scale.input;
+      const fitButton = button('Einpassen'), centre = button('Auf meinen Standort'), full = button('Vollbild');
+      on(fitButton, 'click', fit);
+      on(centre, 'click', () => { const p = getPlayer(); view.cx = p.x; view.cz = p.z; draw(); });
+      on(full, 'click', () => {
+        if (doc.fullscreenElement === shell) doc.exitFullscreen?.();
+        else shell.requestFullscreen?.()?.catch?.(() => {});
+      });
+      commands.append(area.wrap, scale.wrap, el('span', 'w11-divider'), fitButton, centre, full);
+      const layers = el('div', 'w11-commandbar w11-layers');
+      const floors = el('div', 'w11-segmented'), ground = button('EG', 'w11-segment', 'Erdgeschoss');
+      ground.setAttribute('aria-pressed', 'true');
+      floors.append(ground);
+      layers.append(el('span', 'w11-field-label', 'Stockwerk'), floors, el('span', 'w11-divider'), el('span', 'w11-field-label', 'Anzeigen'),
+        toggle('Gesamtgebäude', 'building'), toggle('Raster', 'grid'), toggle('Einrichtung', 'furniture'), toggle('Beschriftung', 'labels'));
+
+      const body = el('div', 'w11-body'), main = el('div', 'w11-main');
+      const stage = el('div', 'w11-card w11-stage');
+      canvas = el('canvas', 'w11-plan-canvas');
+      canvas.tabIndex = 0;
+      canvas.setAttribute('role', 'img');
+      canvas.setAttribute('aria-label', 'Grundriss des Erdgeschosses der Filiale 18 mit Einrichtung und Standort');
+      stage.append(canvas);
+      const legendCard = el('div', 'w11-card w11-legend-card'), legend = el('div', 'w11-legend');
+      for (const [kind, text] of [['wall', 'Außenwand'], ['partition', 'Trennwand ORION'], ['glass', 'Glasfront'], ['door', 'Tür mit Aufschlag'],
+        ['curtain', 'Vorhang'], ['furniture', 'Einrichtung'], ['movable', 'verschiebbar (E)'], ['you', 'Standort']]) {
+        const item = el('span', 'w11-legend-item');
+        item.append(el('i', 'w11-swatch w11-swatch-' + kind), doc.createTextNode(text));
+        legend.append(item);
+      }
+      summary = el('p', 'w11-summary');
+      legendCard.append(legend, el('p', 'w11-hint', 'Einrichtung anklicken · Mausrad zoomt · Ziehen verschiebt · Pfeiltasten verschieben · + und − zoomen'), summary);
+      main.append(stage, legendCard);
+      info = el('aside', 'w11-card w11-info');
+      info.setAttribute('aria-live', 'polite');
+      body.append(main, info);
+      const status = el('div', 'w11-statusbar');
+      clock = el('span', 'w11-clock');
+      status.append(el('span', '', 'Tab oder Esc schließt den Grundriss'), clock);
+      frame.append(title, commands, layers, body, status);
+      shell.append(frame);
+      ctx = canvas.getContext('2d');
+
+      on(shell, 'keydown', event => {
+        if (event.key === 'Escape' || (event.key === 'Tab' && !event.shiftKey)) { event.preventDefault(); event.stopPropagation(); hide(); }
+      });
+      on(shell, 'pointerdown', event => { if (event.target === shell) hide(); });
+      on(canvas, 'wheel', event => {
+        event.preventDefault();
+        const r = canvas.getBoundingClientRect(), before = toWorld(event.clientX - r.left, event.clientY - r.top);
+        view.scale = Math.max(2, Math.min(400, view.scale * Math.exp(-Math.max(-100, Math.min(100, event.deltaY)) * .002)));
+        const after = toWorld(event.clientX - r.left, event.clientY - r.top);
+        view.cx += before[0] - after[0];
+        view.cz += before[1] - after[1];
+        scaleInput.value = 'fit';
+        draw();
+      }, { passive: false });
+      on(canvas, 'pointerdown', event => {
+        if (event.button !== 0) return;
+        drag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: 0 };
+        canvas.setPointerCapture?.(event.pointerId);
+        canvas.focus({ preventScroll: true });
+      });
+      on(canvas, 'pointermove', event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+        drag.moved += Math.hypot(dx, dy);
+        view.cx -= dx / view.scale;
+        view.cz -= dy / view.scale;
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        draw();
+      });
+      on(canvas, 'pointerup', event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const click = drag.moved < 4;
+        drag = null;
+        if (!click) return;
+        const r = canvas.getBoundingClientRect(), [x, z] = toWorld(event.clientX - r.left, event.clientY - r.top);
+        const hits = data.items.filter(item => x >= item.minX && x <= item.maxX && z >= item.minZ && z <= item.maxZ);
+        selected = hits.sort((a, b) => a.width * a.depth - b.width * b.depth)[0]?.id ?? null;
+        draw();
+      });
+      on(canvas, 'pointercancel', () => { drag = null; });
+      on(canvas, 'keydown', event => {
+        const step = 40 / view.scale;
+        const moves = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+        if (moves[event.key]) { view.cx += moves[event.key][0]; view.cz += moves[event.key][1]; }
+        else if (event.key === '+' || event.key === '=') view.scale = Math.min(400, view.scale * 1.2);
+        else if (event.key === '-') view.scale = Math.max(2, view.scale / 1.2);
+        else return;
+        event.preventDefault();
+        draw();
+      });
+      on(win, 'resize', () => { if (shell?.isConnected) draw(); });
+    }
+    function toWorld(px, py) {
+      const r = canvas.getBoundingClientRect();
+      return [view.cx + (px - r.width / 2) / view.scale, view.cz + (py - r.height / 2) / view.scale];
+    }
+    function bounds() {
+      data = Scene.floorPlan(scene);
+      const points = state.area === 'building' ? data.building : [...data.footprint, [42.2, 6], [42.2, 11.4]];
+      const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
+      return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+    }
+    function fit() {
+      if (!canvas) return;
+      const r = canvas.getBoundingClientRect(), [x0, z0, x1, z1] = bounds();
+      view = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, scale: Math.max(2, Math.min((r.width - 70) / (x1 - x0), (r.height - 70) / (z1 - z0))) };
+      if (scaleInput) scaleInput.value = 'fit';
+      draw();
+    }
+    function palette() {
+      const dark = shell?.dataset.theme === 'dark';
+      return dark ? {
+        paper: '#1f1f1f', grid: '#2c2c2c', gridStrong: '#3a3a3a', neighbor: '#2a2a2a', neighborLine: '#555', floor: '#2b2b2b',
+        wall: '#e6e6e6', partition: '#9a9a9a', glass: '#60cdff', door: '#d0d0d0', curtain: '#c8a27a', furniture: '#3a3a3a',
+        furnitureLine: '#8a8a8a', movable: '#1c3b55', movableLine: '#60cdff', text: '#f3f3f3', muted: '#a8a8a8', accent: '#60cdff',
+      } : {
+        paper: '#fbfbfb', grid: '#efefef', gridStrong: '#e0e0e0', neighbor: '#efefee', neighborLine: '#b8b8b8', floor: '#ffffff',
+        wall: '#1b1b1b', partition: '#5f6368', glass: '#0078d4', door: '#3b3b3b', curtain: '#9b7653', furniture: '#ececec',
+        furnitureLine: '#6b6b6b', movable: '#deecf9', movableLine: '#005fb8', text: '#1b1b1b', muted: '#616161', accent: '#005fb8',
+      };
+    }
+    function draw() {
+      if (!ctx || !view) return;
+      data = Scene.floorPlan(scene);
+      const r = canvas.getBoundingClientRect(), ratio = win.devicePixelRatio || 1;
+      const W = Math.max(1, r.width), H = Math.max(1, r.height);
+      if (canvas.width !== Math.round(W * ratio) || canvas.height !== Math.round(H * ratio)) {
+        canvas.width = Math.round(W * ratio);
+        canvas.height = Math.round(H * ratio);
+      }
+      const c = palette(), s = view.scale, font = '"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif';
+      const P = ([x, z]) => [(x - view.cx) * s + W / 2, (z - view.cz) * s + H / 2];
+      const path = polygon => { ctx.beginPath(); polygon.forEach((point, i) => ctx[i ? 'lineTo' : 'moveTo'](...P(point))); ctx.closePath(); };
+      const line = (a, b, color, width, dash = []) => {
+        ctx.beginPath(); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.moveTo(...P(a)); ctx.lineTo(...P(b)); ctx.stroke(); ctx.setLineDash([]);
+      };
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.fillStyle = c.paper;
+      ctx.fillRect(0, 0, W, H);
+      if (state.grid) {
+        const step = s > 14 ? 1 : 5, [x0, z0] = toWorld(0, 0), [x1, z1] = toWorld(W, H);
+        for (let x = Math.floor(x0 / step) * step; x <= x1; x += step) line([x, z0], [x, z1], x % 5 ? c.grid : c.gridStrong, 1);
+        for (let z = Math.floor(z0 / step) * step; z <= z1; z += step) line([x0, z], [x1, z], z % 5 ? c.grid : c.gridStrong, 1);
+      }
+      if (state.building) {
+        path(data.neighbor); ctx.fillStyle = c.neighbor; ctx.fill(); ctx.strokeStyle = c.neighborLine; ctx.lineWidth = 1; ctx.stroke();
+      }
+      path(data.footprint); ctx.fillStyle = c.floor; ctx.fill();
+      const wall = Math.max(2, .24 * s);
+      ctx.lineJoin = 'miter';
+      path(data.footprint); ctx.strokeStyle = c.wall; ctx.lineWidth = wall; ctx.stroke();
+      line(...data.partition, c.partition, wall);
+      // Openings: glass front with sliding door, staff door with its swing.
+      const [g0, g1] = data.glass;
+      line([40, g0[1]], [40, g1[1]], c.floor, wall + 2);
+      line([g0[0], g0[1]], [40, g0[1]], c.wall, wall * .7);
+      line([g1[0], g1[1]], [40, g1[1]], c.wall, wall * .7);
+      for (const offset of [-.03, .03]) line([g0[0] + offset, g0[1]], [g1[0] + offset, g1[1]], c.glass, Math.max(1.2, .025 * s));
+      const half = data.entrance.width / 2, ez = data.entrance.center[1];
+      line([g0[0] - .08, ez - half], [g0[0] - .08, ez + .1], c.glass, Math.max(2, .05 * s));
+      line([g0[0] + .08, ez - .1], [g0[0] + .08, ez + half], c.glass, Math.max(2, .05 * s));
+      const door = data.staffDoor, [hx, hz] = door.hinge;
+      line([hx - door.clear + .055 * 2, hz], [hx, hz], c.floor, wall + 2);
+      const angle = door.open ? Math.PI / 2 : 0;
+      line([hx, hz], [hx - door.width * Math.cos(angle), hz - door.width * Math.sin(angle)], c.door, Math.max(1.5, .05 * s));
+      ctx.beginPath(); ctx.setLineDash([4, 3]); ctx.strokeStyle = c.door; ctx.lineWidth = 1;
+      ctx.arc(...P([hx, hz]), door.width * s, Math.PI, Math.PI * 1.5); ctx.stroke(); ctx.setLineDash([]);
+      // Curtain as a wavy line.
+      const [c0, c1] = data.curtain;
+      ctx.beginPath(); ctx.strokeStyle = c.curtain; ctx.lineWidth = Math.max(1.5, .04 * s);
+      for (let t = 0; t <= 1.0001; t += .01) {
+        const x = c0[0] + (c1[0] - c0[0]) * t, z = c0[1] + Math.sin(t * Math.PI * 16) * .05;
+        ctx[t ? 'lineTo' : 'moveTo'](...P([x, z]));
+      }
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (state.labels) {
+        ctx.fillStyle = c.muted;
+        ctx.font = '600 ' + Math.max(11, Math.min(18, s * .5)) + 'px ' + font;
+        ctx.fillText('Verkauf · ' + decimal(data.area) + ' m²', ...P([29, 7.2]));
+        ctx.font = Math.max(10, Math.min(13, s * .32)) + 'px ' + font;
+        ctx.fillText('Lager', ...P([16.7, 1.1]));
+        if (state.building) ctx.fillText('ORION und weitere Mieter', ...P([20, 20]));
+      }
+      if (state.furniture) {
+        for (const item of data.items) {
+          const [x0, y0] = P([item.minX, item.minZ]), w = (item.maxX - item.minX) * s, h = (item.maxZ - item.minZ) * s;
+          const chosen = item.id === selected;
+          ctx.fillStyle = chosen ? (c.accent + '55') : item.movable ? c.movable : c.furniture;
+          ctx.strokeStyle = chosen ? c.accent : item.movable ? c.movableLine : c.furnitureLine;
+          ctx.lineWidth = chosen ? 2.5 : 1;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, w, h, Math.min(4, w / 4, h / 4)) : ctx.rect(x0, y0, w, h);
+          ctx.fill(); ctx.stroke();
+          if (state.labels && Math.max(w, h) > 46) {
+            ctx.save();
+            ctx.translate(x0 + w / 2, y0 + h / 2);
+            if (h > w * 1.6) ctx.rotate(-Math.PI / 2);
+            ctx.fillStyle = c.text;
+            ctx.font = '600 ' + Math.max(10, Math.min(13, s * .28)) + 'px ' + font;
+            ctx.fillText(item.name.replace('Canon imagePROGRAF ', ''), 0, 0, Math.max(w, h) - 6);
+            ctx.restore();
+          }
+        }
+      }
+      // Standpoint with viewing direction.
+      const player = getPlayer(), [px, py] = P([player.x, player.z]), fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+      ctx.beginPath(); ctx.moveTo(px, py);
+      for (const turn of [-.45, .45]) {
+        const c2 = Math.cos(turn), s2 = Math.sin(turn);
+        ctx.lineTo(px + (fx * c2 - fz * s2) * 34, py + (fx * s2 + fz * c2) * 34);
+      }
+      ctx.closePath(); ctx.fillStyle = 'rgba(196,43,28,.18)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(px, py, 6, 0, Math.PI * 2); ctx.fillStyle = '#c42b1c'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+      // North arrow and scale bar.
+      ctx.fillStyle = c.text; ctx.font = '600 12px ' + font;
+      ctx.fillText('N', W - 30, 20);
+      ctx.beginPath(); ctx.moveTo(W - 30, 30); ctx.lineTo(W - 37, 50); ctx.lineTo(W - 30, 45); ctx.lineTo(W - 23, 50); ctx.closePath(); ctx.fill();
+      const nice = [1, 2, 5, 10, 20, 50].find(length => length * s >= 70) ?? 50, barW = nice * s;
+      ctx.fillStyle = c.paper + 'dd'; ctx.fillRect(W - barW - 34, H - 42, barW + 24, 30);
+      ctx.fillStyle = c.text; ctx.fillRect(W - barW - 22, H - 22, barW, 4);
+      ctx.font = '11px ' + font; ctx.textAlign = 'left';
+      ctx.fillText('1:' + Math.round(pixelsPerMetre / s), W - barW - 22, H - 32);
+      ctx.textAlign = 'right'; ctx.fillText(nice + ' m', W - 22, H - 32);
+      describe(player);
+    }
+    function describe(player) {
+      const items = data.items, chosen = items.find(item => item.id === selected);
+      summary.textContent = 'Erdgeschoss: ' + decimal(data.area) + ' m² Filialfläche (Außenmaß) · ' + items.length + ' Einrichtungsgegenstände · lichte Höhe ' + decimal(data.ceiling) + ' m';
+      const list = entries => { const ul = el('ul', 'w11-list'); for (const text of entries) ul.append(el('li', '', text)); return ul; };
+      const nodes = [el('h2', 'w11-info-title', 'Erdgeschoss'), el('p', 'w11-info-subtitle', 'Filiale 18 · Grabenweg 2 · ca. 1 m unter der Straße'),
+        list([
+          'Filialfläche ' + decimal(data.area) + ' m² (Außenmaß)',
+          'Eingang: ' + data.entrance.type + ' ' + decimal(data.entrance.width) + ' m in der Glasfront',
+          'Personaltür ' + decimal(data.staffDoor.clear) + ' m · ' + (data.staffDoor.open ? 'offen' : 'geschlossen'),
+          'Standort: ' + decimal(player.x, 1) + ' m Ost · ' + decimal(player.z, 1) + ' m Süd',
+        ])];
+      if (chosen) {
+        nodes.push(el('h3', 'w11-info-heading', chosen.name), list([
+          'Größe ' + decimal(chosen.width) + ' × ' + decimal(chosen.depth) + ' m',
+          'Lage ' + decimal(chosen.minX, 1) + ' m Ost · ' + decimal(chosen.minZ, 1) + ' m Süd',
+          chosen.movable ? 'Mit E verschiebbar · Position wird im Browser gespeichert' : 'Fest aufgestellt',
+        ]));
+      } else {
+        nodes.push(el('p', 'w11-info-hint', 'Einrichtung im Plan anklicken, um Größe und Lage zu sehen.'));
+      }
+      info.replaceChildren(...nodes);
+    }
+    function tick() {
+      if (clock) clock.textContent = new Date().toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit' });
+    }
+    function show() {
+      if (!shell) build();
+      const theme = host.closest?.('[data-page-theme]')?.getAttribute('data-page-theme');
+      shell.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+      (doc.fullscreenElement || doc.body).append(shell);
+      tick();
+      timer = win.setInterval(tick, 15000);
+      if (!fitted) { fitted = true; fit(); } else draw();
+      canvas.focus({ preventScroll: true });
+    }
+    function hide() {
+      if (!shell?.isConnected) return;
+      if (doc.fullscreenElement === shell) doc.exitFullscreen?.();
+      shell.remove();
+      win.clearInterval(timer);
+      drag = null;
+      onClose?.();
+    }
+    return {
+      get open() { return !!shell?.isConnected; },
+      show, hide,
+      toggle() { if (shell?.isConnected) hide(); else show(); },
+      destroy() { hide(); for (const stop of off) stop(); off.length = 0; shell = null; },
+    };
+  }
+
   function mount(root){
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
@@ -218,6 +568,8 @@
     Scene.applyLayout(scene, readLayout());
     const movableParts = [], movableNames = { 'customer-stand': 'Werbeständer', plotter: 'Plotter' };
     let carried = null;
+    const floorPlan = createFloorPlan({ doc, win, scene, host: root, getPlayer: () => player,
+      onClose: () => { if (active) { canvas.focus({ preventScroll: true }); announce('Grundriss geschlossen'); } } });
     let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=initialTarget(),player=Scene.spawn(),mapWorkspace=null;
     let draggedCanvas = false;
     const keys=new Set(),disposers=[],buffers=[],textures=[],parts={},labelParts=[],surfaceParts=[];
@@ -682,6 +1034,7 @@
       if(!active||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
       const owns=doc.activeElement===canvas||doc.pointerLockElement===canvas;if(!owns)return;
       if(event.code==='Escape'||event.key==='Escape'){clearInput();freeMouse();endDrag();return;}
+      if(event.key==='Tab'&&!event.shiftKey&&colorProgram){event.preventDefault();if(carried)useMovable();clearInput();freeMouse();endDrag();floorPlan.show();announce('Grundriss geöffnet · Tab oder Esc schließt ihn');return;}
       if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&(useMovable()||useStaffDoor())){event.preventDefault();return;}
       if(mode==='walk'&&event.code==='Space'){event.preventDefault();if(!event.repeat&&!carried){player=Scene.jump(player);schedule();}return;}
       if(mode==='walk'&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(event.code)){event.preventDefault();keys.add(event.code);schedule();}
@@ -695,9 +1048,9 @@
     const observer=win.ResizeObserver?new win.ResizeObserver(schedule):null;if(!observer)listen(win,'resize',schedule);
     return {
       activate(){if(destroyed)return;active=true;observer?.observe(canvas);if(!gl&&!initialize())return;schedule();},
-      suspend(){active=false;freeMouse();endDrag();mapWorkspace?.suspend();observer?.disconnect();if(frame)win.cancelAnimationFrame(frame);frame=0;if(doc.fullscreenElement&&stage?.contains(doc.fullscreenElement))doc.exitFullscreen?.();},
-      destroy(){this.suspend();destroyed=true;mapWorkspace?.destroy();for(const dispose of disposers)dispose();release();},
+      suspend(){active=false;floorPlan.hide();freeMouse();endDrag();mapWorkspace?.suspend();observer?.disconnect();if(frame)win.cancelAnimationFrame(frame);frame=0;if(doc.fullscreenElement&&stage?.contains(doc.fullscreenElement))doc.exitFullscreen?.();},
+      destroy(){this.suspend();floorPlan.destroy();destroyed=true;mapWorkspace?.destroy();for(const dispose of disposers)dispose();release();},
     };
   }
-  return Object.freeze({mount,initialCamera,boundedCamera,viewProjection,walkProjection,renderSize});
+  return Object.freeze({mount,initialCamera,boundedCamera,viewProjection,walkProjection,renderSize,createFloorPlan});
 }));

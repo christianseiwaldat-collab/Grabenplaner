@@ -642,48 +642,61 @@
       for (const x of [niche[0], niche[1] - .1]) box(x, top + .03, curtainZ + .015, .03, dimensions.ceiling - top - .03, .03, black);
       walls.push([[niche[0], curtainZ + .03], [niche[1], curtainZ + .03]]);
 
-      // Tripod wall: red gondola posts, perforated back, hooks with QR price tags and two poster heads.
+      // Tripod wall: red slotted posts, pegboard panels, fork hooks with black QR cards and two poster heads.
       const back = 17.95, face = 18.05, z0 = .58, z1 = 3.08, mid = (z0 + z1) / 2;
       box(back, .012, 0, face - back, 2.98, z1, [.70, .71, .72]);
       clad([face + .003, z1], [face + .003, z0], 'pegboard', 2.22, .14);
+      for (const y of [.74, 1.62]) box(face + .003, y, z0 + .03, .004, .006, z1 - z0 - .06, [.58, .59, .6]);
       panel([face, (mid + z1) / 2], [1, 0], 1.2, 2.26, 2.88, 'poster-passbild', .03, [.85, .86, .87]);
       panel([face, (z0 + mid) / 2], [1, 0], 1.2, 2.26, 2.88, 'poster-bewerbung', .03, [.85, .86, .87]);
       box(back, 2.88, z0, face - back + .05, .1, z1 - z0, [.86, .86, .86]);
-      for (const z of [z0, mid, z1]) box(back - .005, .012, z - .03, face - back + .03, 3.0, .06, red);
+      for (const z of [z0, mid, z1]) {
+        box(back - .005, .012, z - .03, face - back + .03, 3.0, .06, red);
+        for (let y = .2; y < 2.8; y += .05) box(face + .026, y, z - .006, .002, .025, .012, [.35, .03, .04]);
+      }
       box(face, .012, z0, .42, .1, z1 - z0, red);
       box(face, .112, z0 + .03, .41, .028, z1 - z0 - .06, [.76, .77, .78]);
-      for (const y of [2.06, 1.32]) box(face, y, z0 + .03, .028, .035, z1 - z0 - .06, alu);
       let n = 0;
       for (const [b0, b1] of [[z0, mid], [mid, z1]]) {
-        for (let k = 0; k < 8; k++) {
-          const z = b0 + .12 + k * (b1 - b0 - .24) / 7, cx = face + .1;
-          for (const [row, y] of [[0, 2.06], [1, 1.32]]) {
+        for (const [row, y] of [[0, 2.06], [1, 1.32]]) {
+          box(face, y, b0 + .03, .06, .03, b1 - b0 - .06, alu);
+          for (let k = 0; k < 8; k++) {
+            const z = b0 + .12 + k * (b1 - b0 - .24) / 7, cx = face + .13;
             n += 1;
-            box(face + .028, y + .01, z - .004, .2, .008, .008, black);
-            box(face + .2, y + .03, z - .032, .006, .065, .064, [.09, .09, .1]);
-            box(face + .206, y + .04, z - .024, .002, .045, .048, [.94, .94, .93]);
-            if (row === 0) {
-              const length = .45 + rand(n) * .15;
-              box(cx - .03, y - .07, z - .03, .06, .05, .06, black);
-              for (const [dx, dz] of [[-.013, -.01], [.013, -.01], [0, .014]]) cylinder([cx + dx, y - .07, z + dz], [0, -length, 0], .011, black, 6);
-              if (rand(n + 7) > .55) cylinder([cx, y - .15, z], [0, -.03, 0], .03, rand(n + 8) > .5 ? [.15, .35, .7] : [.65, .1, .12], 8);
-            } else if (rand(n) > .3) {
-              box(cx - .025, y - .07, z - .025, .05, .06, .05, black);
-              cylinder([cx, y - .07, z], [0, -(.42 + rand(n + 3) * .3), 0], .014, [.12, .12, .13], 6);
+            // Black fork hook rising from the rail, the QR card standing on the rail behind it.
+            for (const side of [-.018, .018]) rod([face + .05, y + .015, z + side], [face + .2, y + .07, z + side * 1.4], .005, black);
+            label('qr-card', [face + .075, y + .03, z - .04], [face + .075, y + .03, z + .04],
+              [face + .045, y + .135, z + .04], [face + .045, y + .135, z - .04], 'qr-card');
+            if (row === 0 || rand(n) > .3) {
+              const length = row === 0 ? .5 + rand(n) * .2 : .42 + rand(n + 3) * .3;
+              box(cx - .028, y - .045, z - .028, .056, .06, .056, black);
+              cylinder([cx, y - .06, z], [0, -.08, 0], .022, [.12, .12, .13], 8);
+              if (rand(n + 7) > .5) cylinder([cx, y - .1, z], [0, -.018, 0], .025, rand(n + 8) > .5 ? [.15, .4, .78] : [.7, .1, .12], 8);
+              const legs = row === 0 || rand(n + 2) > .5 ? [[-.016, -.012], [.016, -.012], [0, .016]] : [[0, 0]];
+              for (const [dx, dz] of legs) {
+                cylinder([cx + dx, y - .14, z + dz], [0, -length * .55, 0], .013, black, 6);
+                cylinder([cx + dx, y - .14 - length * .55, z + dz], [0, -length * .45, 0], .01, [.1, .1, .11], 6);
+                cylinder([cx + dx, y - .14 - length * .55, z + dz], [0, -.025, 0], .016, [.05, .05, .05], 6);
+              }
             }
           }
         }
-        for (const f of [.3, .7]) {
-          const cz = b0 + (b1 - b0) * f, cx = face + .21, headY = 1.12 + rand(n + f * 10) * .08;
-          box(cx - .05, headY, cz - .05, .1, .09, .1, black);
-          rod([cx, headY + .07, cz], [cx + .32, headY + .03, cz], .009, black);
+        // Three tripods with video or ball heads standing on the base, legs spread onto the floor.
+        for (const f of [.2, .5, .8]) {
+          const cz = b0 + (b1 - b0) * f, cx = face + .24, headY = 1.05 + rand(n + f * 10) * .25;
+          box(cx - .055, headY, cz - .05, .11, .1, .1, black);
+          cylinder([cx, headY - .04, cz], [0, .04, 0], .045, rand(n + f) > .4 ? [.75, .08, .1] : [.12, .12, .13], 10);
+          if (rand(n + f * 3) > .4) rod([cx, headY + .08, cz], [cx + .34, headY + .02, cz + .05], .009, black);
           for (let leg = 0; leg < 3; leg++) {
-            const angle = leg * 2.094 + .5;
-            rod([cx, headY, cz], [cx + Math.cos(angle) * .17, .142, cz + Math.sin(angle) * .22], .011, black);
+            const angle = leg * 2.094 + .5 + f, knee = headY * .5;
+            const foot = [cx + Math.cos(angle) * .3, .015, cz + Math.sin(angle) * .26];
+            const middle = [cx + (foot[0] - cx) * .5, knee, cz + (foot[2] - cz) * .5];
+            rod([cx, headY - .04, cz], middle, .014, black);
+            rod(middle, foot, .01, [.1, .1, .11]);
           }
         }
       }
-      obstacles.push({ kind: 'tripod-wall', minX: back - .01, maxX: face + .44, minZ: 0, maxZ: z1 + .04 });
+      obstacles.push({ kind: 'tripod-wall', minX: back - .01, maxX: face + .5, minZ: 0, maxZ: z1 + .04 });
 
       // Orange case on the back of the tripod wall, DNP media boxes and the blue bin by the curtain.
       box(back - .22, 1.08, z1 - .46, .22, .3, .36, [.93, .40, .12]);
@@ -704,104 +717,157 @@
       for (let k = 0; k < 5; k++) box(bin[0] + .07 + k * .055, .1, bin[1] + .3, .025, .25, .004, [.17, .19, .23]);
       obstacles.push({ kind: 'bin', minX: bin[0] - .02, maxX: bin[0] + .4, minZ: bin[1] - .02, maxZ: bin[1] + .32 });
 
-      // Four glass showcases in a red frame along the north wall, alpine photographs above them.
-      const run = [face, 22.65], depth = .6, cabinet = (run[1] - run[0] - .14) / 4;
-      const palette = [white, [.13, .13, .14], [.88, .42, .14], [.6, .61, .63], [.55, .72, .86], [.74, .1, .12], [.9, .74, .76], white];
+      // Glass showcases in a red frame along the north wall: grey filler beside the tripod wall,
+      // red plinths, pegboard backs, glass shelves and boxed goods; alpine photographs above.
+      const filler = [face, face + .45], run = [filler[1], 25.25], depth = .6, cabinets = 6;
+      const cabinet = (run[1] - run[0] - .14) / cabinets;
+      const palette = [white, white, white, [.13, .13, .14], [.88, .42, .14], [.6, .61, .63], [.55, .72, .86], [.9, .74, .76]];
+      box(filler[0], .012, 0, filler[1] - filler[0], 2.3, depth, [.72, .73, .74]);
       box(run[0], .012, .02, .07, 2.3, depth, red);
       box(run[1] - .07, .012, .02, .07, 2.3, depth, red);
       box(run[0], 1.98, .02, run[1] - run[0], .32, depth + .04, red);
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < cabinets; i++) {
         const xa = run[0] + .07 + i * cabinet, xb = xa + cabinet;
-        box(xa, .012, .03, cabinet, .1, depth - .05, [.84, .84, .82]);
-        clad([xa, .035], [xb, .035], 'pegboard', 1.98, .112);
+        box(xa, .012, .03, cabinet, .1, depth - .03, red);
+        box(xa, .112, .03, cabinet, .02, depth - .05, [.93, .93, .92]);
+        clad([xa, .035], [xb, .035], 'pegboard', 1.98, .132);
         box(xa, 1.93, .05, cabinet, .016, .5, [1, .99, .95]);
         if (i > 0) box(xa - .01, .112, .04, .02, 1.87, .55, alu);
-        box(xa, .112, depth - .04, cabinet, .03, .03, alu);
         for (const y of [.5, .88, 1.26, 1.64]) {
           quad(interiorGlass, [xa + .01, y, .04], [xb - .01, y, .04], [xb - .01, y, .55], [xa + .01, y, .55], [.72, .84, .86, .28]);
           box(xa + .01, y - .012, .54, cabinet - .02, .012, .012, alu);
         }
-        wall([xa + .01, depth - .015], [xb - .01, depth - .015], pane, 1.93, .142, false, interiorGlass);
-        for (const [level, y] of [.112, .5, .88, 1.26, 1.64].entries()) {
+        for (const x of [xa + .01, xa + cabinet / 2]) {
+          wall([x, depth - .015], [x + cabinet / 2 - .01, depth - .015], pane, 1.93, .142, false, interiorGlass);
+          box(x, .132, depth - .02, .015, 1.8, .01, alu);
+        }
+        for (const [level, y] of [.132, .5, .88, 1.26, 1.64].entries()) {
           for (let k = 0, cursor = xa + .05; ; k++) {
             const seed = i * 101 + level * 17 + k;
-            const w = .07 + rand(seed) * .14, h = .07 + rand(seed + 1) * .2, d = .08 + rand(seed + 2) * .16;
+            const w = .09 + rand(seed) * .12, h = .1 + rand(seed + 1) * .18, d = .08 + rand(seed + 2) * .14;
             if (cursor + w > xb - .05) break;
-            box(cursor, y + .003, .1 + rand(seed + 3) * (.42 - d), w, h, d, palette[Math.floor(rand(seed + 4) * palette.length)]);
-            cursor += w + .025 + rand(seed + 5) * .04;
+            const tint = palette[Math.floor(rand(seed + 4) * palette.length)], z = .1 + rand(seed + 3) * (.4 - d);
+            box(cursor, y + .003, z, w, h, d, tint);
+            if (tint === white && w > .1 && h > .14) {
+              const theme = rand(seed + 6) > .45 ? 'box-flash' : 'box-camera', front = z + d + .002;
+              label(theme, [cursor, y + .003, front], [cursor + w, y + .003, front], [cursor + w, y + .003 + h, front], [cursor, y + .003 + h, front], theme);
+            }
+            cursor += w + .02 + rand(seed + 5) * .035;
           }
         }
       }
-      panel([(run[0] + run[1]) / 2, 0], [0, 1], run[1] - run[0], 2.32, 3.17, 'nature-band', .03, [.3, .3, .3]);
-      box(22.85, 2.92, .01, 1.05, .3, .24, [.94, .93, .89]);
-      box(22.88, 2.94, .25, .99, .03, .004, [.62, .62, .6]);
-      obstacles.push({ kind: 'showcases', minX: run[0], maxX: run[1], minZ: 0, maxZ: depth + .06 });
+      panel([filler[0] + 2.3, 0], [0, 1], 4.6, 2.32, 3.17, 'nature-band', .03, [.3, .3, .3]);
+      panel([(filler[0] + 4.6 + run[1]) / 2, 0], [0, 1], run[1] - filler[0] - 4.6, 2.32, 3.17, 'nature-band-east', .03, [.3, .3, .3]);
+      box(run[1] + .1, 2.92, .01, 1.05, .3, .24, [.94, .93, .89]);
+      box(run[1] + .13, 2.94, .25, .99, .03, .004, [.62, .62, .6]);
+      obstacles.push({ kind: 'showcases', minX: filler[0], maxX: run[1], minZ: 0, maxZ: depth + .06 });
 
-      // DJI island: a backlit oak block and an open shelf block with a double-sided screen panel.
-      const iz0 = 1.55, iz1 = 2.35, ex0 = 19.95, ex1 = 21.45;
-      box(18.85, .012, iz0, 1.1, .96, iz1 - iz0, oak);
-      box(18.83, .96, iz0 - .02, 1.14, .035, iz1 - iz0 + .04, white);
-      panel([19.4, iz1], [0, 1], 1.0, .1, .9, 'dji-lightbox', .006, oak);
-      panel([19.4, iz0], [0, -1], 1.0, .1, .9, 'dji-lightbox', .006, oak);
-      box(ex0, .012, iz0, ex1 - ex0, .1, iz1 - iz0, oak);
-      for (const x of [ex0, ex1 - .04]) box(x, .112, iz0, .04, .79, iz1 - iz0, oak);
-      box(ex0 + .04, .112, 1.935, ex1 - ex0 - .08, .79, .03, [.86, .80, .70]);
-      for (const [zz, dd] of [[iz0, 1.935 - iz0], [1.965, iz1 - 1.965]]) {
-        box(ex0 + .04, .5, zz, ex1 - ex0 - .08, .022, dd, oak);
-        for (const yy of [.112, .522]) {
-          for (let k = 0, cursor = ex0 + .08; ; k++) {
-            const seed = Math.round(zz * 100 + yy * 1000) + k, w = .2 + rand(seed) * .12;
-            if (cursor + w > ex1 - .08) break;
-            box(cursor, yy + .002, zz + .05, w, .14 + rand(seed + 1) * .2, Math.min(dd - .1, .26), rand(seed + 2) > .2 ? [.95, .95, .94] : [.2, .2, .22]);
-            cursor += w + .04;
+      // DJI island in oak: on each long side a backlit picture and a glass cabinet, arranged point-symmetrically;
+      // a low screen strip and a backlit dji box on the top, a tall grey screen wall towards the counter.
+      const ix0 = 18.85, ix1 = 21.05, iz0 = 1.55, iz1 = 2.45, split = (ix0 + ix1) / 2, spine = (iz0 + iz1) / 2;
+      box(ix0, .012, iz0, ix1 - ix0, .06, iz1 - iz0, shade(oak, .7));
+      box(ix0, .072, iz0, .04, .85, iz1 - iz0, oak);
+      box(ix1 - .04, .072, iz0, .04, .85, iz1 - iz0, oak);
+      box(ix0 + .04, .072, spine - .015, ix1 - ix0 - .08, .85, .03, shade(oak, .92));
+      box(split - .02, .072, iz0, .04, .85, iz1 - iz0, oak);
+      for (const [z, outward, lightFrom, theme] of [[iz1, 1, ix0, 'dji-lightbox-valley'], [iz0, -1, split, 'dji-lightbox']]) {
+        const glassFrom = lightFrom === ix0 ? split : ix0, inner = outward > 0 ? spine + .015 : spine - .015;
+        const near = Math.min(z, inner), far = Math.max(z, inner);
+        // Solid backlit half.
+        const half = (ix1 - ix0) / 2;
+        box(lightFrom + (lightFrom === ix0 ? .04 : .02), .072, near, half - .06, .85, far - near, oak);
+        panel([lightFrom + half / 2, z], [0, outward], half - .16, .12, .84, theme, .004, [.9, .9, .88]);
+        // Glass cabinet half with two shelves of white DJI boxes.
+        const gx0 = glassFrom + (glassFrom === ix0 ? .04 : .02), gx1 = gx0 + (ix1 - ix0) / 2 - .06;
+        box(gx0, .4, near, gx1 - gx0, .018, far - near, oak);
+        for (const yy of [.072, .418]) {
+          for (let k = 0, cursor = gx0 + .04; ; k++) {
+            const seed = Math.round(z * 100 + yy * 1000) + k, w = .1 + rand(seed) * .12;
+            if (cursor + w > gx1 - .03) break;
+            const h = .1 + rand(seed + 1) * .2, d = Math.min(far - near - .08, .14 + rand(seed + 4) * .12);
+            box(cursor, yy + .002, outward > 0 ? z - .04 - d : z + .04, w, h, d, rand(seed + 2) > .15 ? [.95, .95, .94] : [.2, .2, .22]);
+            cursor += w + .03;
           }
         }
+        box(gx0, .9, near, gx1 - gx0, .012, far - near, [1, .98, .92]);
+        for (const x of [gx0, (gx0 + gx1) / 2]) wall([x, z - outward * .012], [x + (gx1 - gx0) / 2, z - outward * .012], pane, .9, .08, false, interiorGlass);
+        box((gx0 + gx1) / 2 - .02, .45, z - outward * .02 - .005, .04, .04, .01, [.75, .76, .78]);
       }
-      for (const z of [iz1 - .01, iz0 + .01]) wall([ex0 + .04, z], [ex1 - .04, z], pane, .9, .112, false, interiorGlass);
-      box(ex0 - .02, .9, iz0 - .02, ex1 - ex0 + .04, .04, iz1 - iz0 + .04, white);
-      box(ex0, .94, 1.92, ex1 - ex0, .82, .06, [.63, .65, .67]);
-      panel([20.8, 1.98], [0, 1], .9, 1.2, 1.7, 'dji-screen', .004, dark);
-      panel([20.8, 1.92], [0, -1], .9, 1.2, 1.7, 'dji-screen', .004, dark);
-      const drone = (x, y, z, s) => {
-        box(x - .09 * s, y, z - .05 * s, .18 * s, .05 * s, .1 * s, [.4, .41, .43]);
+      box(ix0 - .02, .92, iz0 - .02, ix1 - ix0 + .04, .04, iz1 - iz0 + .04, oak);
+      box(ix0 + .1, .96, 1.74, 1.55, .42, .07, [.42, .44, .46]);
+      panel([ix0 + .875, 1.81], [0, 1], 1.5, .985, 1.355, 'dji-strip', .003, [.42, .44, .46]);
+      box(ix0 + 1.65, .96, 1.74, .55, .42, .07, [.62, .64, .66]);
+      panel([ix0 + 1.925, 1.81], [0, 1], .5, .985, 1.355, 'dji-logo', .003, [.62, .64, .66]);
+      label('dji-sign', [ix0 + .75, 1.38, 1.79], [ix0 + 1.05, 1.38, 1.79], [ix0 + 1.05, 1.78, 1.785], [ix0 + .75, 1.78, 1.785], 'dji-sign');
+      box(ix0 + .73, 1.38, 1.76, .34, .012, .06, [.85, .9, .92]);
+      const drone = (x, y, z, s, ducted = false) => {
+        box(x - .06 * s, y, z - .1 * s, .12 * s, .06 * s, .2 * s, [.42, .43, .45]);
         for (const [ax, az] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-          const tip = [x + ax * .15 * s, y + .035 * s, z + az * .11 * s];
-          rod([x, y + .03 * s, z], tip, .008 * s, [.3, .31, .33]);
-          box(tip[0] - .06 * s, tip[1] + .012 * s, tip[2] - .012 * s, .12 * s, .004, .024 * s, [.55, .56, .58]);
+          const tip = [x + ax * .12 * s, y + .035 * s, z + az * .1 * s];
+          if (ducted) {
+            for (let k = 0; k < 8; k++) {
+              const a = k / 8 * Math.PI * 2, b = (k + 1) / 8 * Math.PI * 2, r = .065 * s;
+              rod([tip[0] + Math.cos(a) * r, tip[1], tip[2] + Math.sin(a) * r], [tip[0] + Math.cos(b) * r, tip[1], tip[2] + Math.sin(b) * r], .008 * s, [.45, .46, .48]);
+            }
+          } else {
+            rod([x, y + .03 * s, z], tip, .008 * s, [.3, .31, .33]);
+            box(tip[0] - .06 * s, tip[1] + .012 * s, tip[2] - .012 * s, .12 * s, .004, .024 * s, [.55, .56, .58]);
+          }
         }
       };
-      drone(20.35, .94, 2.17, 1.3);
-      drone(21.05, .94, 1.72, 1.1);
-      box(20.7, .94, 2.2, .16, .03, .08, [.33, .34, .36]);
-      box(20.72, .97, 2.21, .12, .003, .06, [.08, .12, .15]);
-      box(19.25, .995, 1.9, .3, .006, .2, [.55, .56, .58]);
-      rod([19.4, 1.0, 2.0], [19.4, 1.35, 2.0], .01, alu);
-      drone(19.4, 1.35, 2.0, 1.4);
-      obstacles.push({ kind: 'dji-island', minX: 18.83, maxX: ex1 + .02, minZ: iz0 - .02, maxZ: iz1 + .02 });
+      const stand = (x, z, height) => {
+        box(x - .14, .96, z - .1, .28, .006, .2, [.58, .6, .62]);
+        cylinder([x, .966, z], [0, height, 0], .018, [.6, .61, .63], 10);
+        return .966 + height;
+      };
+      const tent = (x, z) => box(x, .96, z, .09, .055, .012, [.97, .97, .96]);
+      drone(ix0 + 1.2, stand(ix0 + 1.2, 2.05, .3), 2.05, 1.1, true);
+      drone(ix0 + 1.45, .966, 2.22, 1.0);
+      box(ix0 + 1.62, .96, 2.15, .2, .035, .1, [.33, .34, .36]);
+      box(ix0 + 1.64, .995, 2.16, .14, .003, .07, [.08, .12, .15]);
+      for (const x of [ix0 + .35, ix0 + .55]) {
+        box(x - .12, .96, 2.0, .24, .006, .3, [.58, .6, .62]);
+        cylinder([x, .966, 2.15], [0, .26, 0], .022, [.12, .12, .13], 10);
+        box(x - .03, 1.22, 2.12, .06, .05, .06, [.15, .15, .16]);
+        rod([x, 1.25, 2.15], [x + .05, 1.33, 2.15], .015, [.15, .15, .16]);
+      }
+      for (const x of [ix0 + .3, ix0 + .55, ix0 + 1.1, ix0 + 1.35, ix0 + 1.75]) tent(x, 2.36);
+      drone(ix0 + .5, .966, 1.65, .9);
+      tent(ix0 + .8, 1.58);
+      obstacles.push({ kind: 'dji-island', minX: ix0 - .03, maxX: ix1 + .1, minZ: iz0 - .03, maxZ: iz1 + .03 });
+      // Tall grey screen wall between island and counter, the DJI Mini screen on its counter side.
+      box(ix1, .012, iz0, .07, 1.62, iz1 - iz0, [.62, .64, .66]);
+      panel([ix1 + .07, 2.0], [1, 0], .8, .98, 1.48, 'dji-screen', .004, [.3, .31, .32]);
 
-      // Sales counter with red perforated front, monitor, plants and the digitising flyers.
-      const cx0 = 22.0, cx1 = 25.0, cz0 = 2.7, cz1 = 3.32;
-      box(cx0, .012, cz0, cx1 - cx0, .97, cz1 - cz0, [.82, .82, .8]);
-      panel([(cx0 + cx1) / 2, cz1], [0, 1], cx1 - cx0 - .04, .06, .92, 'counter-front', .012, red);
-      panel([cx0, (cz0 + cz1) / 2], [-1, 0], cz1 - cz0, .06, .92, 'counter-end', .012, red);
-      box(cx0 - .04, .97, cz0 - .02, cx1 - cx0 + .06, .045, cz1 - cz0 + .12, [.93, .92, .89]);
-      box(23.9, 1.015, 2.86, .24, .03, .18, black);
-      box(23.995, 1.045, 2.93, .05, .3, .04, black);
-      box(23.73, 1.22, 2.97, .62, .38, .035, [.05, .05, .06]);
+      // Sales counter continuing east of the island: white top, red perforated panels in grey frames,
+      // staff side towards the showcases with the monitor, plants and the digitising flyers.
+      const cx0 = ix1 + .07, cx1 = 24.6, cz0 = 1.65, cz1 = 2.4;
+      box(cx0, .012, cz0, cx1 - cx0, .95, cz1 - cz0, [.74, .75, .76]);
+      for (let k = 0, count = Math.round((cx1 - cx0) / .62), span = (cx1 - cx0) / count; k < count; k++) {
+        panel([cx0 + (k + .5) * span, cz1], [0, 1], span - .05, .08, .9, 'counter-end', .012, red);
+      }
+      panel([cx1, (cz0 + cz1) / 2], [1, 0], cz1 - cz0 - .04, .08, .9, 'counter-end', .012, red);
+      box(cx0 - .01, .95, cz0 - .03, cx1 - cx0 + .05, .045, cz1 - cz0 + .1, [.93, .92, .89]);
+      drone(cx0 + .3, stand(cx0 + .3, 2.15, .22) - .015, 2.15, 1.3);
+      box(cx0 + .55, .995, 2.1, .24, .04, .12, [.38, .39, .41]);
+      box(cx0 + .58, 1.035, 2.11, .14, .003, .08, [.08, .12, .15]);
+      box(23.2, .995, 1.8, .24, .03, .18, black);
+      box(23.295, 1.025, 1.87, .05, .3, .04, black);
+      box(23.03, 1.2, 1.83, .62, .38, .035, [.05, .05, .06]);
       for (let k = 0; k < 4; k++) {
-        const px = 22.95 + k * .17, pz = 3.15 + (k % 2) * .08;
-        cylinder([px, 1.015, pz], [0, .1, 0], .055, [.87, .85, .77], 10);
+        const px = 23.85 + k * .16, pz = 2.18 + (k % 2) * .08;
+        cylinder([px, .995, pz], [0, .1, 0], .055, [.87, .85, .77], 10);
         for (let l = 0; l < 9; l++) {
           const a = l * .7 + k, reach = .035 + rand(k * 10 + l + 5) * .03;
-          rod([px, 1.1, pz], [px + Math.cos(a) * reach, 1.14 + rand(k * 10 + l) * .07, pz + Math.sin(a) * reach], .008, shade([.32, .5, .27], .85 + rand(l) * .3));
+          rod([px, 1.08, pz], [px + Math.cos(a) * reach, 1.12 + rand(k * 10 + l) * .07, pz + Math.sin(a) * reach], .008, shade([.32, .5, .27], .85 + rand(l) * .3));
         }
       }
-      box(22.12, 1.015, 3.1, .21, .02, .3, [.85, .88, .9]);
+      box(24.25, .995, 2.05, .21, .02, .3, [.85, .88, .9]);
       for (let k = 0; k < 3; k++) {
-        const x = 22.15, y = 1.035 + k * .07, z = 3.36 - k * .07;
+        const x = 24.28, y = 1.015 + k * .07, z = 2.4 - k * .07;
         label('flyer-digital', [x, y, z], [x + .15, y, z], [x + .15, y + .21, z - .03], [x, y + .21, z - .03], 'flyer-digital');
       }
-      obstacles.push({ kind: 'counter', minX: cx0 - .05, maxX: cx1 + .03, minZ: cz0 - .03, maxZ: cz1 + .11 });
+      obstacles.push({ kind: 'counter', minX: cx0, maxX: cx1 + .03, minZ: cz0 - .04, maxZ: cz1 + .07 });
     }
 
     for (const [index, { x, z, art }] of plotters.entries()) {
@@ -987,6 +1053,48 @@
     return lift > 0 ? { ...player, lift, climb } : { ...player, lift: 0, climb: 0 };
   }
 
+  // Plain data for the 2D floor plan: outlines, openings and furniture in plan metres (x east, z south).
+  const furnitureNames = Object.freeze({
+    'tripod-wall': 'Stativwand', showcases: 'Glasvitrinen', 'dji-island': 'DJI-Insel', counter: 'Kassa',
+    bin: 'Mülleimer', boxes: 'DNP-Kartons', plotter: 'Canon imagePROGRAF PRO-2000', 'customer-stand': 'Werbeständer',
+  });
+  function polygonArea(polygon) {
+    let sum = 0;
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i], b = polygon[(i + 1) % polygon.length];
+      sum += a[0] * b[1] - b[0] * a[1];
+    }
+    return Math.abs(sum) / 2;
+  }
+  function floorPlan(scene) {
+    const items = [];
+    const add = (o, kind, movable, id) => items.push({
+      id: id ?? kind, kind, name: furnitureNames[kind] ?? kind, movable,
+      minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ,
+      width: Math.round((o.maxX - o.minX) * 100) / 100, depth: Math.round((o.maxZ - o.minZ) * 100) / 100,
+    });
+    for (const o of scene.obstacles) if (o.kind && furnitureNames[o.kind]) add(o, o.kind, false);
+    for (const item of scene.movables) add(item.obstacle, item.kind, true, item.id);
+    const [glassLow, glassHigh] = entrance.storefront;
+    const door = staffEntrance;
+    return {
+      footprint: scene.footprint.map(point => [...point]),
+      building: scene.buildingFootprint.map(point => [...point]),
+      neighbor: scene.neighborFootprint.map(point => [...point]),
+      partition: [[...scene.partition.from], [...scene.partition.to]],
+      glass: [[40 - entrance.recess, glassLow], [40 - entrance.recess, glassHigh]],
+      entrance: { center: [40 - entrance.recess, entrance.center[1]], width: entrance.width, type: 'Schiebetür' },
+      staffDoor: {
+        hinge: [door.center[0] + door.width / 2 - jamb, door.center[1]], width: door.width - 2 * jamb,
+        open: !!scene.staffDoor?.opening, clear: door.width,
+      },
+      curtain: [[15.52, door.center[1] + .09], [17.95, door.center[1] + .09]],
+      items,
+      area: Math.round(polygonArea(scene.footprint) * 100) / 100,
+      ceiling: scene.dimensions.ceiling,
+    };
+  }
+
   const entranceView = distance => ({ x: entrance.center[0] + distance, z: entrance.center[1], yaw: Math.PI / 2, pitch: 0 });
   const spawn = () => entranceView(-1.65);
   const streetView = () => ({ x: 31.6, z: -21.8, yaw: Math.atan2(5.6, -23), pitch: -.035, fieldOfView: 64 });
@@ -997,7 +1105,7 @@
 
   return Object.freeze({
     create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, boxBlocked, contains, triangulate,
-    placeMovable, reachableMovable, layoutSnapshot, applyLayout, jump, fall,
+    placeMovable, reachableMovable, layoutSnapshot, applyLayout, jump, fall, floorPlan, polygonArea,
     groundElevation: Site.groundElevation,
     footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset,
   });

@@ -189,13 +189,21 @@
     "poster-passbild": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([1.2, .62]) }),
     "poster-bewerbung": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([1.2, .62]) }),
     "nature-band": Object.freeze({ canvas: Object.freeze([2048, 512]), metres: Object.freeze([4.6, .85]) }),
-    "dji-screen": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.9, .5]) }),
-    "dji-lightbox": Object.freeze({ canvas: Object.freeze([512, 512]), metres: Object.freeze([1, .8]) }),
+    "dji-screen": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.8, .5]) }),
+    "dji-lightbox": Object.freeze({ canvas: Object.freeze([512, 512]), metres: Object.freeze([.94, .72]) }),
     "flyer-digital": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.15, .21]) }),
     "dnp-ds620": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.45, .23]) }),
     "dnp-ds40": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.45, .23]) }),
-    "counter-front": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([3, .85]) }),
-    "counter-end": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.62, .85]) }),
+    "counter-front": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([3, .85]), stretch: true }),
+    "counter-end": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.62, .85]), stretch: true }),
+    "qr-card": Object.freeze({ canvas: Object.freeze([128, 256]), metres: Object.freeze([.08, .11]) }),
+    "box-flash": Object.freeze({ canvas: Object.freeze([128, 256]), metres: Object.freeze([.12, .2]), stretch: true }),
+    "box-camera": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.15, .15]), stretch: true }),
+    "nature-band-east": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([2.6, .85]) }),
+    "dji-lightbox-valley": Object.freeze({ canvas: Object.freeze([512, 512]), metres: Object.freeze([.94, .72]) }),
+    "dji-strip": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([1.5, .37]) }),
+    "dji-logo": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.5, .37]) }),
+    "dji-sign": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.3, .4]) }),
   });
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -712,6 +720,110 @@
       ctx.textAlign = "center";
       rect(30, 1.4, 13, 5.8, "#efe7d8");
       for (let k = 0; k < 5; k++) rect(31 + k * 2.4, 2.4, 1.6, 1.6, "#4a4a4a");
+    } else if (theme === "qr-card") {
+      rect(0, 0, W, H, "#15161a");
+      rect(0, 0, W, H * .22, brand.red);
+      text("LAMPRECHTER", W / 2, H * .11, H * .09, brand.white, "800", W * .9);
+      rect(W * .18, H * .3, W * .64, W * .64, brand.white);
+      const cell = W * .64 / 9;
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+        const finder = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+        if (finder ? !(r % 6 === 1 && c % 6 === 1) : hash(r, c, 271) > .5) rect(W * .18 + c * cell, H * .3 + r * cell, cell, cell, "#111");
+      }
+      text("UNSERE AKTUELLEN", W / 2, H * .86, H * .055, "#e6e6e6", "700", W * .9);
+      text("AKTIONEN", W / 2, H * .93, H * .055, "#e6e6e6", "700", W * .9);
+    } else if (theme === "box-flash" || theme === "box-camera") {
+      rect(0, 0, W, H, "#f6f6f4");
+      rect(W * .08, H * .05, W * .35, H * .05, "#e8641c");
+      if (theme === "box-flash") {
+        rounded(W * .3, H * .18, W * .4, H * .22, W * .04, "#1d1e21");
+        rect(W * .34, H * .21, W * .32, H * .14, "#3a3c40");
+        rect(W * .4, H * .4, W * .2, H * .1, "#1d1e21");
+        rounded(W * .33, H * .5, W * .34, H * .28, W * .05, "#232428");
+        circle(W * .5, H * .62, W * .06, "#e8641c");
+        text("V100", W / 2, H * .9, H * .07, "#2a2a2a", "800");
+      } else {
+        rounded(W * .18, H * .3, W * .64, H * .38, W * .05, "#1d1e21");
+        rect(W * .36, H * .22, W * .28, H * .1, "#1d1e21");
+        circle(W * .5, H * .5, W * .16, "#0d0e10");
+        circle(W * .5, H * .5, W * .11, "#2f3a4a", W * .025);
+        text("4K VIDEO", W / 2, H * .85, H * .08, "#2a2a2a", "800");
+      }
+    } else if (theme === "nature-band-east") {
+      const zone = (x, w, draw) => { ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, H); ctx.clip(); draw(); ctx.restore(); };
+      zone(0, 95, () => {
+        rect(0, 0, 95, H, gradient("#f0a35c", "#2d4a6e"));
+        ctx.fillStyle = "#1b2433";
+        ctx.beginPath(); ctx.moveTo(0, 48); ctx.lineTo(28, 20); ctx.lineTo(52, 42); ctx.lineTo(72, 24); ctx.lineTo(95, 46); ctx.lineTo(95, 52); ctx.lineTo(0, 52); ctx.closePath(); ctx.fill();
+        rect(0, 52, 95, 33, "#355a7c");
+        for (let k = 0; k < 12; k++) rect(10 + hash(k, 1, 401) * 75, 55 + k * 2.3, 6 + hash(k, 2, 401) * 14, .6, "rgba(255,210,150,.5)");
+      });
+      zone(95, 85, () => {
+        rect(95, 0, 85, H, gradient("#26301c", "#10150c"));
+        for (let k = 0; k < 11; k++) {
+          const x = 102 + hash(k, 3, 403) * 72, y = 14 + hash(k, 4, 403) * 62, r = 3 + hash(k, 5, 403) * 3;
+          ctx.fillStyle = k % 3 ? "#f2d43a" : "#8e62c4";
+          for (let p = 0; p < 5; p++) { const a = p / 5 * Math.PI * 2; circle(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6, r * .5, ctx.fillStyle); }
+          circle(x, y, r * .25, "#c9871c");
+        }
+      });
+      zone(180, 120, () => {
+        rect(180, 0, 120, H, gradient("#9a9c9e", "#3c3e40"));
+        ctx.fillStyle = "#1f2021";
+        ctx.beginPath(); ctx.ellipse(232, 34, 9, 12, 0, 0, Math.PI * 2); ctx.fill();
+        rounded(214, 44, 36, 50, 10, "#1f2021");
+        ctx.fillStyle = "#d8d9da";
+        ctx.beginPath(); ctx.ellipse(262, 40, 10, 30, .3, 0, Math.PI * 2); ctx.fill();
+      });
+      for (const x of [95, 180]) rect(x - .3, 0, .6, H, "#e6e6e3");
+    } else if (theme === "dji-lightbox-valley") {
+      rect(0, 0, W, H, gradient("#bcd3e3", "#5d7d93"));
+      ctx.fillStyle = "#4a6578";
+      ctx.beginPath(); ctx.moveTo(0, H * .1); ctx.lineTo(W * .3, H * .55); ctx.lineTo(W * .45, H * .7); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(W, H * .05); ctx.lineTo(W * .62, H * .6); ctx.lineTo(W * .5, H * .7); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#2b3c48";
+      ctx.beginPath(); ctx.moveTo(0, H * .7); ctx.lineTo(W * .48, H * .68); ctx.lineTo(W, H * .72); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      for (let k = 0; k < 40; k++) {
+        const y = H * (.72 + hash(k, 1, 409) * .28), x = W * (.3 + hash(k, 2, 409) * .4);
+        rect(x - (y - H * .7) * .8, y, (y - H * .7) * 1.6 * hash(k, 3, 409), .5, "rgba(230,240,245,.55)");
+      }
+      const dx = W * .58, dy = H * .52, s = W * .045;
+      for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) circle(dx + ax * 1.6 * s, dy + ay * 1.1 * s, s * 1.05, "#b9c2c8", s * .3);
+      rounded(dx - s * .9, dy - s * .7, s * 1.8, s * 1.6, s * .3, "#3a3f44");
+      circle(dx, dy + s * .2, s * .35, "#0d1014");
+      circle(W * .4, H * .5, s * .5, "#2a3036");
+    } else if (theme === "dji-strip" || theme === "dji-logo") {
+      if (theme === "dji-strip") {
+        rect(0, 0, W, H, gradient("#2e4f6c", "#0a1824"));
+        for (let k = 0; k < 60; k++) circle(hash(k, 1, 419) * W, hash(k, 2, 419) * H, .2 + hash(k, 3, 419) * .7, "rgba(200,225,240,.5)");
+        rounded(W * .52, H * .22, W * .1, H * .6, W * .02, "#1c1e21");
+        circle(W * .57, H * .38, W * .03, "#0b0c0e");
+        rect(W * .535, H * .55, W * .07, H * .2, "#5d87a8");
+      } else {
+        rect(0, 0, W, H, gradient("#a3a6a9", "#8d9093"));
+        ctx.shadowColor = "rgba(230,245,255,.95)";
+        ctx.shadowBlur = H * .12;
+      }
+      ctx.save();
+      ctx.font = "italic 900 " + H * .42 + "px " + sans;
+      ctx.fillStyle = "#f6fbff";
+      ctx.fillText("dji", theme === "dji-strip" ? W * .16 : W / 2, H * .5);
+      ctx.restore();
+      ctx.shadowBlur = 0;
+    } else if (theme === "dji-sign") {
+      rect(0, 0, W, H, "#141518");
+      ctx.textAlign = "left";
+      text("dji  SDR TRANSMISSION 2", 2, 3, 1.5, "#f2f2f2", "800", W - 4);
+      text("Drahtloser Video-Transceiver für mehrere Gruppen", 2, 5.3, .8, "#bdbdbd", "600", W - 4);
+      ctx.textAlign = "center";
+      rect(2, 7.5, W - 4, 9, "#23252a");
+      rect(W * .55, 8.5, W * .3, 7, "#3a3d44");
+      for (const [x, y, w, label] of [[2, 18, 12.5, "Auto Channel 2.0"], [15.5, 18, 12.5, "Sender/Empfänger"], [2, 27, 8, "Verbindung"], [11, 27, 8, "Ronin"], [20, 27, 8, "DCI 4K"]]) {
+        rect(x, y, w, 8, "#202227");
+        text(label, x + w / 2, y + 2, .75, "#d6d6d6", "700", w - 1);
+      }
+      text("DCI 4K", 24, 32.5, 1.2, "#f2f2f2", "800", 7);
+      rect(0, H - 2, W, 2, "#d9d9d9");
     } else if (theme === "counter-front" || theme === "counter-end") {
       // Red perforated steel cladding of the sales counter.
       rect(0, 0, W, H, "#c51f2b");
