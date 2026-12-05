@@ -104,6 +104,17 @@
     }
     const vertices = new Float32Array(rest);
     let angle = 0, target = 0;
+    function swing(next) {
+      const c = Math.cos(next), s = Math.sin(next);
+      angle = next;
+      tip[0] = hinge[0] - width * c;
+      tip[1] = hinge[1] - width * s;
+      for (let i = 0; i < vertices.length; i += 7) {
+        const dx = rest[i] - hinge[0], dz = rest[i + 2] - hinge[1];
+        vertices[i] = hinge[0] + dx * c - dz * s;
+        vertices[i + 2] = hinge[1] + dx * s + dz * c;
+      }
+    }
     function reachable(player) {
       return distanceToSegment(player.x, player.z, hinge, tip) < 1.85;
     }
@@ -116,6 +127,11 @@
         target = target === 0 ? Math.PI / 2 : 0;
         return true;
       },
+      // Restores a remembered state without animating the leaf.
+      snap(open) {
+        target = open ? Math.PI / 2 : 0;
+        swing(target);
+      },
       blocks(x, z, radius) { return distanceToSegment(x, z, hinge, tip) < radius + thickness / 2; },
       advance(seconds, player) {
         if (angle === target || seconds <= 0) return false;
@@ -125,23 +141,16 @@
         const end = [hinge[0] - width * c, hinge[1] - width * s];
         // The leaf waits if a walker is standing in its swing.
         if (player && distanceToSegment(player.x, player.z, hinge, end) < .25 + thickness / 2) return false;
-        angle = next;
-        tip[0] = end[0];
-        tip[1] = end[1];
-        for (let i = 0; i < vertices.length; i += 7) {
-          const dx = rest[i] - hinge[0], dz = rest[i + 2] - hinge[1];
-          vertices[i] = hinge[0] + dx * c - dz * s;
-          vertices[i + 2] = hinge[1] + dx * s + dz * c;
-        }
+        swing(next);
         return true;
       },
     };
   }
 
   function create() {
-    const opaque = [], glass = [], shadows = [], labels = [];
-    const obstacles = [], exteriorObstacles = [], walls = [], equipment = [];
-    const surfaces = new Map();
+    // Static geometry; `movable` temporarily redirects these buckets for objects that can be pushed.
+    let opaque = [], shadows = [], labels = [], surfaces = new Map();
+    const glass = [], obstacles = [], exteriorObstacles = [], walls = [], equipment = [], movables = [];
     const vertex = (bucket, point, tint) => bucket.push(...point, tint[0], tint[1], tint[2], tint[3] ?? 1);
     const triangle = (bucket, a, b, c, tint) => {
       for (const point of [a, b, c]) vertex(bucket, point, tint);
@@ -312,26 +321,96 @@
         rod(at(out(.005), y), at(out(standoff - .04), y), .025, [.55, .57, .58]);
       }
     }
-    function floodlight(center, normal, reach = 1.55, rise = 1.75) {
-      const base = [center[0] - normal[0] * .35, center[1] - normal[1] * .35];
-      const tip = [center[0] + normal[0] * reach, center[1] + normal[1] * reach];
-      const y = dimensions.height + rise;
-      rod(at(base, dimensions.height), at(tip, y), .035, [.66, .68, .69]);
-      const left = [-normal[1], normal[0]];
-      const head = [tip[0] + normal[0] * .14, tip[1] + normal[1] * .14];
-      const hl = [head[0] + left[0] * .24, head[1] + left[1] * .24], hr = [head[0] - left[0] * .24, head[1] - left[1] * .24];
-      rod(at(hl, y - .02), at(hr, y - .02), .09, [.72, .74, .75]);
-      quad(opaque, at(hl, y - .115), at(hr, y - .115), [hr[0] - normal[0] * .12, y - .08, hr[1] - normal[1] * .12],
-        [hl[0] - normal[0] * .12, y - .08, hl[1] - normal[1] * .12], [.97, .96, .88]);
+    // Outrigger floodlight as photographed: a post rises behind the banner, clears its top edge
+    // and bends forward into a diagonal arm carrying a flat lamp head.
+    function floodlight(center, normal, top, standoff = .14, reach = 1.75) {
+      const steel = [.66, .68, .69], out = d => [center[0] + normal[0] * d, center[1] + normal[1] * d];
+      const post = out(Math.max(.05, standoff - .075)), elbow = top + .24, tip = out(reach), y = top + 1.7;
+      rod(at(post, dimensions.height - .3), at(post, elbow), .033, steel);
+      rod(at(post, elbow - .04), at(tip, y), .033, steel);
+      const left = [-normal[1], normal[0]], head = out(reach + .1);
+      const side = (point, sign) => [point[0] + left[0] * .27 * sign, point[1] + left[1] * .27 * sign];
+      rod(at(side(head, 1), y + .01), at(side(head, -1), y + .01), .075, [.74, .76, .77]);
+      const near = out(reach - .02), far = out(reach + .24);
+      quad(opaque, at(side(far, 1), y - .07), at(side(far, -1), y - .07), at(side(near, -1), y - .09),
+        at(side(near, 1), y - .09), [.98, .97, .90]);
     }
-    function customerStand(x, z, theme) {
-      const metal = [.70, .72, .73], base = [.27, .28, .30];
-      box(x - .21, -.03, z - .32, .42, .17, .64, base);
-      for (const side of [-1, 1]) box(x - .03, .14, z + side * .24 - .03, .06, .1, .06, [.6, .6, .6]);
-      box(x - .022, .24, z - .32, .044, 1.0, .64, metal);
-      panel([x, z], [1, 0], .6, .27, 1.21, theme, .024, metal);
-      panel([x, z], [-1, 0], .6, .27, 1.21, theme, .024, metal);
-      exteriorObstacles.push({ kind: 'customer-stand', minX: x - .21, maxX: x + .21, minZ: z - .32, maxZ: z + .32 });
+    // Oriented helpers for free-standing objects. `yaw` turns the local normal (b axis) away from +x.
+    function frameOf(x, z, yaw) {
+      const n = [Math.cos(yaw), Math.sin(yaw)], u = [-n[1], n[0]];
+      return (a, y, b) => [x + u[0] * a + n[0] * b, y, z + u[1] * a + n[1] * b];
+    }
+    function obox(P, a0, a1, y0, y1, b0, b1, tint) {
+      const c = (a, y, b) => P(a, y, b);
+      quad(opaque, c(a0, y0, b1), c(a1, y0, b1), c(a1, y1, b1), c(a0, y1, b1), tint);
+      quad(opaque, c(a1, y0, b0), c(a0, y0, b0), c(a0, y1, b0), c(a1, y1, b0), shade(tint, .82));
+      quad(opaque, c(a0, y0, b0), c(a0, y0, b1), c(a0, y1, b1), c(a0, y1, b0), shade(tint, .9));
+      quad(opaque, c(a1, y0, b1), c(a1, y0, b0), c(a1, y1, b0), c(a1, y1, b1), shade(tint, .76));
+      quad(opaque, c(a0, y1, b1), c(a1, y1, b1), c(a1, y1, b0), c(a0, y1, b0), shade(tint, 1.06));
+      quad(opaque, c(a0, y0, b0), c(a1, y0, b0), c(a1, y0, b1), c(a0, y0, b1), shade(tint, .6));
+    }
+    function cylinder(start, axis, radius, tint, sides = 12) {
+      const length = Math.hypot(...axis), d = axis.map(value => value / length);
+      const helper = Math.abs(d[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
+      const u = [d[1] * helper[2] - d[2] * helper[1], d[2] * helper[0] - d[0] * helper[2], d[0] * helper[1] - d[1] * helper[0]];
+      const un = Math.hypot(...u), uu = u.map(value => value / un);
+      const v = [d[1] * uu[2] - d[2] * uu[1], d[2] * uu[0] - d[0] * uu[2], d[0] * uu[1] - d[1] * uu[0]];
+      const end = start.map((value, i) => value + axis[i]);
+      const rim = (center, angle) => center.map((value, i) => value + radius * (uu[i] * Math.cos(angle) + v[i] * Math.sin(angle)));
+      for (let k = 0; k < sides; k++) {
+        const a = k / sides * Math.PI * 2, b = (k + 1) / sides * Math.PI * 2;
+        quad(opaque, rim(start, a), rim(start, b), rim(end, b), rim(end, a), shade(tint, .78 + .22 * Math.abs(Math.cos(a))));
+        triangle(opaque, start, rim(start, b), rim(start, a), shade(tint, .7));
+        triangle(opaque, end, rim(end, a), rim(end, b), shade(tint, .95));
+      }
+    }
+    // A double-sided A1 pavement sign on a water-filled roller base, as beside the shop door.
+    function customerStand(id, x, z, yaw, theme) {
+      return movable(id, 'customer-stand', () => {
+        const P = frameOf(x, z, yaw), plastic = [.19, .2, .215], metal = [.79, .81, .82], spring = [.33, .34, .36];
+        obox(P, -.39, .39, .015, .12, -.24, .24, plastic);
+        obox(P, -.36, .36, .12, .165, -.215, .215, shade(plastic, 1.08));
+        obox(P, -.3, .3, .165, .19, -.16, .16, shade(plastic, 1.14));
+        obox(P, -.33, -.21, .12, .125, -.07, .07, [.1, .1, .11]);
+        for (const b of [-.2, .2]) {
+          const hub = P(.34, .055, b - .03), rim = P(.34, .055, b + .03);
+          cylinder(hub, rim.map((value, i) => value - hub[i]), .055, [.08, .08, .09]);
+        }
+        for (const a of [-.2, .2]) {
+          cylinder(P(a, .19, 0), [0, .12, 0], .03, spring, 10);
+          for (let k = 0; k < 5; k++) cylinder(P(a, .2 + k * .022, 0), [0, .008, 0], .037, shade(spring, 1.25), 10);
+        }
+        const [width, height] = Materials.facadeArt[theme].metres, bottom = .335, top = bottom + height;
+        obox(P, -.33, .33, .3, .335, -.032, .032, metal);
+        obox(P, -.33, .33, top, top + .035, -.032, .032, metal);
+        obox(P, -.33, -.3, .3, top + .035, -.032, .032, shade(metal, .96));
+        obox(P, .3, .33, .3, top + .035, -.032, .032, shade(metal, .96));
+        obox(P, -.3, .3, bottom, top, -.012, .012, [.62, .63, .64]);
+        for (const side of [1, -1]) {
+          const a = width / 2 * side, b = .028 * side;
+          label(theme, P(a, bottom, b), P(-a, bottom, b), P(-a, top, b), P(a, top, b), theme);
+        }
+        const corners = [[-.39, -.24], [.39, -.24], [.39, .24], [-.39, .24]].map(([a, b]) => P(a, 0, b));
+        const obstacle = {
+          kind: 'customer-stand', minX: Math.min(...corners.map(c => c[0])), maxX: Math.max(...corners.map(c => c[0])),
+          minZ: Math.min(...corners.map(c => c[2])), maxZ: Math.max(...corners.map(c => c[2])),
+        };
+        exteriorObstacles.push(obstacle);
+        return obstacle;
+      });
+    }
+    // Builds an object into its own buckets so the viewer can push it around on rollers.
+    function movable(id, kind, build) {
+      const saved = [opaque, shadows, labels, surfaces];
+      opaque = []; shadows = []; labels = []; surfaces = new Map();
+      try {
+        const obstacle = build();
+        const item = createMovable(id, kind, obstacle, opaque, shadows, labels, surfaces);
+        movables.push(item);
+        return item;
+      } finally {
+        [opaque, shadows, labels, surfaces] = saved;
+      }
     }
     function storefront(outward) {
       const [glassLow, glassHigh] = entrance.storefront, [portalLow] = entrance.portal;
@@ -341,25 +420,24 @@
       // Rendered lintel and reveals around the recessed glazing.
       wall(east(glassLow), east(glassHigh), colors.plaster, 3.54, 3.0, false);
       clad(shifted(east(glassLow), outward, .004), shifted(east(glassHigh), outward, .004), 'plaster', 3.53, 3.0);
-      for (const z of [glassLow, glassHigh]) {
+      for (const [z, inward] of [[glassLow, 1], [glassHigh, -1]]) {
         wall([gx, z], [40, z], colors.plaster, 3.0, -.035);
-        clad([gx, z], [40, z], 'plaster', 3.0, .29);
+        clad([gx, z + inward * .006], [40, z + inward * .006], 'plaster', 3.0, .29);
       }
       box(gx + .02, 2.80, glassLow, entrance.recess + .2, .2, span, frame);
       // Fixed glass beside the door and the three-pane transom light above it.
-      for (const [from, to] of [[glassLow, doorLow], [doorHigh, glassHigh]]) {
-        wall([gx, from], [gx, to], pane, 2.22, .09, true, glass);
+      for (const [from, to] of [[glassLow, doorLow], [doorHigh, glassHigh]]) wall([gx, from], [gx, to], pane, 2.22, .09, true, glass);
+      for (const [from, to] of [[glassLow + .036, doorLow - .061], [doorHigh + .061, glassHigh - .036]]) {
         box(gx - .035, -.02, from, .07, .11, to - from, frame);
       }
       wall([gx, glassLow], [gx, glassHigh], pane, 2.74, 2.30, false, glass);
-      box(gx - .04, 2.22, glassLow, .08, .08, span, frame);
-      box(gx - .04, 2.74, glassLow, .08, .06, span, frame);
-      for (const z of [glassLow, glassLow + span / 3, glassLow + span * 2 / 3, glassHigh]) {
-        box(gx - .035, z === glassLow || z === glassHigh ? -.02 : 2.30, z - .035, .07, z === glassLow || z === glassHigh ? 2.82 : .44, .07, frame);
-      }
+      box(gx - .04, 2.225, glassLow + .036, .08, .07, span - .072, frame);
+      box(gx - .04, 2.742, glassLow + .036, .08, .052, span - .072, frame);
+      for (const z of [glassLow + span / 3, glassLow + span * 2 / 3]) box(gx - .03, 2.296, z - .03, .06, .445, .06, frame);
+      for (const z of [glassLow, glassHigh]) box(gx - .036, -.02, z - .036, .072, 2.815, .072, frame);
       // The red sliding door stands open: both leaves are parked behind the fixed glass.
       for (const z of [doorLow - .06, doorHigh]) box(gx - .05, -.02, z, .1, 2.24, .06, red);
-      box(gx - .05, 2.14, doorLow - .06, .1, .08, entrance.width + .12, red);
+      box(gx - .05, 2.145, doorLow - .06, .1, .074, entrance.width + .12, red);
       box(gx + .05, 2.05, entrance.center[1] - .26, .07, .085, .52, colors.dark);
       const leaf = (entrance.width + .1) / 2;
       for (const z of [doorLow - leaf + .05, doorHigh - .05]) {
@@ -368,7 +446,7 @@
         for (const [dz, w] of [[0, .055], [leaf - .055, .055]]) box(lx - .02, .02, z + dz, .04, 2.12, w, red);
         for (const y of [.02, 2.07]) box(lx - .02, y, z, .04, .07, leaf, red);
       }
-      ground(rectangle(gx - .4, doorLow, .85 + entrance.recess, entrance.width), .013, 'pavers');
+      ground(rectangle(gx - .4, doorLow, .85 + entrance.recess, entrance.width), .019, 'pavers');
       // Cantilevered glass canopy on steel ribs, held by tie rods from the wall.
       const [c0, c1] = [portalLow - .1, tenancy.shopEnd - .05], reach = 1.35, low = 3.02, high = 3.14;
       quad(glass, [40.02, high + .02, c0], [40 + reach, low + .02, c0], [40 + reach, low + .02, c1], [40.02, high + .02, c1], [.70, .79, .82, .42]);
@@ -384,12 +462,14 @@
       const [s0, s1] = [c1 - Materials.facadeArt['sign-fotowelt'].metres[0], c1], top = dimensions.height + .82;
       for (const z of [s0 + .4, (s0 + s1) / 2, s1 - .4]) box(40.03, dimensions.height - .02, z - .04, .12, .12, .08, [.5, .52, .53]);
       box(40.01, dimensions.height + .08, s0, .2, top - dimensions.height - .08, s1 - s0, [.80, .81, .82]);
-      panel([40.01, (s0 + s1) / 2], [1, 0], s1 - s0 - .06, dimensions.height + .11, top - .03, 'sign-fotowelt', .205);
-      // Doorbell, opening hours and the two customer stands from the photographs.
-      box(40, 1.88, portalLow - .5, .035, .1, .08, [.66, .67, .66]);
-      panel([40, portalLow - .45], [1, 0], .42, 1.18, 1.78, 'opening-hours', .012, [.9, .9, .9]);
-      customerStand(40.95, glassHigh - .45, 'poster-camera');
-      customerStand(40.85, glassLow + .55, 'poster-calendar');
+      panel([40.01, (s0 + s1) / 2], [1, 0], s1 - s0 - .06, dimensions.height + .11, top - .03, 'sign-fotowelt', .22);
+      // Doorbell and opening hours on the pier right of the glazing, as photographed.
+      const pier = (glassLow + portalLow) / 2;
+      box(40, 1.86, pier - .045, .03, .09, .09, [.66, .67, .66]);
+      box(40.012, 1.888, pier - .02, .025, .04, .04, [.3, .31, .3]);
+      panel([40, pier], [1, 0], .42, 1.14, 1.74, 'opening-hours', .045, [.9, .9, .9]);
+      customerStand('customer-stand-canon', 40.95, glassHigh - .3, .32, 'poster-camera');
+      customerStand('customer-stand-calendar', 40.9, glassLow + .5, 1.18, 'poster-calendar');
     }
     const east = z => [40, z], banner = Materials.facadeArt['banner-lamprechter'].metres;
     for (let i = 0; i < buildingFootprint.length; i++) {
@@ -405,7 +485,7 @@
           panel(east(z), outward, banner[0], .65, .65 + banner[1], theme);
           bannerMount(east(z), outward, .65, .65 + banner[1]);
         }
-        floodlight(east(3.65), outward);
+        floodlight(east(3.675), outward, .65 + banner[1]);
         neighborWindows(east(tenancy.shopEnd), east(27.7), 'orion', outward);
         band(east(tenancy.shopEnd), east(27.7), outward, 'ORION', 'burgundy', 3.40, 2.69, .19, .67);
         neighborWindows(east(27.7), east(53.4), 'jysk', outward);
@@ -432,7 +512,7 @@
           [31.3, 'banner-lamprechter'], [29.6, 'banner-druck'], [27.9, 'banner-lamprechter']]) {
           panel([x, 0], outward, banner[0], .65, .65 + banner[1], theme);
           bannerMount([x, 0], outward, .65, .65 + banner[1]);
-          floodlight([x, 0], outward);
+          floodlight([x, 0], outward, .65 + banner[1]);
         }
         for (const [x, theme] of [[23.6, 'banner-fotobook'], [17.85, 'banner-service']]) {
           const [width, height] = Materials.facadeArt[theme].metres, bottom = .78;
@@ -443,7 +523,8 @@
             for (const y of [bottom + .2, bottom + height - .2]) rod([px, y, -.3], [px, y, -.01], .02, [.66, .67, .68]);
           }
           for (const y of [bottom - .04, bottom + height + .04]) rod([left, y, -.3], [right, y, -.3], .025, [.72, .73, .74]);
-          for (let k = 0; k < Math.round(width / 1.7); k++) floodlight([right + (k + .5) * (width + .12) / Math.round(width / 1.7), 0], outward, 1.7);
+          const lamps = Math.round(width / 1.7);
+          for (let k = 0; k < lamps; k++) floodlight([right + (k + .5) * (width + .12) / lamps, 0], outward, bottom + height + .08, .3, 1.9);
         }
         continue;
       }
@@ -453,7 +534,7 @@
         const middle = mix(a, b, .5);
         panel(middle, outward, banner[0], .65, .65 + banner[1], 'banner-lamprechter');
         bannerMount(middle, outward, .65, .65 + banner[1]);
-        floodlight(middle, outward);
+        floodlight(middle, outward, .65 + banner[1]);
         continue;
       }
       if (Math.max(a[1], b[1]) <= tenancy.shopEnd) {
@@ -511,13 +592,18 @@
     for (const [index, { x, z, art }] of plotters.entries()) {
       const id = 'canon-pro-2000-' + (index + 1);
       const { width, depth } = Plotter.dimensions;
-      shadow(x + .02, z + .02, width - .04, depth - .04, .019, .29);
-      Plotter.add(mesh, x, z, art);
-      equipment.push({
+      const item = movable(id, 'plotter', () => {
+        shadow(x + .02, z + .02, width - .04, depth - .04, .019, .29);
+        Plotter.add(mesh, x, z, art);
+        const obstacle = { id, minX: x, maxX: x + width, minZ: z, maxZ: z + depth };
+        obstacles.push(obstacle);
+        return obstacle;
+      });
+      item.equipment = {
         id, model: 'Canon imagePROGRAF PRO-2000', position: [x, 0, z], dimensions: Plotter.dimensions,
         basketPosition: 1, placementVerified: false, source: Plotter.source,
-      });
-      obstacles.push({ id, minX: x, maxX: x + width, minZ: z, maxZ: z + depth });
+      };
+      equipment.push(item.equipment);
       const frameX = x - .04;
       box(frameX, 1.02, .021, 1.19, .64, .044, colors.dark);
       box(frameX + .02, 1.04, .065, 1.15, .60, .011, [.86, .846, .805]);
@@ -532,7 +618,7 @@
       staffDoor: createStaffDoor(box),
       shadows: new Float32Array(shadows), surfaces: Array.from(surfaces.values(), item =>
         ({ ...item, vertices: new Float32Array(item.vertices) })),
-      labels, obstacles, exteriorObstacles, walls, equipment, footprint, buildingFootprint, neighborFootprint,
+      labels, obstacles, exteriorObstacles, walls, equipment, movables, footprint, buildingFootprint, neighborFootprint,
       tenancy, partition, dimensions, assumptions, entrance, walkway, sunOffset,
     };
   }
@@ -542,24 +628,147 @@
     const t = length ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / length)) : 0;
     return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
   }
-  function blocked(scene, x, z, radius = .25) {
+  function blocked(scene, x, z, radius = .25, ignore = null) {
     if (!Number.isFinite(x) || !Number.isFinite(z) || x < -98 || x > 154 || z < -132 || z > 129) return true;
     if (scene.staffDoor?.blocks(x, z, radius)) return true;
     if (scene.walls.some(([a, b]) => distanceToSegment(x, z, a, b) < radius)) return true;
-    const overlaps = o => x > o.minX - radius && x < o.maxX + radius && z > o.minZ - radius && z < o.maxZ + radius;
+    const overlaps = o => o !== ignore && x > o.minX - radius && x < o.maxX + radius && z > o.minZ - radius && z < o.maxZ + radius;
     return scene.obstacles.some(overlaps) || scene.exteriorObstacles.some(overlaps);
   }
-  function move(scene, player, right, forward, seconds, running = false) {
-    const distance = Math.min(.1, Math.max(0, seconds)) * (running ? 3.6 : 1.7);
+
+  // Liang–Barsky: does the segment a–b touch the rectangle?
+  function segmentHitsBox(a, b, box) {
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    for (const [p, q] of [[-dx, a[0] - box.minX], [dx, box.maxX - a[0]], [-dz, a[1] - box.minZ], [dz, box.maxZ - a[1]]]) {
+      if (Math.abs(p) < 1e-12) { if (q < 0) return false; continue; }
+      const r = q / p;
+      if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+      if (t0 > t1) return false;
+    }
+    return true;
+  }
+  // Whether a pushed object's footprint would touch walls, the staff door or other furniture.
+  function boxBlocked(scene, box, ignore, margin = .03) {
+    const grown = { minX: box.minX - margin, maxX: box.maxX + margin, minZ: box.minZ - margin, maxZ: box.maxZ + margin };
+    if (![box.minX, box.maxX, box.minZ, box.maxZ].every(Number.isFinite) || grown.minX < -98 || grown.maxX > 154 ||
+      grown.minZ < -132 || grown.maxZ > 129) return true;
+    if (scene.walls.some(([a, b]) => segmentHitsBox(a, b, grown))) return true;
+    if (scene.staffDoor && segmentHitsBox(scene.staffDoor.hinge, scene.staffDoor.tip, grown)) return true;
+    const overlaps = o => o !== ignore && grown.minX < o.maxX && grown.maxX > o.minX && grown.minZ < o.maxZ && grown.maxZ > o.minZ;
+    return scene.obstacles.some(overlaps) || scene.exteriorObstacles.some(overlaps);
+  }
+  function move(scene, player, right, forward, seconds, running = false, carried = null) {
+    const distance = Math.min(.1, Math.max(0, seconds)) * (running && !carried ? 3.6 : carried ? 1.3 : 1.7);
     const length = Math.max(1, Math.hypot(right, forward));
     const dx = (Math.cos(player.yaw) * right - Math.sin(player.yaw) * forward) / length * distance;
     const dz = (-Math.sin(player.yaw) * right - Math.cos(player.yaw) * forward) / length * distance;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .1)), next = { ...player };
+    const attempt = (sx, sz) => {
+      if (blocked(scene, next.x + sx, next.z + sz, .25, carried?.obstacle)) return;
+      if (carried && !shiftMovable(scene, carried, sx, sz)) return;
+      next.x += sx;
+      next.z += sz;
+    };
     for (let i = 0; i < steps; i++) {
-      if (!blocked(scene, next.x + dx / steps, next.z)) next.x += dx / steps;
-      if (!blocked(scene, next.x, next.z + dz / steps)) next.z += dz / steps;
+      attempt(dx / steps, 0);
+      attempt(0, dz / steps);
     }
     return next;
+  }
+
+  // Movable furniture keeps its built geometry as a rest pose and is shifted on the floor plan.
+  function createMovable(id, kind, obstacle, opaque, shadows, labels, surfaces) {
+    const uvs = [[0, 1], [1, 1], [1, 0], [0, 0]];
+    const rest = {
+      opaque: new Float32Array(opaque), shadows: new Float32Array(shadows),
+      surfaces: Array.from(surfaces.values(), item => ({ ...item, vertices: new Float32Array(item.vertices) })),
+      labels: labels.map(({ text, theme, vertical, points }) => ({
+        text, theme, vertical, vertices: new Float32Array([0, 1, 2, 0, 2, 3].flatMap(i => [...points[i], ...uvs[i]])),
+      })),
+    };
+    const copy = part => ({ ...part, vertices: part.vertices.slice() });
+    return {
+      id, kind, obstacle, home: { ...obstacle }, offset: [0, 0], rest,
+      origin: [(obstacle.minX + obstacle.maxX) / 2, (obstacle.minZ + obstacle.maxZ) / 2],
+      opaque: rest.opaque.slice(), shadows: rest.shadows.slice(),
+      surfaces: rest.surfaces.map(copy), labels: rest.labels.map(copy),
+    };
+  }
+  function shiftMovable(scene, item, dx, dz) {
+    const { obstacle: o } = item;
+    const moved = { minX: o.minX + dx, maxX: o.maxX + dx, minZ: o.minZ + dz, maxZ: o.maxZ + dz };
+    if (boxBlocked(scene, moved, o)) return false;
+    item.offset = [item.offset[0] + dx, item.offset[1] + dz];
+    Object.assign(o, moved);
+    return true;
+  }
+  // Writes the current offset into the vertex arrays (positions, then the rest of each vertex).
+  function placeMovable(item) {
+    const [dx, dz] = item.offset, [ox, oz] = item.origin;
+    const dy = Site.groundElevation(ox + dx, oz + dz) - Site.groundElevation(ox, oz);
+    const write = (target, source, stride) => {
+      for (let i = 0; i < source.length; i += stride) {
+        target[i] = source[i] + dx;
+        target[i + 1] = source[i + 1] + dy;
+        target[i + 2] = source[i + 2] + dz;
+      }
+    };
+    write(item.opaque, item.rest.opaque, 7);
+    write(item.shadows, item.rest.shadows, 7);
+    item.surfaces.forEach((part, i) => write(part.vertices, item.rest.surfaces[i].vertices, 5));
+    item.labels.forEach((part, i) => write(part.vertices, item.rest.labels[i].vertices, 5));
+    Object.assign(item.obstacle, { minX: item.home.minX + dx, maxX: item.home.maxX + dx, minZ: item.home.minZ + dz, maxZ: item.home.maxZ + dz });
+    if (item.equipment) item.equipment.position = [ox - (item.home.maxX - item.home.minX) / 2 + dx, dy, oz - (item.home.maxZ - item.home.minZ) / 2 + dz];
+    return item;
+  }
+  // The nearest movable object within reach in front of the walker.
+  function reachableMovable(scene, player, reach = 1.3) {
+    const forward = [-Math.sin(player.yaw), -Math.cos(player.yaw)];
+    let best = null, bestDistance = reach;
+    for (const item of scene.movables) {
+      const o = item.obstacle;
+      const nx = Math.max(o.minX, Math.min(player.x, o.maxX)), nz = Math.max(o.minZ, Math.min(player.z, o.maxZ));
+      const distance = Math.hypot(nx - player.x, nz - player.z);
+      const cx = (o.minX + o.maxX) / 2 - player.x, cz = (o.minZ + o.maxZ) / 2 - player.z;
+      if (distance < bestDistance && forward[0] * cx + forward[1] * cz > 0) { best = item; bestDistance = distance; }
+    }
+    return best;
+  }
+  const layoutVersion = 1;
+  function layoutSnapshot(scene) {
+    const movables = {};
+    for (const item of scene.movables) {
+      if (Math.hypot(...item.offset) > 1e-4) movables[item.id] = item.offset.map(value => Math.round(value * 1000) / 1000);
+    }
+    return { version: layoutVersion, movables, staffDoorOpen: !!scene.staffDoor?.opening };
+  }
+  // Restores a remembered arrangement; entries that no longer fit the model are skipped.
+  function applyLayout(scene, layout) {
+    if (!layout || typeof layout !== 'object' || layout.version !== layoutVersion) return false;
+    const saved = layout.movables && typeof layout.movables === 'object' ? layout.movables : {};
+    for (const item of scene.movables) {
+      const offset = saved[item.id];
+      if (!Array.isArray(offset) || offset.length !== 2 || !offset.every(value => Number.isFinite(value) && Math.abs(value) < 250)) continue;
+      const target = { minX: item.home.minX + offset[0], maxX: item.home.maxX + offset[0],
+        minZ: item.home.minZ + offset[1], maxZ: item.home.maxZ + offset[1] };
+      if (boxBlocked(scene, target, item.obstacle, .005)) continue;
+      item.offset = [offset[0], offset[1]];
+      placeMovable(item);
+    }
+    if (typeof layout.staffDoorOpen === 'boolean') scene.staffDoor?.snap(layout.staffDoorOpen);
+    return true;
+  }
+  // A small hop on the spot or while walking; `lift` is added to the eye height.
+  const gravity = 9.81;
+  function jump(player) {
+    return player.lift > 0 || player.climb > 0 ? player : { ...player, lift: 0, climb: 3.4 };
+  }
+  function fall(player, seconds) {
+    if (!(player.lift > 0) && !(player.climb > 0)) return player;
+    const t = Math.min(.05, Math.max(0, seconds));
+    const climb = player.climb - gravity * t, lift = player.lift + (player.climb + climb) / 2 * t;
+    return lift > 0 ? { ...player, lift, climb } : { ...player, lift: 0, climb: 0 };
   }
 
   const entranceView = distance => ({ x: entrance.center[0] + distance, z: entrance.center[1], yaw: Math.PI / 2, pitch: 0 });
@@ -571,7 +780,8 @@
   });
 
   return Object.freeze({
-    create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, contains, triangulate,
+    create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, boxBlocked, contains, triangulate,
+    placeMovable, reachableMovable, layoutSnapshot, applyLayout, jump, fall,
     groundElevation: Site.groundElevation,
     footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset,
   });

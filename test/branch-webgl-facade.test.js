@@ -127,3 +127,68 @@ test('every façade artwork paints onto a power-of-two canvas', () => {
   }
   assert.equal(Materials.paintFacadeArt({}, 'unknown'), false);
 });
+
+test('the opening-hours plate hangs on the pier right of the glazing', () => {
+  const scene = Scene.create(), plate = scene.labels.find(label => label.theme === 'opening-hours');
+  for (const [, , z] of plate.points) assert.ok(z > scene.entrance.portal[0] && z < scene.entrance.storefront[0], `plate edge at ${z}`);
+});
+
+test('pushing a stand on its rollers moves geometry and obstacle together and stops at walls', () => {
+  const scene = Scene.create(), stand = scene.movables.find(item => item.id === 'customer-stand-calendar');
+  const before = scene.labels.length, first = stand.labels[0].vertices[2];
+  let walker = { x: stand.obstacle.maxX + .55, z: (stand.obstacle.minZ + stand.obstacle.maxZ) / 2, yaw: Math.PI / 2, pitch: 0 };
+  assert.equal(Scene.reachableMovable(scene, walker), stand);
+  assert.equal(Scene.reachableMovable(scene, { ...walker, yaw: -Math.PI / 2 }), null, 'only objects in front are grabbed');
+  // Walking backwards drags the stand away from the shop front.
+  for (let i = 0; i < 20; i++) walker = Scene.move(scene, walker, 0, -1, .1, false, stand);
+  Scene.placeMovable(stand);
+  assert.ok(stand.offset[0] > 1, 'stand rolled outwards');
+  assert.ok(Math.abs(stand.labels[0].vertices[0] - stand.rest.labels[0].vertices[0] - stand.offset[0]) < 1e-5);
+  assert.equal(stand.labels[0].vertices[2], first);
+  assert.equal(scene.labels.length, before, 'movable posters are kept apart from the static labels');
+  assert.ok(Scene.blocked(scene, (stand.obstacle.minX + stand.obstacle.maxX) / 2, (stand.obstacle.minZ + stand.obstacle.maxZ) / 2));
+  // Pushing it back towards the shop front stops at the glazing of the recessed entrance.
+  walker = { x: stand.obstacle.maxX + .5, z: (stand.obstacle.minZ + stand.obstacle.maxZ) / 2, yaw: Math.PI / 2, pitch: 0 };
+  for (let i = 0; i < 80; i++) walker = Scene.move(scene, walker, 0, 1, .1, false, stand);
+  const stopped = stand.offset[0];
+  walker = Scene.move(scene, walker, 0, 1, .1, false, stand);
+  assert.equal(stand.offset[0], stopped, 'the stand rests against the front');
+  assert.ok(stand.obstacle.minX > scene.entrance.center[0] - scene.entrance.recess, 'the stand never passes the glass');
+  assert.equal(Scene.boxBlocked(scene, stand.obstacle, stand.obstacle, 0), false);
+});
+
+test('a remembered arrangement restores pushed furniture and the staff door, and rejects invalid entries', () => {
+  const scene = Scene.create(), plotter = scene.movables.find(item => item.kind === 'plotter');
+  plotter.offset = [0, 1.4];
+  Scene.placeMovable(plotter);
+  scene.staffDoor.snap(true);
+  const snapshot = JSON.parse(JSON.stringify(Scene.layoutSnapshot(scene)));
+  assert.deepEqual(snapshot.movables, { [plotter.id]: [0, 1.4] });
+  assert.equal(snapshot.staffDoorOpen, true);
+  const fresh = Scene.create();
+  assert.equal(Scene.applyLayout(fresh, snapshot), true);
+  const restored = fresh.movables.find(item => item.id === plotter.id);
+  assert.deepEqual(restored.offset, [0, 1.4]);
+  assert.ok(Math.abs(restored.obstacle.minZ - plotter.home.minZ - 1.4) < 1e-9);
+  assert.equal(fresh.staffDoor.opening, true);
+  assert.equal(fresh.staffDoor.moving, false);
+  const other = Scene.create();
+  assert.equal(Scene.applyLayout(other, { version: 1, movables: { [plotter.id]: [0, -3], 'customer-stand-canon': ['x', 1] } }), true);
+  assert.ok(other.movables.every(item => item.offset[0] === 0 && item.offset[1] === 0), 'into the wall or malformed: skipped');
+  assert.equal(Scene.applyLayout(other, { version: 99 }), false);
+  assert.equal(Scene.applyLayout(other, null), false);
+});
+
+test('space makes the walker hop about sixty centimetres and land again', () => {
+  let player = Scene.jump(Scene.spawn()), top = 0, time = 0;
+  assert.equal(Scene.jump(player), player, 'already rising');
+  do {
+    player = Scene.fall(player, .016);
+    top = Math.max(top, player.lift);
+    time += .016;
+    if (player.lift > 0) assert.equal(Scene.jump(player), player, 'no double jump in the air');
+  } while (player.lift > 0 && time < 3);
+  assert.ok(top > .5 && top < .7, `apex ${top}`);
+  assert.equal(player.lift, 0);
+  assert.ok(time > .6 && time < .8);
+});

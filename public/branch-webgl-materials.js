@@ -164,8 +164,8 @@
     "banner-fotobook": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([6.8, 3.1]) }),
     "banner-service": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([4.2, 3.1]) }),
     "opening-hours": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.42, .6]) }),
-    "poster-camera": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.6, .95]) }),
-    "poster-calendar": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.6, .95]) }),
+    "poster-camera": Object.freeze({ canvas: Object.freeze([512, 1024]), metres: Object.freeze([.6, .93]) }),
+    "poster-calendar": Object.freeze({ canvas: Object.freeze([512, 1024]), metres: Object.freeze([.6, .93]) }),
   });
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -357,20 +357,106 @@
       text("Sa  10.00 – 17.00 Uhr", W / 2, H * .55, H * .045, "#30333a", "500", W * .82);
       text("lamprechter.com", W / 2, H * .9, H * .035, "#5b5e66", "500", W * .7);
     } else if (theme === "poster-camera") {
-      rect(0, 0, W, H, gradient("#2e5f7c", "#9fb9c8"));
-      text("Canon", W * .25, H * .07, H * .05, "#f2f2f2", "700");
-      stack(["CREATED", "TO EXPLORE"], H * .2, H * .06, brand.white);
-      rect(0, H * .72, W, H * .28, "rgba(22,48,66,.45)");
-      camera(W / 2, H * .58, W * .62, "#1b1c1f", "#3c4552");
+      // Camera poster: a photographer in a white down jacket in front of an icy coast.
+      rect(0, 0, W, H, gradient("#b9cdd9", "#4f7b94"));
+      const shape = (points, color) => {
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        for (const point of points.slice(1)) ctx.lineTo(...point);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      };
+      shape([[0, 40], [9, 31], [16, 35], [26, 24], [35, 32], [46, 22], [60, 33], [60, 56], [0, 56]], "#8eaabb");
+      shape([[22, 27], [26, 24], [30, 28], [27, 28], [25, 30]], "#eef3f6");
+      shape([[42, 25], [46, 22], [51, 26], [47, 26], [45, 28]], "#eef3f6");
+      shape([[0, 50], [14, 46], [32, 49], [60, 45], [60, 93], [0, 93]], "#3d6780");
+      for (let i = 0; i < 14; i++) rect(hash(i, 1, 241) * 56, 52 + hash(i, 2, 241) * 30, 2 + hash(i, 3, 241) * 7, .35, "rgba(230,240,245,.5)");
+      // Figure.
+      shape([[36, 64], [41.5, 64], [41, 93], [36.5, 93]], "#2a2d33");
+      shape([[42, 64], [47.5, 64], [47.5, 93], [43, 93]], "#30343a");
+      rounded(31.5, 35, 19, 31, 6, "#f3f3f1");
+      for (const y of [41, 47, 53, 59]) rect(32, y, 18, .45, "#d3d6d8");
+      shape([[33, 38], [28.5, 50], [36, 50], [37, 42]], "#ecedeb");
+      shape([[49, 38], [52.5, 50], [45, 50], [45, 42]], "#ecedeb");
+      ctx.fillStyle = "#4a2f22";
+      ctx.beginPath();
+      ctx.ellipse(41, 26.5, 5.2, 6.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e2b49a";
+      ctx.beginPath();
+      ctx.ellipse(41.3, 28, 3.9, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      shape([[36.2, 25], [41, 20.5], [46, 24.5], [44, 23.6], [38.5, 24.4]], "#4a2f22");
+      for (let k = 0; k < 7; k++) circle(35.4 - k * .1, 34 + k * 2.4, 1.35 - k * .06, k % 2 ? "#3f281d" : "#553726");
+      rect(39.4, 27.4, 1, .45, "#5b3c2c");
+      rect(42.6, 27.4, 1, .45, "#5b3c2c");
+      rounded(35.5, 44.5, 9, 5.6, .8, "#141518");
+      circle(41.5, 47.4, 2.1, "#2c3440");
+      circle(41.5, 47.4, 1.1, "#56677a");
+      rect(36.4, 43.4, 2.6, 1.2, "#141518");
+      // Lettering and the advertised camera.
+      ctx.textAlign = "left";
+      ctx.font = "italic 800 6.2px Georgia, serif";
+      ctx.fillStyle = "#cc0000";
+      ctx.fillText("Canon", 4, 6.5);
+      text("CREATED", 4, 14, 5.2, brand.white, "800", 30);
+      text("TO EXPLORE", 4, 19.6, 5.2, brand.white, "800", 30);
+      for (const [i, w] of [26, 22, 24].entries()) rect(4, 24 + i * 1.6, w, .55, "rgba(255,255,255,.75)");
+      ctx.textAlign = "center";
+      rounded(4, 72, 22, 13, 2.2, "#121316");
+      rect(10, 69.5, 9, 3.5, "#121316");
+      circle(15, 79, 5.6, "#0b0c0e");
+      circle(15, 79, 4.3, "#3a4452", .7);
+      circle(15, 79, 2.6, "#1c2633");
+      circle(13.8, 77.8, .8, "rgba(255,255,255,.6)");
+      rect(5.5, 73.3, 4, 1.4, "#c8102e");
+      text("EOS R8 Mark II", 15, 88.5, 2.4, brand.white, "600", 22);
     } else if (theme === "poster-calendar") {
-      rect(0, 0, W, H, brand.white);
-      rect(0, 0, W, H * .1, brand.red);
-      stack(["EIN JAHR", "NACH DEINEM", "GESCHMACK"], H * .2, H * .06, brand.red);
-      rect(W * .62, H * .36, W * .3, H * .12, brand.red);
-      text("-70%", W * .77, H * .42, H * .06, brand.white, "800", W * .27);
-      rect(W * .12, H * .52, W * .76, H * .34, "#d8dde2");
-      rect(W * .2, H * .58, W * .3, H * .22, "#6e8aa0");
-      text("KALENDERAKTION", W / 2, H * .93, H * .04, brand.red, "700");
+      // Lamprechter calendar campaign: headline, discount badge, sample photo and QR code.
+      rect(0, 0, W, H, "#fbfaf7");
+      rect(0, 0, W, 2.2, brand.red);
+      rect(46, 3.6, 10, 6, brand.red);
+      cameraMark(51, 6.6, 3.6, brand.white);
+      ctx.textAlign = "left";
+      for (const [i, line] of ["EIN JAHR", "NACH DEINEM", "GESCHMACK"].entries()) text(line, 4, 8 + i * 6.2, 5.4, "#b3122f", "800", 40);
+      ctx.textAlign = "center";
+      circle(48, 31, 8.4, brand.red);
+      text("bis zu", 48, 26.6, 2.2, brand.white, "600");
+      text("-70%", 48, 31, 5.4, brand.white, "800", 15);
+      text("RABATT", 48, 35.4, 2.2, brand.white, "700");
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(4, 40, 52, 34);
+      ctx.clip();
+      const sky = ctx.createLinearGradient(0, 40, 0, 62);
+      sky.addColorStop(0, "#f2c9a0");
+      sky.addColorStop(1, "#f7e6cf");
+      ctx.fillStyle = sky;
+      ctx.fillRect(4, 40, 52, 22);
+      circle(20, 56, 3.4, "#fff3d6");
+      rect(4, 58, 52, 8, "#6f9fb3");
+      for (let i = 0; i < 10; i++) rect(4 + hash(i, 4, 251) * 48, 59 + hash(i, 5, 251) * 6, 3 + hash(i, 6, 251) * 6, .3, "rgba(255,255,255,.7)");
+      rect(4, 66, 52, 8, "#e6d2b4");
+      rounded(36, 49, 5, 17, 2.2, "#ffffff");
+      circle(38.5, 47, 2, "#d9a888");
+      ctx.fillStyle = "#6b4733";
+      ctx.beginPath();
+      ctx.ellipse(38.6, 46, 2.2, 1.6, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      rect(4, 40, 52, .4, "#d9d6cf");
+      text("KALENDERAKTION", W / 2, 78.5, 3.6, "#b3122f", "800", 50);
+      rect(4, 81.6, 11, 9.6, brand.white);
+      for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
+        const finder = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+        if (finder ? !(r % 6 === 1 && c % 6 === 1) : hash(r, c, 263) > .5) rect(4.4 + c * 1.1, 82 + r * 1.0, 1.1, 1.0, "#111");
+      }
+      ctx.textAlign = "left";
+      text("Jetzt Fotokalender gestalten", 17.5, 84.5, 2.1, "#3a3d44", "700", 38);
+      text("im Geschäft oder online", 17.5, 87.6, 2, "#5b5e66", "500", 38);
+      text("lamprechter.com/kalender", 17.5, 90.4, 2, "#5b5e66", "500", 38);
+      ctx.textAlign = "center";
     }
     ctx.restore();
     return true;

@@ -138,7 +138,9 @@ test('the two FineArt plotters use Canon dimensions and stop walking through the
   assert.equal(S.blocked(model,x+.5,z+.9),true);assert.equal(S.contains(x,z),true);
  }
  assert.ok(model.labels.some(label=>label.text.includes('FOTOWELT')));assert.ok(!model.labels.some(label=>label.text.includes('SONY')));
- const paper = model.surfaces.filter(surface=>surface.material.startsWith('fine-art-'));
+ // Each plotter's printed sheet travels with the movable plotter; the gallery print stays on the wall.
+ const all=[...model.surfaces,...model.movables.flatMap(item=>item.surfaces)];
+ const paper=['fine-art-colour','fine-art-mono'].map(material=>({material,vertices:Float32Array.from(all.filter(surface=>surface.material===material).flatMap(surface=>[...surface.vertices]))}));
  assert.deepEqual(paper.map(surface=>surface.material),['fine-art-colour','fine-art-mono']);
  for(const [i,{vertices}] of paper.entries()){
   const [x,,z]=model.equipment[i].position;

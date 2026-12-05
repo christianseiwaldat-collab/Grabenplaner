@@ -44,7 +44,7 @@
     return projection(eye,target,a,fov,near);
   }
   function walkProjection(player, aspect) {
-    const eye = [player.x, Scene.groundElevation(player.x, player.z) + 1.55, player.z];
+    const eye = [player.x, Scene.groundElevation(player.x, player.z) + 1.55 + (player.lift > 0 ? player.lift : 0), player.z];
     const direction = [-Math.sin(player.yaw) * Math.cos(player.pitch), Math.sin(player.pitch), -Math.cos(player.yaw) * Math.cos(player.pitch)];
     const fov = Number.isFinite(player.fieldOfView) ? Math.max(35, Math.min(90, player.fieldOfView)) : 70;
     return projection(eye, eye.map((value, i) => value + direction[i]), aspect, Math.PI * fov / 180);
@@ -210,6 +210,13 @@
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
     const doc=root.ownerDocument,win=doc.defaultView,scene=Scene.create();
     const staffDoor = scene.staffDoor;
+    // Pushed stands, plotters and the staff door are remembered in this browser.
+    const layoutKey = 'grabenplaner:branch-webgl:fil18-layout';
+    function readLayout() { try { return JSON.parse(win.localStorage?.getItem(layoutKey) || 'null'); } catch { return null; } }
+    function saveLayout() { try { win.localStorage?.setItem(layoutKey, JSON.stringify(Scene.layoutSnapshot(scene))); } catch { /* storage unavailable */ } }
+    Scene.applyLayout(scene, readLayout());
+    const movableParts = [], movableNames = { 'customer-stand': 'Werbeständer', plotter: 'Plotter' };
+    let carried = null;
     let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=initialTarget(),player=Scene.spawn(),mapWorkspace=null;
     let draggedCanvas = false;
     const keys=new Set(),disposers=[],buffers=[],textures=[],parts={},labelParts=[],surfaceParts=[];
@@ -236,7 +243,7 @@
           gl.deleteRenderbuffer(shadowTarget.depth);
         }
       }
-      buffers.length = textures.length = labelParts.length = surfaceParts.length = 0;
+      buffers.length = textures.length = labelParts.length = surfaceParts.length = movableParts.length = 0;
       materialTextures.clear();
       colorProgram = textureProgram = skyProgram = shadowTarget = null;
       shadowDirty = true;
@@ -357,6 +364,20 @@
         const cache=new Map();for(const label of scene.labels){const key=[label.text,label.theme,label.vertical].join('|');if(!cache.has(key))cache.set(key,labelTexture(label));
           const vertices=[],uvs=[[0,1],[1,1],[1,0],[0,0]];for(const i of[0,1,2,0,2,3])vertices.push(...label.points[i],...uvs[i]);labelParts.push({...upload(new Float32Array(vertices),5),texture:cache.get(key)});
         }
+        for (const item of scene.movables) {
+          const dynamic = (vertices, stride) => ({ ...upload(vertices, stride, gl.DYNAMIC_DRAW), source: vertices });
+          const surfaces = item.surfaces.map(part => {
+            const descriptor = Materials.surfaces[part.material];
+            const tint = (part.paint ?? descriptor?.tint ?? [1, 1, 1]).map(channel => channel * part.light);
+            return { ...dynamic(part.vertices, 5), group: part.group, descriptor, tint, texture: surfaceTexture(part.material) };
+          });
+          const labels = item.labels.map(part => {
+            const key = [part.text, part.theme, part.vertical].join('|');
+            if (!cache.has(key)) cache.set(key, labelTexture(part));
+            return { ...dynamic(part.vertices, 5), texture: cache.get(key) };
+          });
+          movableParts.push({ item, opaque: dynamic(item.opaque, 7), shadows: dynamic(item.shadows, 7), surfaces, labels });
+        }
         shadowTarget = createShadowTarget();
         fallback.hidden=true;canvas.hidden=mode==='map';controls(true);if(mode!=='map')announce('Übersicht · Gesamtgebäude 62 × 40 m');return true;
       }catch{release();controls(false);fallback.hidden=mode==='map';canvas.hidden=true;if(mode!=='map')announce('WebGL steht in diesem Browser nicht zur Verfügung. Die Planungsgrundlagen bleiben sichtbar.');return false;}
@@ -407,7 +428,7 @@
       gl.disableVertexAttribArray(uv);
       gl.vertexAttrib2f(uv, 0, 0);
       gl.uniform1i(cutout, 0);
-      for (const part of [parts.opaque, parts.staffDoor]) {
+      for (const part of [parts.opaque, parts.staffDoor, ...movableParts.map(entry => entry.opaque)]) {
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
         gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 28, 0);
         gl.drawArrays(gl.TRIANGLES, 0, part.count);
@@ -493,7 +514,9 @@
       frame=0;if(!active||destroyed||lost||doc.hidden||mode==='map'||!gl||!colorProgram)return;
       const seconds=last?Math.min(.05,(at-last)/1000):.016;
       last=at;
-      if(mode==='walk'&&walking()){player=Scene.move(scene,player,(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),seconds,keys.has('ShiftLeft')||keys.has('ShiftRight'));}
+      if(mode==='walk'&&walking()){player=Scene.move(scene,player,(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),seconds,keys.has('ShiftLeft')||keys.has('ShiftRight'),carried);if(carried)refreshMovable(carried);}
+      const airborne = mode === 'walk' && (player.lift > 0 || player.climb > 0);
+      if (airborne) player = Scene.fall(player, seconds);
       const doorMoved = staffDoor.advance(seconds, mode === 'walk' ? player : null);
       if (doorMoved) {
         gl.bindBuffer(gl.ARRAY_BUFFER, parts.staffDoor.buffer);
@@ -507,8 +530,11 @@
           hint = staffDoor.opening ? 'Personaltür öffnet nach außen …' : 'Personaltür schließt …';
           if (!doorMoved) hint = 'Personaltür wartet · Bitte etwas Platz zum Schwenken lassen';
         }
-        if (canUse && status.textContent !== hint) announce(hint);
-        else if (!canUse && status.textContent.startsWith('Personaltür ')) announce('Ich-Perspektive · WASD gehen');
+        const nearby = carried ? null : Scene.reachableMovable(scene, player);
+        if (carried) hint = movableNames[carried.kind] + ' auf Rollen · gehen schiebt mit · E stellt ab';
+        else if (nearby) hint = movableNames[nearby.kind] + ' verschieben · E drücken';
+        if ((canUse || carried || nearby) && status.textContent !== hint) announce(hint);
+        else if (!canUse && !carried && !nearby && /^(Personaltür|Werbeständer|Plotter) /.test(status.textContent)) announce('Ich-Perspektive · WASD gehen');
       }
       const bounds=canvas.getBoundingClientRect(),[width,height]=renderSize(bounds.width,bounds.height,win.devicePixelRatio,renderLimit);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -516,20 +542,23 @@
       bakeShadows();
       gl.viewport(0,0,width,height);gl.clearColor(...horizon,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
       colored(parts.opaque,matrix);
+      for (const entry of movableParts) colored(entry.opaque, matrix);
       colored(parts.staffDoor,matrix);
       const cutaway = ['top', 'fotowelt'].includes(root.dataset.webglPreset);
       const visible = surfaceParts.filter(part => !(cutaway && part.group === 'shopRoof') && (mode === 'walk' || part.group !== 'ceiling'));
-      textured(visible,matrix,false);
+      textured([...visible, ...movableParts.flatMap(entry => entry.surfaces)],matrix,false);
       drawSky(matrix);
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       colored(parts.shadows,matrix,false);
-      textured(labelParts,matrix,true);
+      for (const entry of movableParts) colored(entry.shadows, matrix, false);
+      textured([...labelParts, ...movableParts.flatMap(entry => entry.labels)],matrix,true);
       colored(parts.glass,matrix);
       gl.depthMask(true);gl.disable(gl.BLEND);
-      if((mode==='walk'&&walking())||(doorMoved&&staffDoor.moving))schedule();
+      if((mode==='walk'&&walking())||airborne||(doorMoved&&staffDoor.moving))schedule();
     }
     function schedule(){if(active&&!frame&&!destroyed&&!doc.hidden)frame=win.requestAnimationFrame(draw);}
     function setMode(next,preset=''){
+      if(carried){carried=null;shadowDirty=true;saveLayout();}
       freeMouse();endDrag();mapWorkspace?.suspend();mode=next;if(dot)dot.hidden=mode!=='walk';
       if(mapNode)mapNode.hidden=mode!=='map';canvas.hidden=mode==='map'||!colorProgram;if(mode==='map')fallback.hidden=true;
       root.dataset.webglMode=mode;root.dataset.webglPreset=preset;for(const button of root.querySelectorAll('[data-webgl-action="walk"],[data-webgl-action="map"]'))button.setAttribute('aria-pressed',String(mode===button.dataset.webglAction));
@@ -537,7 +566,8 @@
     }
     function step(forward) {
       const before = player;
-      for (let i = 0; i < 4; i++) player = Scene.move(scene, player, 0, forward, .1);
+      for (let i = 0; i < 4; i++) player = Scene.move(scene, player, 0, forward, .1, false, carried);
+      if (carried) refreshMovable(carried);
       const direction = forward > 0 ? 'vorwärts' : 'zurück';
       const area = Scene.contains(player.x, player.z) ? 'Verkaufsraum' : 'Außenbereich';
       announce(Math.hypot(player.x - before.x, player.z - before.z) < .01
@@ -546,6 +576,34 @@
     }
     function useStaffDoor() {
       if (!staffDoor.toggle(player)) return false;
+      saveLayout();
+      schedule();
+      return true;
+    }
+    function refreshMovable(item) {
+      Scene.placeMovable(item);
+      const entry = movableParts.find(candidate => candidate.item === item);
+      if (!entry || !gl) return;
+      for (const part of [entry.opaque, entry.shadows, ...entry.surfaces, ...entry.labels]) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER, 0, part.source);
+      }
+    }
+    // E picks up the nearest stand or plotter onto its rollers; E again sets it down and remembers it.
+    function useMovable() {
+      if (carried) {
+        const name = movableNames[carried.kind];
+        carried = null;
+        shadowDirty = true;
+        saveLayout();
+        announce(name + ' abgestellt · Position gespeichert');
+        schedule();
+        return true;
+      }
+      const item = Scene.reachableMovable(scene, player);
+      if (!item) return false;
+      carried = item;
+      announce(movableNames[item.kind] + ' auf Rollen · gehen schiebt mit · E stellt ab');
       schedule();
       return true;
     }
@@ -623,7 +681,8 @@
       if(!active||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
       const owns=doc.activeElement===canvas||doc.pointerLockElement===canvas;if(!owns)return;
       if(event.code==='Escape'||event.key==='Escape'){clearInput();freeMouse();endDrag();return;}
-      if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&useStaffDoor()){event.preventDefault();return;}
+      if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&(useMovable()||useStaffDoor())){event.preventDefault();return;}
+      if(mode==='walk'&&event.code==='Space'){event.preventDefault();if(!event.repeat&&!carried){player=Scene.jump(player);schedule();}return;}
       if(mode==='walk'&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(event.code)){event.preventDefault();keys.add(event.code);schedule();}
       if(mode==='walk'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();if(event.key==='ArrowLeft')player.yaw+=.12;if(event.key==='ArrowRight')player.yaw-=.12;if(event.key==='ArrowUp')step(1);if(event.key==='ArrowDown')step(-1);schedule();}
     });
