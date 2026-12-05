@@ -27,9 +27,10 @@ function surfaceHeight(material, x, z) {
 }
 
 test('the lower paved circuit follows the façades on all four sides and meets the shop floor', () => {
-  const floor = surfaceHeight('ceramic', 36, 6.15);
+  const [, entranceZ] = scene.entrance.center;
+  const floor = surfaceHeight('ceramic', 36, entranceZ);
   for (const [x, z, material] of [[26, -2.3, 'worn'], [-3.7, 30, 'worn'], [24, 68, 'worn'],
-    [51, 30, 'parking'], [41.3, 6.15, 'worn'], [40, 6.15, 'pavers']]) {
+    [51, 30, 'parking'], [41.3, entranceZ, 'worn'], [40, entranceZ, 'pavers']]) {
     const pavement = surfaceHeight(material, x, z);
     assert.ok(Math.abs(floor - pavement) < .03, `pavement at ${x}, ${z}`);
     assert.ok(surfaceHeight('grass', x, z) < pavement);
@@ -65,7 +66,7 @@ test('the grassy banks meet the lower path and the upper street along three side
 
 test('the customer entrance opens onto unstriped asphalt', () => {
   for (let x = 40.65; x < 47; x += .16) {
-    for (const z of [4.55, 5.55, 6.55, 7.25]) {
+    for (const z of [-1.6, -.6, .4, 1.1].map(offset => scene.entrance.center[1] + offset)) {
       assert.equal(surfaceHeight('paint', x, z), -Infinity, `paint outside the entrance at ${x}, ${z}`);
       assert.ok(Math.abs(Math.max(surfaceHeight('parking', x, z), surfaceHeight('worn', x, z))) < .02);
     }

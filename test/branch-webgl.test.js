@@ -52,7 +52,8 @@ test('the exterior first-person preset stands ten model metres from the parking-
  const direction=[-Math.sin(eye.yaw),-Math.cos(eye.yaw)];assert.ok(direction[0]*(x-eye.x)+direction[1]*(z-eye.z)>9.999);
  assert.ok(!S.blocked(S.create(),eye.x,eye.z));assert.ok(eye.x>x);
  const wide=Webgl.walkProjection({...eye,yaw:0},1.6),close=Webgl.walkProjection({...eye,yaw:0,fieldOfView:45},1.6);assert.ok(close[0]>wide[0]);
- assert.ok(S.create().labels.some(label=>label.text==='EINGANG'));
+ const labels=S.create().labels,sign=labels.find(label=>label.theme==='sign-fotowelt');assert.ok(sign);
+ assert.ok(sign.points.every(p=>p[1]>S.dimensions.height&&p[2]>=S.entrance.portal[0]-.2&&p[2]<=S.entrance.portal[1]),'roof sign spans the entrance portal');
 });
 
 test('the solid partition spans the shop and blocks crossing to Orion along its full width',()=>{
@@ -75,10 +76,10 @@ test('the solid partition spans the shop and blocks crossing to Orion along its 
  assert.equal(model.assumptions.provisionalHeight,3.80);assert.equal(model.tenancy.dimensionsVerified,false);
 });
 
-test('the wider open sliding door admits an off-centre walker and the street viewpoint faces south',()=>{
- const S=require('../public/branch-webgl-scene'),model=S.create();let walker=S.entranceView(2);
- walker.x+=S.entrance.tangent[0]*1.05;walker.z+=S.entrance.tangent[1]*1.05;
- assert.equal(S.entrance.type,'sliding');assert.equal(S.entrance.state,'open');assert.ok(S.entrance.width>2.5);
+test('the open sliding door admits an off-centre walker and the street viewpoint faces south',()=>{
+ const S=require('../public/branch-webgl-scene'),model=S.create();let walker=S.entranceView(2),offset=S.entrance.width/2-.4;
+ walker.x+=S.entrance.tangent[0]*offset;walker.z+=S.entrance.tangent[1]*offset;
+ assert.equal(S.entrance.type,'sliding');assert.equal(S.entrance.state,'open');assert.ok(S.entrance.width>2.2);
  for(let i=0;i<55;i++)walker=S.move(model,walker,0,1,.05);
  assert.ok(S.contains(walker.x,walker.z));assert.ok(walker.x<S.entrance.center[0]-1);
  const street=S.streetView();assert.ok(street.z<0);assert.ok(-Math.cos(street.yaw)>.8);assert.ok(!S.blocked(model,street.x,street.z));

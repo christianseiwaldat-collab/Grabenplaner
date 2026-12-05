@@ -17,7 +17,7 @@
     grass: { tileMetres: 3.5, rgb: [107, 96, 68], aggregate: .9, grass: true, seed: 53, asset: "grass", tint: [.80, 1.13, .87], variation: .23 },
     paint: { tileMetres: 1.8, rgb: [223, 222, 207], aggregate: .48, seed: 79 },
     facade: { tileMetres: 2.4, rgb: [184, 184, 176], aggregate: .27, panels: 2, seed: 83 },
-    plaster: { tileMetres: 1.6, rgb: [199, 199, 188], aggregate: .32, seed: 71 },
+    plaster: { tileMetres: 1.6, rgb: [184, 186, 185], aggregate: .36, seed: 71 },
     ceramic: { tileMetres: 2.1, rgb: [217, 215, 201], aggregate: .24, joints: 3, seed: 89 },
     wood: { tileMetres: 2.4, rgb: [154, 119, 88], aggregate: .36, wood: true, seed: 97 },
     roof: { tileMetres: 3.4, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.27, 2.39, 2.51], variation: .10 },
@@ -154,5 +154,227 @@
     ctx.restore();
   }
 
-  return Object.freeze({ size, surfaces: Object.freeze(surfaces), pixels, fineArt });
+  // Lamprechter shop-front signage, redrawn from the owner's street photographs.
+  // `metres` is the physical size used by the façade geometry; canvases stay power-of-two.
+  const banner = Object.freeze({ canvas: Object.freeze([256, 1024]), metres: Object.freeze([1.2, 3.95]) });
+  const facadeArt = Object.freeze({
+    "sign-fotowelt": Object.freeze({ canvas: Object.freeze([2048, 256]), metres: Object.freeze([5.8, .72]) }),
+    "banner-lamprechter": banner, "banner-fujifilm": banner, "banner-leica": banner,
+    "banner-tamron": banner, "banner-druck": banner,
+    "banner-fotobook": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([6.8, 3.1]) }),
+    "banner-service": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([4.2, 3.1]) }),
+    "opening-hours": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.42, .6]) }),
+    "poster-camera": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.6, .95]) }),
+    "poster-calendar": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.6, .95]) }),
+  });
+  const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
+  const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+
+  function paintFacadeArt(ctx, theme) {
+    const spec = facadeArt[theme];
+    if (!spec) return false;
+    // Draw in centimetres of the real panel and stretch onto the canvas.
+    const W = spec.metres[0] * 100, H = spec.metres[1] * 100;
+    ctx.save();
+    ctx.scale(ctx.canvas.width / W, ctx.canvas.height / H);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const rect = (x, y, w, h, color) => { ctx.fillStyle = color; ctx.fillRect(x, y, w, h); };
+    const text = (value, x, y, size, color, weight = "700", maxWidth = W * .9) => {
+      ctx.fillStyle = color;
+      ctx.font = weight + " " + size + "px " + sans;
+      ctx.fillText(value, x, y, maxWidth);
+    };
+    const spaced = (value, x, y, size, color, spacing, weight = "600") => {
+      ctx.font = weight + " " + size + "px " + sans;
+      ctx.fillStyle = color;
+      const widths = Array.from(value, char => ctx.measureText(char).width);
+      const total = widths.reduce((sum, width) => sum + width, 0) + spacing * (widths.length - 1);
+      let cursor = x - total / 2;
+      ctx.textAlign = "left";
+      Array.from(value).forEach((char, i) => { ctx.fillText(char, cursor, y); cursor += widths[i] + spacing; });
+      ctx.textAlign = "center";
+    };
+    const vertical = (draw, x, y) => { ctx.save(); ctx.translate(x, y); ctx.rotate(-Math.PI / 2); draw(); ctx.restore(); };
+    const circle = (x, y, r, color, stroke = 0) => {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      if (stroke) { ctx.lineWidth = stroke; ctx.strokeStyle = color; ctx.stroke(); }
+      else { ctx.fillStyle = color; ctx.fill(); }
+    };
+    const rounded = (x, y, w, h, r, color) => {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    const gradient = (top, bottom) => {
+      const fill = ctx.createLinearGradient(0, 0, 0, H);
+      fill.addColorStop(0, top);
+      fill.addColorStop(1, bottom);
+      return fill;
+    };
+    // The bracketed camera mark of the Lamprechter logo.
+    const cameraMark = (x, y, s, color) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = s * .09;
+      const half = s / 2, arm = s * .2;
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.beginPath();
+        ctx.moveTo(x + sx * half, y + sy * (half * .78 - arm));
+        ctx.lineTo(x + sx * half, y + sy * half * .78);
+        ctx.lineTo(x + sx * (half - arm), y + sy * half * .78);
+        ctx.stroke();
+      }
+      circle(x, y + s * .02, s * .2, color, s * .09);
+      rect(x - half * .62, y - half * .62 - s * .08, s * .16, s * .1, color);
+    };
+    const camera = (x, y, w, body, lens) => {
+      rounded(x - w / 2, y - w * .3, w, w * .6, w * .06, body);
+      rect(x - w * .2, y - w * .42, w * .4, w * .14, body);
+      circle(x, y + w * .02, w * .26, "#0d0e10");
+      circle(x, y + w * .02, w * .2, lens, w * .03);
+      circle(x, y + w * .02, w * .1, "#273342");
+      circle(x - w * .03, y - w * .03, w * .03, "rgba(255,255,255,.55)");
+    };
+    const stack = (lines, top, size, color, gap = 1.1) => lines.forEach((line, i) => text(line, W / 2, top + i * size * gap, size, color, "800"));
+
+    if (theme === "sign-fotowelt") {
+      const split = W * .455;
+      rect(0, 0, W, H, brand.white);
+      rect(0, 0, split, H, brand.navy);
+      text("FOTOWELT", split / 2, H * .53, H * .44, brand.white, "700", split * .82);
+      rect(split, 0, W - split, H * .62, brand.red);
+      rect(split, H * .62, W - split, H * .38, brand.ink);
+      rect(split, H * .6, W - split, H * .025, brand.white);
+      text("LAMPRECHTER", split + (W - split) / 2, H * .33, H * .44, brand.white, "600", (W - split) * .86);
+      cameraMark(split + H * .3, H * .81, H * .26, brand.white);
+      spaced("PERFEKT IM BILD", split + (W - split) * .6, H * .815, H * .2, brand.white, H * .07);
+    } else if (theme === "banner-lamprechter") {
+      const split = W * .66;
+      rect(0, 0, split, H, brand.red);
+      rect(split, 0, W - split, H, brand.ink);
+      rect(split - 1, 0, 2.2, H, brand.white);
+      vertical(() => text("LAMPRECHTER", 0, 0, W * .4, brand.white, "600", H * .76), split / 2, H * .52);
+      vertical(() => spaced("PERFEKT IM BILD", 0, 0, W * .17, brand.white, W * .055), split + (W - split) / 2, H * .36);
+      vertical(() => cameraMark(0, 0, W * .22, brand.white), split + (W - split) / 2, H * .79);
+    } else if (theme === "banner-fujifilm") {
+      rect(0, 0, W, H, gradient("#202226", "#0e0f12"));
+      for (let i = 0; i < 4; i++) circle(W * .62, H * .07, W * (.42 - i * .07), i % 2 ? "#3b3e44" : "#2a2c31", 1.2);
+      text("FUJIFILM", W / 2, H * .085, W * .15, brand.white, "800");
+      camera(W / 2, H * .31, W * .78, "#b9bcbf", "#5c6470");
+      stack(["DEINE", "KAMERA", "EXPERTEN"], H * .56, W * .145, brand.white);
+      ctx.save();
+      ctx.translate(W * .58, H * .86);
+      ctx.rotate(-.42);
+      rounded(-W * .3, -H * .07, W * .6, H * .14, 6, "#eeeeea");
+      rect(-W * .18, -H * .02, W * .36, H * .055, "#d8d8d3");
+      ctx.restore();
+    } else if (theme === "banner-leica") {
+      rect(0, 0, W, H, gradient("#24262c", "#0f1013"));
+      circle(W / 2, H * .085, W * .17, "#e2001a");
+      ctx.font = "italic 700 " + W * .12 + "px Georgia, serif";
+      ctx.fillStyle = brand.white;
+      ctx.fillText("Leica", W / 2, H * .087);
+      camera(W * .48, H * .25, W * .62, "#a9adb2", "#495260");
+      ctx.strokeStyle = "#7a4a2c";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(W * .1, H * .17);
+      ctx.quadraticCurveTo(W * .3, H * .12, W * .22, H * .24);
+      ctx.stroke();
+      stack(["LEICA", "AUTHORIZED", "DEALER"], H * .46, W * .135, brand.white);
+      circle(W * .45, H * .82, W * .32, "#1c1c20", 6);
+      circle(W * .45, H * .82, W * .2, "#2c2a2a", 3);
+    } else if (theme === "banner-tamron") {
+      rect(0, 0, W, H, "#15171b");
+      rounded(W * .1, H * .02, W * .8, H * .96, W * .08, "#24272c");
+      for (const y of [.09, .14, .3, .36, .64, .7, .86]) rect(W * .1, H * y, W * .8, 1.6, "#3a3e45");
+      text("TAMRON", W / 2, H * .055, W * .15, brand.white, "700");
+      for (const [label, x] of [["105", .3], ["85", .5], ["70", .7]]) text(label, W * x, H * .24, W * .07, "#cfd2d6", "600");
+      circle(W / 2, H * .3, 3, brand.white);
+      stack(["DEINE", "OBJEKTIV", "BERATER"], H * .45, W * .13, brand.white);
+      for (const [label, x] of [["18", .25], ["24", .42], ["20", .58], ["16", .75]]) text(label, W * x, H * .8, W * .06, "#b5b9bf", "600");
+      text("TAMRON", W / 2, H * .93, W * .07, "#cfd2d6", "600");
+    } else if (theme === "banner-druck") {
+      rect(0, 0, W, H, gradient("#1e2a36", "#101820"));
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(W * .08, H * .03, W * .84, H * .38);
+      ctx.clip();
+      rect(0, 0, W, H, "#4b6274");
+      for (let i = 0; i < 26; i++) {
+        const x = hash(i, 1, 211) * W, y = H * (.03 + hash(i, 2, 211) * .38);
+        rect(x, y, 4 + hash(i, 3, 211) * 30, 1.5 + hash(i, 4, 211) * 4, "rgba(232,238,240,.75)");
+      }
+      ctx.restore();
+      stack(["DEINE", "DRUCK", "PROFIS"], H * .5, W * .14, brand.white);
+      rect(W * .08, H * .66, W * .84, H * .3, "#26333f");
+      for (let i = 0; i < 18; i++) rect(W * (.1 + hash(i, 5, 223) * .7), H * (.68 + hash(i, 6, 223) * .26), 6, 2, "rgba(220,230,236,.5)");
+    } else if (theme === "banner-fotobook") {
+      const split = W * .42;
+      rect(0, 0, W, H, "#ebe7e0");
+      rect(0, 0, split, H, brand.red);
+      ctx.textAlign = "left";
+      const left = W * .045;
+      text("KENNST DU", left, H * .2, H * .085, brand.white, "800", split * .9);
+      text("fotobook?", left, H * .33, H * .12, brand.white, "800", split * .9);
+      for (const [i, line] of ["Dein Fotobuch aus Tirol,", "handgefertigt bei", "Lamprechter in Innsbruck"].entries()) {
+        text(line, left, H * (.53 + i * .065), H * .048, brand.white, "500", split * .9);
+      }
+      text("lamprechter.com/fotobook", left, H * .9, H * .04, brand.white, "600", split * .9);
+      ctx.textAlign = "center";
+      const prints = [["#3f7fb7", .46, .08, .2, .4, -.05], ["#e48a3c", .62, .14, .17, .3, .06], ["#8cc0e0", .8, .06, .16, .45, -.03],
+        ["#c74e3f", .5, .55, .18, .34, .04], ["#f2d4b7", .7, .52, .24, .38, -.06], ["#5a8a4f", .88, .58, .1, .3, .05]];
+      for (const [color, x, y, w, h, angle] of prints) {
+        ctx.save();
+        ctx.translate(W * x, H * (y + h / 2));
+        ctx.rotate(angle);
+        rect(-W * w / 2 - 3, -H * h / 2 - 3, W * w + 6, H * h + 6, brand.white);
+        rect(-W * w / 2, -H * h / 2, W * w, H * h, color);
+        ctx.restore();
+      }
+    } else if (theme === "banner-service") {
+      const split = W * .56;
+      rect(0, 0, split, H, brand.navy);
+      rect(split, 0, W - split, H, "#f2f1ed");
+      cameraMark(split / 2, H * .36, H * .22, brand.white);
+      text("LAMPRECHTER", split / 2, H * .62, H * .085, brand.white, "600", split * .82);
+      text("lamprechter.com", split / 2, H * .76, H * .05, "#c9cbd6", "500", split * .82);
+      for (let i = 0; i < 6; i++) rect(split + W * .05, H * (.22 + i * .1), (W - split) * (.5 + hash(i, 7, 229) * .35), H * .03, "#9a9ca3");
+    } else if (theme === "opening-hours") {
+      rect(0, 0, W, H, brand.white);
+      rect(W * .14, H * .06, W * .72, H * .09, brand.ink);
+      rect(W * .42, H * .06, W * .44, H * .09, brand.red);
+      text("LAMPRECHTER", W * .64, H * .105, H * .045, brand.white, "700", W * .4);
+      text("ÖFFNUNGSZEITEN", W / 2, H * .36, H * .06, "#30333a", "700", W * .82);
+      text("Mo–Fr  09.00 – 18.00 Uhr", W / 2, H * .47, H * .045, "#30333a", "500", W * .82);
+      text("Sa  10.00 – 17.00 Uhr", W / 2, H * .55, H * .045, "#30333a", "500", W * .82);
+      text("lamprechter.com", W / 2, H * .9, H * .035, "#5b5e66", "500", W * .7);
+    } else if (theme === "poster-camera") {
+      rect(0, 0, W, H, gradient("#2e5f7c", "#9fb9c8"));
+      text("Canon", W * .25, H * .07, H * .05, "#f2f2f2", "700");
+      stack(["CREATED", "TO EXPLORE"], H * .2, H * .06, brand.white);
+      rect(0, H * .72, W, H * .28, "rgba(22,48,66,.45)");
+      camera(W / 2, H * .58, W * .62, "#1b1c1f", "#3c4552");
+    } else if (theme === "poster-calendar") {
+      rect(0, 0, W, H, brand.white);
+      rect(0, 0, W, H * .1, brand.red);
+      stack(["EIN JAHR", "NACH DEINEM", "GESCHMACK"], H * .2, H * .06, brand.red);
+      rect(W * .62, H * .36, W * .3, H * .12, brand.red);
+      text("-70%", W * .77, H * .42, H * .06, brand.white, "800", W * .27);
+      rect(W * .12, H * .52, W * .76, H * .34, "#d8dde2");
+      rect(W * .2, H * .58, W * .3, H * .22, "#6e8aa0");
+      text("KALENDERAKTION", W / 2, H * .93, H * .04, brand.red, "700");
+    }
+    ctx.restore();
+    return true;
+  }
+
+  return Object.freeze({ size, surfaces: Object.freeze(surfaces), pixels, fineArt, facadeArt, paintFacadeArt });
 }));

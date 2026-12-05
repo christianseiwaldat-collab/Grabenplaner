@@ -25,8 +25,11 @@ function plasterFaces(scene) {
 test('solid exterior walls enclose Foto Lamprechter except at the two door openings', () => {
   const scene = Scene.create(), plaster = plasterFaces(scene);
   const front = scene.entrance, rear = Site.staffEntrance;
+  const [portalLow, portalHigh] = front.portal;
   for (let i = 0; i < scene.glass.length; i += 7) {
-    assert.ok(scene.glass[i + 2] >= scene.tenancy.shopEnd - .001, 'glazing belongs to the neighbouring tenants');
+    const x = scene.glass[i], z = scene.glass[i + 2];
+    const entranceGlass = x > 39.5 && x < 41.5 && z >= portalLow - .2 && z <= portalHigh;
+    assert.ok(z >= scene.tenancy.shopEnd - .001 || entranceGlass, 'Fil18 is glazed only at its entrance');
   }
   const outline = scene.buildingFootprint;
   for (const [i, a] of outline.entries()) {
@@ -34,7 +37,7 @@ test('solid exterior walls enclose Foto Lamprechter except at the two door openi
     for (let d = .1; d < length; d += .19) {
       const x = a[0] + d / length * (b[0] - a[0]), z = a[1] + d / length * (b[1] - a[1]);
       if (z >= scene.tenancy.shopEnd - .1) continue;
-      const inFront = Math.abs(x - front.center[0]) < .001 && Math.abs(z - front.center[1]) < front.width / 2;
+      const inFront = Math.abs(x - front.center[0]) < .001 && z > front.storefront[0] && z < front.storefront[1];
       const inRear = Math.abs(z - rear.center[1]) < .001 && Math.abs(x - rear.center[0]) < rear.width / 2;
       assert.equal(plaster(x, z, 1.55), !(inFront || inRear), `exterior at ${x}, ${z}`);
     }
@@ -79,4 +82,48 @@ test('the marked staff door swings onto the service apron, blocks the real leaf 
   assert.deepEqual(door.tip, closedTip);
   assert.deepEqual(door.vertices, rest);
   assert.ok(Scene.blocked(scene, x, z));
+});
+
+test('the photographed shop front: entrance beside Orion, banners towards the corner and along the Grabenweg', () => {
+  const Materials = require('../public/branch-webgl-materials');
+  const scene = Scene.create(), front = scene.entrance;
+  const [glassLow, glassHigh] = front.storefront;
+  // The glazing occupies the left (Orion) half of the 9.5 m parking-side front.
+  assert.ok(glassLow > (1.86 + scene.tenancy.shopEnd) / 2 - 1 && glassHigh <= scene.tenancy.shopEnd);
+  assert.ok(front.center[1] - front.width / 2 > glassLow && front.center[1] + front.width / 2 < glassHigh);
+  // Fixed panes beside the open door stop a walker; the opening itself is clear.
+  const gx = front.center[0] - front.recess;
+  assert.ok(Scene.blocked(scene, gx, (glassLow + front.center[1] - front.width / 2) / 2));
+  assert.equal(Scene.blocked(scene, gx, front.center[1]), false);
+  const themes = scene.labels.map(label => label.theme);
+  const count = theme => themes.filter(value => value === theme).length;
+  assert.equal(count('sign-fotowelt'), 1);
+  assert.equal(count('banner-lamprechter'), 5);
+  for (const theme of ['banner-fujifilm', 'banner-leica', 'banner-tamron', 'banner-druck', 'banner-fotobook', 'opening-hours']) {
+    assert.equal(count(theme), 1, theme);
+  }
+  const north = scene.labels.filter(label => label.points.every(point => point[2] < 0 && point[2] > -.4));
+  assert.equal(north.length, 8, 'banner wall along the Grabenweg');
+  for (const label of scene.labels.filter(item => Materials.facadeArt[item.theme])) {
+    const [width, height] = Materials.facadeArt[label.theme].metres, [a, b, , d] = label.points;
+    assert.ok(Math.abs(Math.hypot(b[0] - a[0], b[2] - a[2]) - width) < .07, label.theme + ' width');
+    assert.ok(Math.abs(d[1] - a[1] - height) < .07, label.theme + ' height');
+  }
+});
+
+test('every façade artwork paints onto a power-of-two canvas', () => {
+  const Materials = require('../public/branch-webgl-materials');
+  for (const [theme, { canvas: [width, height] }] of Object.entries(Materials.facadeArt)) {
+    assert.ok([width, height].every(size => size >= 128 && (size & (size - 1)) === 0), theme);
+    const calls = [];
+    const ctx = new Proxy({ canvas: { width, height } }, {
+      get: (target, name) => name in target ? target[name] : name === 'measureText' ? () => ({ width: 5 })
+        : name.startsWith('create') ? () => ({ addColorStop() {} }) : (...args) => calls.push([name, args]),
+      set: (target, name, value) => { target[name] = value; return true; },
+    });
+    assert.equal(Materials.paintFacadeArt(ctx, theme), true);
+    assert.ok(calls.some(([name]) => name === 'fillRect') && calls.some(([name]) => name === 'fillText'), theme);
+    assert.equal(calls.filter(([name]) => name === 'save').length, calls.filter(([name]) => name === 'restore').length);
+  }
+  assert.equal(Materials.paintFacadeArt({}, 'unknown'), false);
 });

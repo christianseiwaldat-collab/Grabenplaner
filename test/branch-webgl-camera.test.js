@@ -21,7 +21,7 @@ test('Draufsicht frames the entire branch after Fotowelt at desktop and mobile w
   ...events,
   defaultView: { ...events, requestAnimationFrame(callback) { draw = callback; return 1; }, cancelAnimationFrame: noop },
   createElement() {
-   const texture = { getContext: () => graphics({ canvas: texture, createLinearGradient: () => ({ addColorStop: noop }) }) };
+   const texture = { getContext: () => graphics({ canvas: texture, createLinearGradient: () => ({ addColorStop: noop }), measureText: () => ({ width: 1 }) }) };
    return texture;
   },
  };
