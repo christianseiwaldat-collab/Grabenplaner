@@ -19,9 +19,14 @@
     [0, 15.2], [3.67, 15.2], [3.67, 9.55], [5.46, 9.55], [5.46, 7.74],
     [11.32, 2.04], [15.52, 2.04],
   ].map(point => Object.freeze(point)));
+  // Read off the owner's street photographs (December 2026): the glazed entrance sits in the
+  // left part of the parking-side front, next to Orion, with a closed rendered wall towards the
+  // corner. The red sliding door is centred in a recessed 4.8 m glass front between two piers.
   const shopEntrance = Object.freeze({
-    center: Object.freeze([40, 6.15]), tangent: Object.freeze([0, 1]), normal: Object.freeze([1, 0]),
-    width: 2.8, type: 'sliding', state: 'open', positionVerified: false, widthVerified: false,
+    center: Object.freeze([40, 8.6]), tangent: Object.freeze([0, 1]), normal: Object.freeze([1, 0]),
+    width: 2.4, type: 'sliding', state: 'open', positionVerified: false, widthVerified: false,
+    storefront: Object.freeze([6.2, 11.0]), portal: Object.freeze([5.55, 11.4]), recess: .25,
+    source: 'owner-street-photographs-20261205',
   });
   // The owner's marked bay is the recessed 4.20 m face beside the Lamprechter sign.
   const staffEntrance = Object.freeze({ center: Object.freeze([14.65, 2.04]), width: 1.30, height: 2.18 });

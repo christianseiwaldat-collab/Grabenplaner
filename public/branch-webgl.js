@@ -297,6 +297,12 @@
       return value;
     }
     function labelTexture(label){
+      const art=Materials.facadeArt[label.theme];
+      if(art){
+        const painted=doc.createElement('canvas');[painted.width,painted.height]=art.canvas;
+        Materials.paintFacadeArt(painted.getContext('2d'),label.theme);
+        return texture(painted);
+      }
       const surface=doc.createElement('canvas');surface.width=label.vertical?256:1024;surface.height=label.vertical?1024:128;
       const ctx=surface.getContext('2d'),w=surface.width,h=surface.height;
       if(label.theme==='canon'||label.theme==='model'){

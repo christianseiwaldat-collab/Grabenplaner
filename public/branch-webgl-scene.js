@@ -277,22 +277,135 @@
         wall(p, q, shade(tint, .77), 3.53, .29, false);
       }
     }
-    const east = z => [40, z];
-    const entryLow = entrance.center[1] - entrance.width / 2, entryHigh = entrance.center[1] + entrance.width / 2;
+    // A square steel section between two points, used for struts, tie rods and lamp arms.
+    function rod(a, b, radius, tint, bucket = opaque) {
+      const axis = b.map((value, i) => value - a[i]), length = Math.hypot(...axis);
+      const d = axis.map(value => value / length);
+      const across = Math.hypot(d[0], d[2]) > .2 ? [-d[2], 0, d[0]] : [1, 0, 0];
+      const scale = Math.hypot(...across), u = across.map(value => value * radius / scale);
+      const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      const corner = (point, su, sv) => point.map((value, i) => value + su * u[i] + sv * v[i]);
+      const ring = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+      ring.forEach(([su, sv], i) => {
+        const [tu, tv] = ring[(i + 1) % 4];
+        quad(bucket, corner(a, su, sv), corner(a, tu, tv), corner(b, tu, tv), corner(b, su, sv), shade(tint, .8 + .07 * i));
+      });
+    }
+    // A flat printed panel; `center` lies on the wall line and `normal` points away from it.
+    // The viewer's left is (-normal.z, normal.x) in plan.
+    function panel(center, normal, width, bottom, top, theme, standoff = .14, back = [.24, .25, .27]) {
+      const left = [-normal[1], normal[0]];
+      const at2 = (along, out) => [center[0] + left[0] * along + normal[0] * out, center[1] + left[1] * along + normal[1] * out];
+      const l = at2(width / 2, standoff), r = at2(-width / 2, standoff);
+      const bl = at2(width / 2, standoff - .035), br = at2(-width / 2, standoff - .035);
+      quad(opaque, at(bl, bottom), at(br, bottom), at(br, top), at(bl, top), back);
+      quad(opaque, at(bl, top), at(br, top), at(r, top), at(l, top), shade(back, 1.2));
+      label(theme, at(l, bottom), at(r, bottom), at(r, top), at(l, top), theme);
+      return { l, r };
+    }
+    // Brackets behind a tall banner and the arm of the floodlight that lights it from above.
+    function bannerMount(center, normal, bottom, top, standoff = .14) {
+      const inside = [center[0] - normal[0] * .3, center[1] - normal[1] * .3];
+      const out = d => [center[0] + normal[0] * d, center[1] + normal[1] * d];
+      rod(at(inside, dimensions.height), at(out(standoff - .05), top - .25), .03, [.55, .57, .58]);
+      for (const y of [bottom + .3, Math.min(top - .4, dimensions.height - .45)]) {
+        rod(at(out(.005), y), at(out(standoff - .04), y), .025, [.55, .57, .58]);
+      }
+    }
+    function floodlight(center, normal, reach = 1.55, rise = 1.75) {
+      const base = [center[0] - normal[0] * .35, center[1] - normal[1] * .35];
+      const tip = [center[0] + normal[0] * reach, center[1] + normal[1] * reach];
+      const y = dimensions.height + rise;
+      rod(at(base, dimensions.height), at(tip, y), .035, [.66, .68, .69]);
+      const left = [-normal[1], normal[0]];
+      const head = [tip[0] + normal[0] * .14, tip[1] + normal[1] * .14];
+      const hl = [head[0] + left[0] * .24, head[1] + left[1] * .24], hr = [head[0] - left[0] * .24, head[1] - left[1] * .24];
+      rod(at(hl, y - .02), at(hr, y - .02), .09, [.72, .74, .75]);
+      quad(opaque, at(hl, y - .115), at(hr, y - .115), [hr[0] - normal[0] * .12, y - .08, hr[1] - normal[1] * .12],
+        [hl[0] - normal[0] * .12, y - .08, hl[1] - normal[1] * .12], [.97, .96, .88]);
+    }
+    function customerStand(x, z, theme) {
+      const metal = [.70, .72, .73], base = [.27, .28, .30];
+      box(x - .21, -.03, z - .32, .42, .17, .64, base);
+      for (const side of [-1, 1]) box(x - .03, .14, z + side * .24 - .03, .06, .1, .06, [.6, .6, .6]);
+      box(x - .022, .24, z - .32, .044, 1.0, .64, metal);
+      panel([x, z], [1, 0], .6, .27, 1.21, theme, .024, metal);
+      panel([x, z], [-1, 0], .6, .27, 1.21, theme, .024, metal);
+      exteriorObstacles.push({ kind: 'customer-stand', minX: x - .21, maxX: x + .21, minZ: z - .32, maxZ: z + .32 });
+    }
+    function storefront(outward) {
+      const [glassLow, glassHigh] = entrance.storefront, [portalLow] = entrance.portal;
+      const gx = 40 - entrance.recess, span = glassHigh - glassLow;
+      const doorLow = entrance.center[1] - entrance.width / 2, doorHigh = entrance.center[1] + entrance.width / 2;
+      const frame = [.86, .87, .865], red = [.80, .07, .10], pane = [.52, .63, .68, .26];
+      // Rendered lintel and reveals around the recessed glazing.
+      wall(east(glassLow), east(glassHigh), colors.plaster, 3.54, 3.0, false);
+      clad(shifted(east(glassLow), outward, .004), shifted(east(glassHigh), outward, .004), 'plaster', 3.53, 3.0);
+      for (const z of [glassLow, glassHigh]) {
+        wall([gx, z], [40, z], colors.plaster, 3.0, -.035);
+        clad([gx, z], [40, z], 'plaster', 3.0, .29);
+      }
+      box(gx + .02, 2.80, glassLow, entrance.recess + .2, .2, span, frame);
+      // Fixed glass beside the door and the three-pane transom light above it.
+      for (const [from, to] of [[glassLow, doorLow], [doorHigh, glassHigh]]) {
+        wall([gx, from], [gx, to], pane, 2.22, .09, true, glass);
+        box(gx - .035, -.02, from, .07, .11, to - from, frame);
+      }
+      wall([gx, glassLow], [gx, glassHigh], pane, 2.74, 2.30, false, glass);
+      box(gx - .04, 2.22, glassLow, .08, .08, span, frame);
+      box(gx - .04, 2.74, glassLow, .08, .06, span, frame);
+      for (const z of [glassLow, glassLow + span / 3, glassLow + span * 2 / 3, glassHigh]) {
+        box(gx - .035, z === glassLow || z === glassHigh ? -.02 : 2.30, z - .035, .07, z === glassLow || z === glassHigh ? 2.82 : .44, .07, frame);
+      }
+      // The red sliding door stands open: both leaves are parked behind the fixed glass.
+      for (const z of [doorLow - .06, doorHigh]) box(gx - .05, -.02, z, .1, 2.24, .06, red);
+      box(gx - .05, 2.14, doorLow - .06, .1, .08, entrance.width + .12, red);
+      box(gx + .05, 2.05, entrance.center[1] - .26, .07, .085, .52, colors.dark);
+      const leaf = (entrance.width + .1) / 2;
+      for (const z of [doorLow - leaf + .05, doorHigh - .05]) {
+        const lx = gx - .1;
+        quad(glass, [lx, .05, z], [lx, .05, z + leaf], [lx, 2.12, z + leaf], [lx, 2.12, z], [.55, .66, .70, .18]);
+        for (const [dz, w] of [[0, .055], [leaf - .055, .055]]) box(lx - .02, .02, z + dz, .04, 2.12, w, red);
+        for (const y of [.02, 2.07]) box(lx - .02, y, z, .04, .07, leaf, red);
+      }
+      ground(rectangle(gx - .4, doorLow, .85 + entrance.recess, entrance.width), .013, 'pavers');
+      // Cantilevered glass canopy on steel ribs, held by tie rods from the wall.
+      const [c0, c1] = [portalLow - .1, tenancy.shopEnd - .05], reach = 1.35, low = 3.02, high = 3.14;
+      quad(glass, [40.02, high + .02, c0], [40 + reach, low + .02, c0], [40 + reach, low + .02, c1], [40.02, high + .02, c1], [.70, .79, .82, .42]);
+      box(40, high - .06, c0, .06, .1, c1 - c0, [.62, .64, .65]);
+      box(40 + reach - .05, low - .05, c0, .07, .09, c1 - c0, [.62, .64, .65]);
+      const ribs = 5;
+      for (let k = 0; k <= ribs; k++) {
+        const z = c0 + (c1 - c0) * k / ribs;
+        rod([40.03, high, z], [40 + reach, low, z], .028, [.60, .62, .63]);
+        if (k % 2 === 0 || k === ribs) rod([40.03, high + .62, z], [40 + reach - .03, low + .03, z], .012, [.66, .68, .69]);
+      }
+      // Illuminated roof sign above the entrance.
+      const [s0, s1] = [c1 - Materials.facadeArt['sign-fotowelt'].metres[0], c1], top = dimensions.height + .82;
+      for (const z of [s0 + .4, (s0 + s1) / 2, s1 - .4]) box(40.03, dimensions.height - .02, z - .04, .12, .12, .08, [.5, .52, .53]);
+      box(40.01, dimensions.height + .08, s0, .2, top - dimensions.height - .08, s1 - s0, [.80, .81, .82]);
+      panel([40.01, (s0 + s1) / 2], [1, 0], s1 - s0 - .06, dimensions.height + .11, top - .03, 'sign-fotowelt', .205);
+      // Doorbell, opening hours and the two customer stands from the photographs.
+      box(40, 1.88, portalLow - .5, .035, .1, .08, [.66, .67, .66]);
+      panel([40, portalLow - .45], [1, 0], .42, 1.18, 1.78, 'opening-hours', .012, [.9, .9, .9]);
+      customerStand(40.95, glassHigh - .45, 'poster-camera');
+      customerStand(40.85, glassLow + .55, 'poster-calendar');
+    }
+    const east = z => [40, z], banner = Materials.facadeArt['banner-lamprechter'].metres;
     for (let i = 0; i < buildingFootprint.length; i++) {
       const a = buildingFootprint[i], b = buildingFootprint[(i + 1) % buildingFootprint.length];
       const outward = edgeNormal(a, b);
       fascia(a, b, outward);
       if (a[0] === 40 && b[0] === 40) {
-        solidFacade(a, east(entryLow), outward, colors.plaster, 'plaster');
-        solidFacade(east(entryHigh), east(tenancy.shopEnd), outward, colors.plaster, 'plaster');
-        const p = east(entryLow), q = east(entryHigh);
-        wall(p, q, colors.red, 3.54, 2.60, false);
-        band(p, q, outward, 'EINGANG', 'red', 3.20, 2.74, .10, .90);
-        for (const z of [entryLow - .065, entryHigh + .065]) {
-          box(39.82, -.032, z - .072, .18, 2.68, .144, colors.red);
+        solidFacade(a, east(entrance.storefront[0]), outward, colors.plaster, 'plaster');
+        solidFacade(east(entrance.storefront[1]), east(tenancy.shopEnd), outward, colors.plaster, 'plaster');
+        storefront(outward);
+        // Lamprechter and Fujifilm banners on the closed wall between the entrance and the corner.
+        for (const [z, theme] of [[4.35, 'banner-lamprechter'], [3.0, 'banner-fujifilm']]) {
+          panel(east(z), outward, banner[0], .65, .65 + banner[1], theme);
+          bannerMount(east(z), outward, .65, .65 + banner[1]);
         }
-        ground(rectangle(39.36, entryLow, 1.08, entrance.width), .013, 'pavers');
+        floodlight(east(3.65), outward);
         neighborWindows(east(tenancy.shopEnd), east(27.7), 'orion', outward);
         band(east(tenancy.shopEnd), east(27.7), outward, 'ORION', 'burgundy', 3.40, 2.69, .19, .67);
         neighborWindows(east(27.7), east(53.4), 'jysk', outward);
@@ -313,9 +426,34 @@
         continue;
       }
       if (a[1] === 0 && b[1] === 0) {
+        // The banner wall along the Grabenweg, lit by floodlights on outriggers from the roof.
         solidFacade(a, b, outward, colors.plaster, 'plaster');
-        band(a, b, outward, 'FOTO LAMPRECHTER', 'red', 3.44, 2.69, .04, .57);
-        band(a, b, outward, 'FOTOWELT', 'dark', 3.43, 2.70, .64, .97);
+        for (const [x, theme] of [[36.5, 'banner-leica'], [34.7, 'banner-lamprechter'], [33.0, 'banner-tamron'],
+          [31.3, 'banner-lamprechter'], [29.6, 'banner-druck'], [27.9, 'banner-lamprechter']]) {
+          panel([x, 0], outward, banner[0], .65, .65 + banner[1], theme);
+          bannerMount([x, 0], outward, .65, .65 + banner[1]);
+          floodlight([x, 0], outward);
+        }
+        for (const [x, theme] of [[23.6, 'banner-fotobook'], [17.85, 'banner-service']]) {
+          const [width, height] = Materials.facadeArt[theme].metres, bottom = .78;
+          panel([x, 0], outward, width, bottom, bottom + height, theme, .3);
+          const left = x + width / 2 + .06, right = x - width / 2 - .06;
+          for (const px of [left, right]) {
+            rod([px, -.02, -.3], [px, bottom + height + .08, -.3], .03, [.72, .73, .74]);
+            for (const y of [bottom + .2, bottom + height - .2]) rod([px, y, -.3], [px, y, -.01], .02, [.66, .67, .68]);
+          }
+          for (const y of [bottom - .04, bottom + height + .04]) rod([left, y, -.3], [right, y, -.3], .025, [.72, .73, .74]);
+          for (let k = 0; k < Math.round(width / 1.7); k++) floodlight([right + (k + .5) * (width + .12) / Math.round(width / 1.7), 0], outward, 1.7);
+        }
+        continue;
+      }
+      if (a[0] === 37.57 && b[1] === 1.86) {
+        // The chamfered corner carries the Lamprechter banner that faces both approaches.
+        solidFacade(a, b, outward, colors.plaster, 'plaster');
+        const middle = mix(a, b, .5);
+        panel(middle, outward, banner[0], .65, .65 + banner[1], 'banner-lamprechter');
+        bannerMount(middle, outward, .65, .65 + banner[1]);
+        floodlight(middle, outward);
         continue;
       }
       if (Math.max(a[1], b[1]) <= tenancy.shopEnd) {
