@@ -160,7 +160,8 @@
     varying mediump vec3 world;
     ${fog}
     ${lighting}
-    void main(){gl_FragColor=vec4(distanceTint(daylight(tint.rgb,world),depth),tint.a);}`;
+    // Opaque furniture flagged with alpha 0.995 stands indoors and always takes the shade light.
+    void main(){bool indoor=tint.a>0.99&&tint.a<0.999;vec3 lit=indoor?tint.rgb*vec3(0.63,0.70,0.79):daylight(tint.rgb,world);gl_FragColor=vec4(distanceTint(lit,depth),indoor?1.0:tint.a);}`;
   const materialFragment=`
     precision mediump float;
     uniform sampler2D image;
@@ -354,7 +355,7 @@
         textureProgram=program(materialVertex,materialFragment);
         skyProgram=program(skyVertex,skyFragment);
         parts.sky=upload(new Float32Array([-1,-1,3,-1,-1,3]),2);
-        for(const name of['opaque','glass','shadows'])parts[name]=upload(scene[name],7);
+        for(const name of['opaque','glass','interiorGlass','shadows'])parts[name]=upload(scene[name],7);
         parts.staffDoor = upload(staffDoor.vertices, 7, gl.DYNAMIC_DRAW);
         for(const {material,group,vertices,light,paint} of scene.surfaces) {
           const descriptor = Materials.surfaces[material];
@@ -552,7 +553,7 @@
       colored(parts.shadows,matrix,false);
       for (const entry of movableParts) colored(entry.shadows, matrix, false);
       textured([...labelParts, ...movableParts.flatMap(entry => entry.labels)],matrix,true);
-      colored(parts.glass,matrix);
+      colored(parts.glass,matrix);colored(parts.interiorGlass,matrix);
       gl.depthMask(true);gl.disable(gl.BLEND);
       if((mode==='walk'&&walking())||airborne||(doorMoved&&staffDoor.moving))schedule();
     }

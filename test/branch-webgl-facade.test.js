@@ -122,7 +122,8 @@ test('every façade artwork paints onto a power-of-two canvas', () => {
       set: (target, name, value) => { target[name] = value; return true; },
     });
     assert.equal(Materials.paintFacadeArt(ctx, theme), true);
-    assert.ok(calls.some(([name]) => name === 'fillRect') && calls.some(([name]) => name === 'fillText'), theme);
+    // Pictogram signs such as the emergency exit carry no lettering.
+    assert.ok(calls.some(([name]) => name === 'fillRect') && calls.some(([name]) => name === 'fillText' || name === 'fill'), theme);
     assert.equal(calls.filter(([name]) => name === 'save').length, calls.filter(([name]) => name === 'restore').length);
   }
   assert.equal(Materials.paintFacadeArt({}, 'unknown'), false);
@@ -191,4 +192,42 @@ test('space makes the walker hop about sixty centimetres and land again', () => 
   assert.ok(top > .5 && top < .7, `apex ${top}`);
   assert.equal(player.lift, 0);
   assert.ok(time > .6 && time < .8);
+});
+
+test('the corner right of the staff door follows the interior photographs', () => {
+  const scene = Scene.create(), Materials = require('../public/branch-webgl-materials');
+  const themes = new Set(scene.labels.map(label => label.theme));
+  for (const theme of ['exit-sign', 'poster-passbild', 'poster-bewerbung', 'nature-band', 'dji-screen', 'dji-lightbox',
+    'counter-front', 'dnp-ds620', 'dnp-ds40', 'flyer-digital']) assert.ok(themes.has(theme), theme);
+  // The curtain closes the niche between the staff door and the tripod wall.
+  assert.equal(Scene.blocked(scene, 16.7, 2.12, .1), true);
+  assert.equal(Scene.blocked(scene, 16.7, 2.7, .25), false);
+  const kinds = new Map(scene.obstacles.filter(o => o.kind).map(o => [o.kind, o]));
+  for (const kind of ['tripod-wall', 'showcases', 'dji-island', 'counter', 'bin', 'boxes']) {
+    const o = kinds.get(kind);
+    assert.ok(o, kind);
+    assert.ok(Scene.contains((o.minX + o.maxX) / 2, (o.minZ + o.maxZ) / 2), kind);
+  }
+  // Customers still walk between the showcases and the DJI island and past the counter.
+  assert.equal(Scene.blocked(scene, 19.5, 1.07), false);
+  assert.equal(Scene.blocked(scene, 21.7, 3.8), false);
+  // The FineArt plotters moved east and do not stand in the new furniture.
+  const overlaps = (a, b) => a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ;
+  for (const plotter of scene.movables.filter(item => item.kind === 'plotter')) {
+    for (const o of kinds.values()) assert.equal(overlaps(plotter.obstacle, o), false, o.kind);
+  }
+  // Showcase glass stays out of the façade glazing.
+  assert.ok(scene.interiorGlass.length > 0);
+  for (let i = 0; i < scene.interiorGlass.length; i += 7) assert.ok(Scene.contains(scene.interiorGlass[i], scene.interiorGlass[i + 2] + .01));
+  // White staff door with frosted panes; 40 cm marble floor tiles with veins.
+  const door = scene.staffDoor.vertices;
+  let frosted = 0;
+  for (let i = 0; i < door.length; i += 7) if (Math.abs(door[i + 5] - .77) < .2 && door[i + 5] > door[i + 3]) frosted += 1;
+  assert.ok(frosted > 0);
+  const ceramic = Materials.surfaces.ceramic;
+  assert.ok(Math.abs(ceramic.tileMetres / ceramic.joints - .4) < 1e-9);
+  const pixels = Materials.pixels('ceramic');
+  let darkest = 255, brightest = 0;
+  for (let i = 0; i < pixels.length; i += 4 * 97) { darkest = Math.min(darkest, pixels[i]); brightest = Math.max(brightest, pixels[i]); }
+  assert.ok(brightest > 225 && darkest < 200);
 });

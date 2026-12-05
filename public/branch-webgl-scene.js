@@ -87,15 +87,24 @@
     const x = b[0] - a[0], z = b[1] - a[1], span = Math.hypot(x, z);
     return [z / span, -x / span];
   };
-  const plotters = [{ x: 19.55, z: 2.9, art: 'fine-art-colour' }, { x: 21.95, z: 2.9, art: 'fine-art-mono' }];
+  // The FineArt corner sits east of the sales counter; the showcases photographed by the owner
+  // occupy the north wall beside the tripod wall.
+  const plotters = [{ x: 29.55, z: 2.9, art: 'fine-art-colour' }, { x: 31.95, z: 2.9, art: 'fine-art-mono' }];
+  const doorWhite = [.92, .925, .915], frostedGlass = [.63, .77, .91], indoorAlpha = .995;
 
   function createStaffDoor(box) {
     const [cx, z] = staffEntrance.center, bottom = .022, thickness = .05;
     const width = staffEntrance.width - 2 * jamb - .012, height = staffEntrance.height - jamb - .007;
     const hinge = [cx + staffEntrance.width / 2 - jamb - .006, z - .04];
     const latchX = hinge[0] - width, tip = [latchX, hinge[1]];
-    const rest = [], steel = [.56, .58, .58];
-    box(latchX, bottom, hinge[1] - thickness / 2, width, height - bottom, thickness, [.245, .264, .27], rest);
+    const rest = [], steel = [.56, .58, .58], frame = doorWhite, front = hinge[1] - thickness / 2;
+    // White aluminium leaf with two panes of blue-tinted textured glass, as photographed inside.
+    box(latchX, bottom, front, .1, height - bottom, thickness, frame, rest);
+    box(latchX + width - .1, bottom, front, .1, height - bottom, thickness, frame, rest);
+    for (const [y, h] of [[bottom, .15], [.98, .12], [height - .1, .1]]) box(latchX + .1, y, front, width - .2, h, thickness, frame, rest);
+    for (const [y0, y1] of [[bottom + .15, .98], [1.1, height - .1]]) {
+      box(latchX + .1, y0, hinge[1] - .008, width - .2, y1 - y0, .016, frostedGlass, rest);
+    }
     for (const side of [-1, 1]) {
       const face = hinge[1] + side * thickness / 2;
       box(latchX + .095, .93, face + Math.min(0, side * .012), .058, .18, .012, steel, rest);
@@ -150,7 +159,7 @@
   function create() {
     // Static geometry; `movable` temporarily redirects these buckets for objects that can be pushed.
     let opaque = [], shadows = [], labels = [], surfaces = new Map();
-    const glass = [], obstacles = [], exteriorObstacles = [], walls = [], equipment = [], movables = [];
+    const glass = [], interiorGlass = [], obstacles = [], exteriorObstacles = [], walls = [], equipment = [], movables = [];
     const vertex = (bucket, point, tint) => bucket.push(...point, tint[0], tint[1], tint[2], tint[3] ?? 1);
     const triangle = (bucket, a, b, c, tint) => {
       for (const point of [a, b, c]) vertex(bucket, point, tint);
@@ -547,10 +556,10 @@
           wall(left, right, colors.plaster, 3.54, staffEntrance.height, false);
           clad(shifted(left, outward, .004), shifted(right, outward, .004), 'plaster', 3.53, staffEntrance.height);
           for (const frameX of [left[0], right[0] - jamb]) {
-            box(frameX, .008, z - .038, jamb, staffEntrance.height, .16, colors.dark);
+            box(frameX, .008, z - .038, jamb, staffEntrance.height, .16, doorWhite);
             walls.push([[frameX, z], [frameX + jamb, z]]);
           }
-          box(left[0], staffEntrance.height - jamb, z - .038, staffEntrance.width, jamb, .16, colors.dark);
+          box(left[0], staffEntrance.height - jamb, z - .038, staffEntrance.width, jamb, .16, doorWhite);
           ground(rectangle(left[0], z - .08, staffEntrance.width, .25), .015, 'concrete');
         } else {
           solidFacade(a, b, outward, colors.plaster, 'plaster');
@@ -589,6 +598,212 @@
       ground(rectangle(x, z, width, depth), 3.727, 'ceiling', 'neighborRoof');
     }
 
+    // The area right of the staff door, rebuilt from the owner's interior photographs (December 2026):
+    // curtain to the ceiling, tripod wall, red-framed showcases, DJI island and the sales counter.
+    function serviceCorner() {
+      const outdoor = opaque;
+      opaque = [];
+      try {
+        furnishServiceCorner();
+        // Flag the furniture as indoor so the renderer never lets sunlight leak onto it past nearby walls.
+        for (let i = 6; i < opaque.length; i += 7) opaque[i] = indoorAlpha;
+        for (const value of opaque) outdoor.push(value);
+      } finally {
+        opaque = outdoor;
+      }
+    }
+    function furnishServiceCorner() {
+      const rand = k => { const v = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
+      const red = [.78, .07, .09], alu = [.80, .81, .82], black = [.07, .07, .08], white = [.93, .93, .91];
+      const pane = [.74, .84, .88, .16], dark = [.18, .19, .2], oak = [.80, .65, .47];
+      const [doorX, wallZ] = staffEntrance.center;
+
+      // Exit sign above the door, thermostats and switches on the narrow wall beside it.
+      box(doorX - .2, 2.33, wallZ + .005, .4, .18, .06, white);
+      panel([doorX, wallZ], [0, 1], .36, 2.345, 2.495, 'exit-sign', .067, white);
+      const strip = doorX + staffEntrance.width / 2 + .03;
+      for (const y of [1.5, 1.33]) {
+        box(strip, y, wallZ + .004, .1, .13, .022, [.9, .9, .88]);
+        box(strip + .02, y + .055, wallZ + .026, .06, .05, .003, [.16, .2, .22]);
+      }
+      for (const y of [1.06, .96, .78]) box(strip + .015, y, wallZ + .004, .075, .075, .014, [.95, .95, .93]);
+
+      // Pleated curtain from the ceiling closing the storage niche up to the tripod wall.
+      const niche = [15.52, 17.95], curtainZ = wallZ + .06, top = 3.34, cloth = [.8, .68, .55];
+      const folds = Math.round((niche[1] - niche[0]) / .15), fold = (niche[1] - niche[0]) / folds;
+      for (let k = 0; k < folds; k++) {
+        const x0 = niche[0] + k * fold, seam = k === Math.round(folds * .45), low = .05 + rand(k) * .035;
+        const a = [x0 + (seam ? .008 : 0), curtainZ], m = [x0 + fold / 2, curtainZ + .055], b = [x0 + fold, curtainZ];
+        quad(opaque, at(a, low), at(m, low + .012), at(m, top), at(a, top), shade(cloth, .88 + rand(k + 40) * .06));
+        quad(opaque, at(m, low + .012), at(b, low), at(b, top), at(m, top), shade(cloth, 1.02));
+      }
+      wall([niche[0], curtainZ + .059], [niche[1], curtainZ + .059], shade(cloth, .8), top, top - .07, false);
+      rod([niche[0] - .04, top + .035, curtainZ + .03], [niche[1] + .02, top + .035, curtainZ + .03], .013, black);
+      for (const x of [niche[0], niche[1] - .1]) box(x, top + .03, curtainZ + .015, .03, dimensions.ceiling - top - .03, .03, black);
+      walls.push([[niche[0], curtainZ + .03], [niche[1], curtainZ + .03]]);
+
+      // Tripod wall: red gondola posts, perforated back, hooks with QR price tags and two poster heads.
+      const back = 17.95, face = 18.05, z0 = .58, z1 = 3.08, mid = (z0 + z1) / 2;
+      box(back, .012, 0, face - back, 2.98, z1, [.70, .71, .72]);
+      clad([face + .003, z1], [face + .003, z0], 'pegboard', 2.22, .14);
+      panel([face, (mid + z1) / 2], [1, 0], 1.2, 2.26, 2.88, 'poster-passbild', .03, [.85, .86, .87]);
+      panel([face, (z0 + mid) / 2], [1, 0], 1.2, 2.26, 2.88, 'poster-bewerbung', .03, [.85, .86, .87]);
+      box(back, 2.88, z0, face - back + .05, .1, z1 - z0, [.86, .86, .86]);
+      for (const z of [z0, mid, z1]) box(back - .005, .012, z - .03, face - back + .03, 3.0, .06, red);
+      box(face, .012, z0, .42, .1, z1 - z0, red);
+      box(face, .112, z0 + .03, .41, .028, z1 - z0 - .06, [.76, .77, .78]);
+      for (const y of [2.06, 1.32]) box(face, y, z0 + .03, .028, .035, z1 - z0 - .06, alu);
+      let n = 0;
+      for (const [b0, b1] of [[z0, mid], [mid, z1]]) {
+        for (let k = 0; k < 8; k++) {
+          const z = b0 + .12 + k * (b1 - b0 - .24) / 7, cx = face + .1;
+          for (const [row, y] of [[0, 2.06], [1, 1.32]]) {
+            n += 1;
+            box(face + .028, y + .01, z - .004, .2, .008, .008, black);
+            box(face + .2, y + .03, z - .032, .006, .065, .064, [.09, .09, .1]);
+            box(face + .206, y + .04, z - .024, .002, .045, .048, [.94, .94, .93]);
+            if (row === 0) {
+              const length = .45 + rand(n) * .15;
+              box(cx - .03, y - .07, z - .03, .06, .05, .06, black);
+              for (const [dx, dz] of [[-.013, -.01], [.013, -.01], [0, .014]]) cylinder([cx + dx, y - .07, z + dz], [0, -length, 0], .011, black, 6);
+              if (rand(n + 7) > .55) cylinder([cx, y - .15, z], [0, -.03, 0], .03, rand(n + 8) > .5 ? [.15, .35, .7] : [.65, .1, .12], 8);
+            } else if (rand(n) > .3) {
+              box(cx - .025, y - .07, z - .025, .05, .06, .05, black);
+              cylinder([cx, y - .07, z], [0, -(.42 + rand(n + 3) * .3), 0], .014, [.12, .12, .13], 6);
+            }
+          }
+        }
+        for (const f of [.3, .7]) {
+          const cz = b0 + (b1 - b0) * f, cx = face + .21, headY = 1.12 + rand(n + f * 10) * .08;
+          box(cx - .05, headY, cz - .05, .1, .09, .1, black);
+          rod([cx, headY + .07, cz], [cx + .32, headY + .03, cz], .009, black);
+          for (let leg = 0; leg < 3; leg++) {
+            const angle = leg * 2.094 + .5;
+            rod([cx, headY, cz], [cx + Math.cos(angle) * .17, .142, cz + Math.sin(angle) * .22], .011, black);
+          }
+        }
+      }
+      obstacles.push({ kind: 'tripod-wall', minX: back - .01, maxX: face + .44, minZ: 0, maxZ: z1 + .04 });
+
+      // Orange case on the back of the tripod wall, DNP media boxes and the blue bin by the curtain.
+      box(back - .22, 1.08, z1 - .46, .22, .3, .36, [.93, .40, .12]);
+      box(back - .25, 1.3, z1 - .33, .03, .03, .1, [.7, .27, .07]);
+      box(back - .224, 1.2, z1 - .44, .004, .05, .32, [.98, .96, .92]);
+      const cardboard = [.78, .62, .41];
+      for (const [theme, y] of [['dnp-ds40', .012], ['dnp-ds40', .247], ['dnp-ds620', .482]]) {
+        box(17.43, y, 2.2, .46, .235, .3, cardboard);
+        panel([17.66, 2.5], [0, 1], .45, y + .003, y + .232, theme, .003, cardboard);
+      }
+      obstacles.push({ kind: 'boxes', minX: 17.42, maxX: 17.9, minZ: 2.19, maxZ: 2.51 });
+      const bin = [strip + .01, 2.2];
+      box(bin[0], .012, bin[1], .38, .46, .3, [.46, .51, .6]);
+      box(bin[0] - .015, .46, bin[1] - .015, .41, .05, .33, [.30, .34, .40]);
+      box(bin[0] - .008, .42, bin[1] - .008, .396, .11, .316, [.14, .29, .70]);
+      quad(opaque, [bin[0] + .03, .534, bin[1] + .03], [bin[0] + .35, .534, bin[1] + .03],
+        [bin[0] + .35, .534, bin[1] + .27], [bin[0] + .03, .534, bin[1] + .27], [.05, .09, .25]);
+      for (let k = 0; k < 5; k++) box(bin[0] + .07 + k * .055, .1, bin[1] + .3, .025, .25, .004, [.17, .19, .23]);
+      obstacles.push({ kind: 'bin', minX: bin[0] - .02, maxX: bin[0] + .4, minZ: bin[1] - .02, maxZ: bin[1] + .32 });
+
+      // Four glass showcases in a red frame along the north wall, alpine photographs above them.
+      const run = [face, 22.65], depth = .6, cabinet = (run[1] - run[0] - .14) / 4;
+      const palette = [white, [.13, .13, .14], [.88, .42, .14], [.6, .61, .63], [.55, .72, .86], [.74, .1, .12], [.9, .74, .76], white];
+      box(run[0], .012, .02, .07, 2.3, depth, red);
+      box(run[1] - .07, .012, .02, .07, 2.3, depth, red);
+      box(run[0], 1.98, .02, run[1] - run[0], .32, depth + .04, red);
+      for (let i = 0; i < 4; i++) {
+        const xa = run[0] + .07 + i * cabinet, xb = xa + cabinet;
+        box(xa, .012, .03, cabinet, .1, depth - .05, [.84, .84, .82]);
+        clad([xa, .035], [xb, .035], 'pegboard', 1.98, .112);
+        box(xa, 1.93, .05, cabinet, .016, .5, [1, .99, .95]);
+        if (i > 0) box(xa - .01, .112, .04, .02, 1.87, .55, alu);
+        box(xa, .112, depth - .04, cabinet, .03, .03, alu);
+        for (const y of [.5, .88, 1.26, 1.64]) {
+          quad(interiorGlass, [xa + .01, y, .04], [xb - .01, y, .04], [xb - .01, y, .55], [xa + .01, y, .55], [.72, .84, .86, .28]);
+          box(xa + .01, y - .012, .54, cabinet - .02, .012, .012, alu);
+        }
+        wall([xa + .01, depth - .015], [xb - .01, depth - .015], pane, 1.93, .142, false, interiorGlass);
+        for (const [level, y] of [.112, .5, .88, 1.26, 1.64].entries()) {
+          for (let k = 0, cursor = xa + .05; ; k++) {
+            const seed = i * 101 + level * 17 + k;
+            const w = .07 + rand(seed) * .14, h = .07 + rand(seed + 1) * .2, d = .08 + rand(seed + 2) * .16;
+            if (cursor + w > xb - .05) break;
+            box(cursor, y + .003, .1 + rand(seed + 3) * (.42 - d), w, h, d, palette[Math.floor(rand(seed + 4) * palette.length)]);
+            cursor += w + .025 + rand(seed + 5) * .04;
+          }
+        }
+      }
+      panel([(run[0] + run[1]) / 2, 0], [0, 1], run[1] - run[0], 2.32, 3.17, 'nature-band', .03, [.3, .3, .3]);
+      box(22.85, 2.92, .01, 1.05, .3, .24, [.94, .93, .89]);
+      box(22.88, 2.94, .25, .99, .03, .004, [.62, .62, .6]);
+      obstacles.push({ kind: 'showcases', minX: run[0], maxX: run[1], minZ: 0, maxZ: depth + .06 });
+
+      // DJI island: a backlit oak block and an open shelf block with a double-sided screen panel.
+      const iz0 = 1.55, iz1 = 2.35, ex0 = 19.95, ex1 = 21.45;
+      box(18.85, .012, iz0, 1.1, .96, iz1 - iz0, oak);
+      box(18.83, .96, iz0 - .02, 1.14, .035, iz1 - iz0 + .04, white);
+      panel([19.4, iz1], [0, 1], 1.0, .1, .9, 'dji-lightbox', .006, oak);
+      panel([19.4, iz0], [0, -1], 1.0, .1, .9, 'dji-lightbox', .006, oak);
+      box(ex0, .012, iz0, ex1 - ex0, .1, iz1 - iz0, oak);
+      for (const x of [ex0, ex1 - .04]) box(x, .112, iz0, .04, .79, iz1 - iz0, oak);
+      box(ex0 + .04, .112, 1.935, ex1 - ex0 - .08, .79, .03, [.86, .80, .70]);
+      for (const [zz, dd] of [[iz0, 1.935 - iz0], [1.965, iz1 - 1.965]]) {
+        box(ex0 + .04, .5, zz, ex1 - ex0 - .08, .022, dd, oak);
+        for (const yy of [.112, .522]) {
+          for (let k = 0, cursor = ex0 + .08; ; k++) {
+            const seed = Math.round(zz * 100 + yy * 1000) + k, w = .2 + rand(seed) * .12;
+            if (cursor + w > ex1 - .08) break;
+            box(cursor, yy + .002, zz + .05, w, .14 + rand(seed + 1) * .2, Math.min(dd - .1, .26), rand(seed + 2) > .2 ? [.95, .95, .94] : [.2, .2, .22]);
+            cursor += w + .04;
+          }
+        }
+      }
+      for (const z of [iz1 - .01, iz0 + .01]) wall([ex0 + .04, z], [ex1 - .04, z], pane, .9, .112, false, interiorGlass);
+      box(ex0 - .02, .9, iz0 - .02, ex1 - ex0 + .04, .04, iz1 - iz0 + .04, white);
+      box(ex0, .94, 1.92, ex1 - ex0, .82, .06, [.63, .65, .67]);
+      panel([20.8, 1.98], [0, 1], .9, 1.2, 1.7, 'dji-screen', .004, dark);
+      panel([20.8, 1.92], [0, -1], .9, 1.2, 1.7, 'dji-screen', .004, dark);
+      const drone = (x, y, z, s) => {
+        box(x - .09 * s, y, z - .05 * s, .18 * s, .05 * s, .1 * s, [.4, .41, .43]);
+        for (const [ax, az] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          const tip = [x + ax * .15 * s, y + .035 * s, z + az * .11 * s];
+          rod([x, y + .03 * s, z], tip, .008 * s, [.3, .31, .33]);
+          box(tip[0] - .06 * s, tip[1] + .012 * s, tip[2] - .012 * s, .12 * s, .004, .024 * s, [.55, .56, .58]);
+        }
+      };
+      drone(20.35, .94, 2.17, 1.3);
+      drone(21.05, .94, 1.72, 1.1);
+      box(20.7, .94, 2.2, .16, .03, .08, [.33, .34, .36]);
+      box(20.72, .97, 2.21, .12, .003, .06, [.08, .12, .15]);
+      box(19.25, .995, 1.9, .3, .006, .2, [.55, .56, .58]);
+      rod([19.4, 1.0, 2.0], [19.4, 1.35, 2.0], .01, alu);
+      drone(19.4, 1.35, 2.0, 1.4);
+      obstacles.push({ kind: 'dji-island', minX: 18.83, maxX: ex1 + .02, minZ: iz0 - .02, maxZ: iz1 + .02 });
+
+      // Sales counter with red perforated front, monitor, plants and the digitising flyers.
+      const cx0 = 22.0, cx1 = 25.0, cz0 = 2.7, cz1 = 3.32;
+      box(cx0, .012, cz0, cx1 - cx0, .97, cz1 - cz0, [.82, .82, .8]);
+      panel([(cx0 + cx1) / 2, cz1], [0, 1], cx1 - cx0 - .04, .06, .92, 'counter-front', .012, red);
+      panel([cx0, (cz0 + cz1) / 2], [-1, 0], cz1 - cz0, .06, .92, 'counter-end', .012, red);
+      box(cx0 - .04, .97, cz0 - .02, cx1 - cx0 + .06, .045, cz1 - cz0 + .12, [.93, .92, .89]);
+      box(23.9, 1.015, 2.86, .24, .03, .18, black);
+      box(23.995, 1.045, 2.93, .05, .3, .04, black);
+      box(23.73, 1.22, 2.97, .62, .38, .035, [.05, .05, .06]);
+      for (let k = 0; k < 4; k++) {
+        const px = 22.95 + k * .17, pz = 3.15 + (k % 2) * .08;
+        cylinder([px, 1.015, pz], [0, .1, 0], .055, [.87, .85, .77], 10);
+        for (let l = 0; l < 9; l++) {
+          const a = l * .7 + k, reach = .035 + rand(k * 10 + l + 5) * .03;
+          rod([px, 1.1, pz], [px + Math.cos(a) * reach, 1.14 + rand(k * 10 + l) * .07, pz + Math.sin(a) * reach], .008, shade([.32, .5, .27], .85 + rand(l) * .3));
+        }
+      }
+      box(22.12, 1.015, 3.1, .21, .02, .3, [.85, .88, .9]);
+      for (let k = 0; k < 3; k++) {
+        const x = 22.15, y = 1.035 + k * .07, z = 3.36 - k * .07;
+        label('flyer-digital', [x, y, z], [x + .15, y, z], [x + .15, y + .21, z - .03], [x, y + .21, z - .03], 'flyer-digital');
+      }
+      obstacles.push({ kind: 'counter', minX: cx0 - .05, maxX: cx1 + .03, minZ: cz0 - .03, maxZ: cz1 + .11 });
+    }
+
     for (const [index, { x, z, art }] of plotters.entries()) {
       const id = 'canon-pro-2000-' + (index + 1);
       const { width, depth } = Plotter.dimensions;
@@ -610,11 +825,12 @@
       texturedQuad(art, [[frameX + .104, 1.12, .077], [frameX + 1.09, 1.12, .077],
         [frameX + 1.09, 1.556, .077], [frameX + .104, 1.556, .077]], [[0, 1], [1, 1], [1, 0], [0, 0]]);
     }
-    ground(rectangle(17.22, .38, 7.80, 4.76), .014, 'wood');
-    band([16.4, 0], [24.35, 0], [0, 1], 'FOTOWELT  |  FINEART-DRUCK', 'red', 2.37, 1.92);
+    ground(rectangle(27.22, .38, 7.80, 4.76), .014, 'wood');
+    band([26.4, 0], [34.35, 0], [0, 1], 'FOTOWELT  |  FINEART-DRUCK', 'red', 2.37, 1.92);
+    serviceCorner();
 
     return {
-      opaque: new Float32Array(opaque), glass: new Float32Array(glass),
+      opaque: new Float32Array(opaque), glass: new Float32Array(glass), interiorGlass: new Float32Array(interiorGlass),
       staffDoor: createStaffDoor(box),
       shadows: new Float32Array(shadows), surfaces: Array.from(surfaces.values(), item =>
         ({ ...item, vertices: new Float32Array(item.vertices) })),

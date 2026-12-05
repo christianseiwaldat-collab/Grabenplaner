@@ -18,7 +18,10 @@
     paint: { tileMetres: 1.8, rgb: [223, 222, 207], aggregate: .48, seed: 79 },
     facade: { tileMetres: 2.4, rgb: [184, 184, 176], aggregate: .27, panels: 2, seed: 83 },
     plaster: { tileMetres: 1.6, rgb: [184, 186, 185], aggregate: .36, seed: 71 },
-    ceramic: { tileMetres: 2.1, rgb: [217, 215, 201], aggregate: .24, joints: 3, seed: 89 },
+    // Polished white marble in 40 cm squares with grey veins, as photographed inside the shop.
+    // The tint offsets the cool shade light under the roof so the slabs read white, as in the photos.
+    ceramic: { tileMetres: 2, rgb: [228, 228, 224], aggregate: .07, joints: 5, marble: true, seed: 89, tint: [1.42, 1.3, 1.14] },
+    pegboard: { tileMetres: .4, rgb: [184, 186, 188], aggregate: .08, holes: 16, seed: 137 },
     wood: { tileMetres: 2.4, rgb: [154, 119, 88], aggregate: .36, wood: true, seed: 97 },
     roof: { tileMetres: 3.4, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.27, 2.39, 2.51], variation: .10 },
     "light-roof": { tileMetres: 3.6, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.47, 1.40, 1.30], variation: .12 },
@@ -73,9 +76,24 @@
           const down = v * count - row;
           const edge = Math.min(across, 1 - across, down, 1 - down);
           const joint = name === "pavers" ? .012 : .008;
-          value += (hash(column, row, seed + 8) - .5) * 14;
-          if (edge < joint) value -= 48;
+          value += (hash(column, row, seed + 8) - .5) * (material.marble ? 7 : 14);
+          if (material.marble) {
+            // Each slab gets its own vein direction; turbulence bends the veins like real stone.
+            const angle = hash(column, row, seed + 12) * Math.PI;
+            const turbulence = noise(u, v, 19, 19, seed + 5) + noise(u, v, 41, 41, seed + 6) * .5;
+            const stripe = (across * Math.cos(angle) + down * Math.sin(angle)) * 3.1 + turbulence * 2.4 + hash(column, row, seed + 13) * 7;
+            const vein = 1 - Math.abs(Math.sin(stripe * Math.PI));
+            value -= Math.pow(vein, 14) * 46 + Math.pow(vein, 4) * 9;
+            value += (noise(u, v, 13, 13, seed + 7) - .5) * 10;
+            if (edge < .016) value -= 30;
+          } else if (edge < joint) value -= 48;
           else if (edge < joint * 2) value += 11;
+        }
+        if (material.holes) {
+          const cx = u * material.holes % 1 - .5, cy = v * material.holes % 1 - .5;
+          const radius = Math.hypot(cx, cy);
+          if (radius < .17) value -= 120;
+          else if (radius < .22) value -= 22;
         }
         if (material.grass) value += (noise(u, v, 12, 17, seed + 2) - .5) * 27;
         if (material.panels) {
@@ -166,6 +184,18 @@
     "opening-hours": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.42, .6]) }),
     "poster-camera": Object.freeze({ canvas: Object.freeze([512, 1024]), metres: Object.freeze([.6, .93]) }),
     "poster-calendar": Object.freeze({ canvas: Object.freeze([512, 1024]), metres: Object.freeze([.6, .93]) }),
+    // Inside the shop, beside the staff door (owner photographs, December 2026).
+    "exit-sign": Object.freeze({ canvas: Object.freeze([256, 128]), metres: Object.freeze([.36, .15]) }),
+    "poster-passbild": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([1.2, .62]) }),
+    "poster-bewerbung": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([1.2, .62]) }),
+    "nature-band": Object.freeze({ canvas: Object.freeze([2048, 512]), metres: Object.freeze([4.6, .85]) }),
+    "dji-screen": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.9, .5]) }),
+    "dji-lightbox": Object.freeze({ canvas: Object.freeze([512, 512]), metres: Object.freeze([1, .8]) }),
+    "flyer-digital": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.15, .21]) }),
+    "dnp-ds620": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.45, .23]) }),
+    "dnp-ds40": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.45, .23]) }),
+    "counter-front": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([3, .85]) }),
+    "counter-end": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.62, .85]) }),
   });
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -457,6 +487,239 @@
       text("im Geschäft oder online", 17.5, 87.6, 2, "#5b5e66", "500", 38);
       text("lamprechter.com/kalender", 17.5, 90.4, 2, "#5b5e66", "500", 38);
       ctx.textAlign = "center";
+    } else if (theme === "exit-sign") {
+      rect(0, 0, W, H, "#0d9a52");
+      ctx.strokeStyle = brand.white;
+      ctx.lineWidth = .7;
+      ctx.strokeRect(1, 1, W - 2, H - 2);
+      ctx.strokeRect(3.5, 2.6, 6.4, 9.8);
+      ctx.lineCap = "round";
+      ctx.lineWidth = 1.4;
+      const limb = points => { ctx.beginPath(); ctx.moveTo(...points[0]); for (const point of points.slice(1)) ctx.lineTo(...point); ctx.stroke(); };
+      circle(15.6, 3.9, 1.25, brand.white);
+      limb([[15, 5.6], [13.8, 8.8]]);
+      limb([[14.9, 6.2], [17.2, 7.4], [18.4, 6.4]]);
+      limb([[14.9, 6.2], [12.6, 7], [11.8, 8.4]]);
+      limb([[13.8, 8.8], [16, 10.4], [15.6, 12.4]]);
+      limb([[13.8, 8.8], [12.2, 11], [10.6, 11.4]]);
+      rect(26.2, 2.6, 1.8, 5.8, brand.white);
+      ctx.fillStyle = brand.white;
+      ctx.beginPath();
+      ctx.moveTo(22.6, 8.2);
+      ctx.lineTo(31.6, 8.2);
+      ctx.lineTo(27.1, 12.6);
+      ctx.closePath();
+      ctx.fill();
+    } else if (theme === "poster-passbild" || theme === "poster-bewerbung") {
+      // Service posters above the tripod wall; the portraits are drawn figures, not photographs.
+      const person = (x, y, s, skin, hair, top, suit) => {
+        if (suit) {
+          rounded(x - 13 * s, y + 9 * s, 26 * s, 30 * s, 6 * s, top);
+          ctx.fillStyle = "#f3f3f1";
+          ctx.beginPath();
+          ctx.moveTo(x - 3.4 * s, y + 8.6 * s); ctx.lineTo(x + 3.4 * s, y + 8.6 * s); ctx.lineTo(x, y + 17 * s);
+          ctx.closePath(); ctx.fill();
+          rect(x - .7 * s, y + 10 * s, 1.4 * s, 8 * s, "#33405a");
+        } else {
+          ctx.fillStyle = hair;
+          ctx.beginPath(); ctx.ellipse(x, y + 4 * s, 8.6 * s, 13 * s, 0, 0, Math.PI * 2); ctx.fill();
+          rounded(x - 12 * s, y + 10 * s, 24 * s, 28 * s, 7 * s, top);
+        }
+        rect(x - 2.2 * s, y + 4 * s, 4.4 * s, 6 * s, skin);
+        ctx.fillStyle = skin;
+        ctx.beginPath(); ctx.ellipse(x, y, 5.4 * s, 6.8 * s, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = hair;
+        ctx.beginPath(); ctx.ellipse(x, y - 4.2 * s, 5.8 * s, suit ? 3.2 * s : 3.8 * s, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.fillRect(x - 5.8 * s, y - 4.4 * s, 11.6 * s, 1.6 * s);
+        ctx.strokeStyle = "rgba(60,30,30,.75)";
+        ctx.lineWidth = .5 * s;
+        ctx.beginPath(); ctx.arc(x, y + 1.6 * s, 2.2 * s, .2 * Math.PI, .8 * Math.PI); ctx.stroke();
+        circle(x - 2 * s, y - .8 * s, .55 * s, "#2b2220");
+        circle(x + 2 * s, y - .8 * s, .55 * s, "#2b2220");
+      };
+      rect(0, 0, W, H, gradient("#f1f2f3", "#cfd2d6"));
+      rect(0, 0, W, 6.4, "#262a33");
+      ctx.textAlign = "left";
+      text("lamprechter.com", 4, 3.3, 2, "#e5e6ea", "600", 30);
+      ctx.textAlign = "center";
+      rect(W - 31, 1.2, 29, 7.6, brand.red);
+      text("LAMPRECHTER", W - 16.5, 4.2, 3.2, brand.white, "800", 26);
+      text("PERFEKT IM BILD", W - 16.5, 7.4, 1.3, brand.white, "600", 26);
+      rect(0, 45, W, 17, "#f7f7f6");
+      if (theme === "poster-passbild") {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 6.4, W, 38.6); ctx.clip();
+        person(86, 20, 1.15, "#e9c2a8", "#4a2a1f", "#2c4f98");
+        ctx.restore();
+        for (let k = 0; k < 4; k++) {
+          ctx.save();
+          ctx.translate(26 + k * 6, 26 - k * 1.2);
+          ctx.rotate((k - 1.5) * .12);
+          rect(-6, -8, 12, 16, "#fdfdfb");
+          for (const [px, py] of [[-2.8, -3.6], [2.8, -3.6], [-2.8, 4], [2.8, 4]]) {
+            rect(px - 2.2, py - 3, 4.4, 6, "#e7ecef");
+            circle(px, py - .6, 1.2, "#d9b39a");
+            rect(px - 1.8, py + .9, 3.6, 2.1, "#3e5b9f");
+          }
+          ctx.restore();
+        }
+        rounded(40, 30, 7, 9, 3, "#e9c2a8");
+        spaced("SOFORT ZUM MITNEHMEN", W / 2, 50, 5.4, "#272a30", .9, "500");
+        text("FÜR REISEPASS  |  FÜHRERSCHEIN  |  VISUM", W / 2, 55.6, 2.6, "#33363c", "600");
+        text("PERSONALAUSWEIS  |  GESUNDHEITSKARTE", W / 2, 59.1, 2.6, "#33363c", "600");
+      } else {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 6.4, W, 38.6); ctx.clip();
+        person(34, 21, 1.15, "#8a5a3c", "#1d1715", "#20232b", true);
+        rect(78, 10, 33, 33, "#fbfbfa");
+        rect(80, 12, 29, 29, "#dfe3e8");
+        ctx.beginPath(); ctx.rect(80, 12, 29, 29); ctx.clip();
+        person(94.5, 24, .82, "#8a5a3c", "#1d1715", "#20232b", true);
+        ctx.restore();
+        rect(W / 2 - .2, 47, .4, 13, "#c9cbcf");
+        ctx.textAlign = "left";
+        text("HIGH CLASS", 6, 49.4, 3.6, "#272a30", "600", 52);
+        text("BEWERBUNGSBILD", 6, 53.6, 3.6, "#272a30", "600", 52);
+        text("MIT TERMINVEREINBARUNG", 6, 57.6, 2, "#4b4e55", "600", 52);
+        ctx.textAlign = "right";
+        text("EXPRESS", W - 6, 49.4, 3.6, "#272a30", "600", 52);
+        text("BEWERBUNGSBILD", W - 6, 53.6, 3.6, "#272a30", "600", 52);
+        text("GLEICH ZUM MITNEHMEN", W - 6, 57.6, 2, "#4b4e55", "600", 52);
+        ctx.textAlign = "center";
+      }
+    } else if (theme === "nature-band") {
+      // Alpine flower photographs mounted above the showcases.
+      const flower = (x, y, r, petals, color, centre = "#e8c227") => {
+        ctx.fillStyle = color;
+        for (let k = 0; k < petals; k++) {
+          const a = k / petals * Math.PI * 2 + x;
+          ctx.beginPath();
+          ctx.ellipse(x + Math.cos(a) * r * .55, y + Math.sin(a) * r * .55, r * .55, r * .25, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        circle(x, y, r * .22, centre);
+      };
+      const panelArea = (x, w, draw) => { ctx.save(); ctx.beginPath(); ctx.rect(x, 0, w, H); ctx.clip(); draw(); ctx.restore(); };
+      panelArea(0, 62, () => {
+        rect(0, 0, 62, H, gradient("#6d6f70", "#232526"));
+        ctx.fillStyle = "#151617";
+        ctx.beginPath(); ctx.ellipse(30, 40, 12, 15, 0, 0, Math.PI * 2); ctx.fill();
+        rounded(14, 52, 34, 40, 9, "#151617");
+        rect(24, 38, 16, 9, "#3a3c3e");
+        circle(32, 42.5, 3.2, "#0b0b0c");
+      });
+      panelArea(62, 46, () => {
+        rect(62, 0, 46, H, "#1d2416");
+        for (let k = 0; k < 9; k++) {
+          const x = 66 + hash(k, 1, 301) * 38, y = 22 + hash(k, 2, 301) * 56;
+          rect(x - .4, y, .8, H - y, "#4c6a2c");
+          ctx.fillStyle = k % 3 ? "#7a4fb4" : "#9a74cf";
+          ctx.beginPath(); ctx.ellipse(x, y, 3.4, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+          circle(x, y - 1, 1.1, "#f0c330");
+        }
+      });
+      panelArea(108, 36, () => {
+        rect(108, 0, 36, H, gradient("#2f6fc4", "#a9cdf0"));
+        rect(108, 62, 36, 23, "#5f7a3a");
+        for (const [x, y] of [[118, 44], [131, 52], [124, 63]]) {
+          rect(x - .5, y, 1, H - y, "#6f8f45");
+          ctx.fillStyle = "#f4f0f6";
+          ctx.beginPath(); ctx.ellipse(x, y, 5, 8, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#c9b6dd";
+          ctx.beginPath(); ctx.ellipse(x + 1.6, y + 1, 2.6, 6.6, .2, 0, Math.PI * 2); ctx.fill();
+          circle(x, y - 2, 1.2, "#f2b51d");
+        }
+      });
+      panelArea(144, 186, () => {
+        rect(144, 0, 186, H, gradient("#7fb1e4", "#e2edf6"));
+        ctx.fillStyle = "#4f6b2e";
+        ctx.beginPath(); ctx.moveTo(144, 30); ctx.lineTo(240, 2); ctx.lineTo(330, 0); ctx.lineTo(330, H); ctx.lineTo(144, H); ctx.closePath(); ctx.fill();
+        for (let k = 0; k < 260; k++) {
+          const x = 144 + hash(k, 3, 307) * 186, y = 8 + hash(k, 4, 307) * 77;
+          if (y < 30 - (x - 144) * .29) continue;
+          rect(x, y, .5, 2.2, hash(k, 6, 307) > .5 ? "#6d8a3d" : "#3e5524");
+          if (hash(k, 5, 307) > .55) circle(x, y, .9 + hash(k, 7, 307) * 1.1, hash(k, 8, 307) > .4 ? "#f1d23d" : "#f6f4ee");
+        }
+        flower(296, 30, 8, 6, "#f8f7f2");
+        flower(312, 18, 6, 6, "#f8f7f2");
+        flower(282, 52, 7, 6, "#f8f7f2");
+      });
+      panelArea(330, 130, () => {
+        rect(330, 0, 130, H, gradient("#2e3a26", "#151a12"));
+        for (let k = 0; k < 14; k++) {
+          const x = 336 + hash(k, 9, 311) * 120, y = 10 + hash(k, 10, 311) * 70;
+          flower(x, y, 4 + hash(k, 11, 311) * 4, 5, k % 4 ? "#f3f1ea" : "#e9d4ee");
+        }
+      });
+      for (const x of [62, 108, 144, 330]) rect(x - .3, 0, .6, H, "#e6e6e3");
+    } else if (theme === "dji-screen" || theme === "dji-lightbox") {
+      // Underwater campaign artwork with a diver and a compact drone.
+      rect(0, 0, W, H, gradient("#0b3b52", "#04141f"));
+      ctx.fillStyle = "rgba(160,220,240,.13)";
+      for (let k = 0; k < 6; k++) {
+        ctx.beginPath(); ctx.moveTo(W * (.1 + k * .16), 0); ctx.lineTo(W * (.16 + k * .16), 0); ctx.lineTo(W * (.02 + k * .2), H); ctx.lineTo(W * (k * .2 - .04), H); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "#3d6f7b";
+      ctx.beginPath(); ctx.moveTo(W * .55, H); ctx.lineTo(W * .7, H * .35); ctx.lineTo(W * .82, H * .5); ctx.lineTo(W, H * .2); ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      const diver = (x, y, s) => {
+        ctx.fillStyle = "#0c1a20";
+        ctx.beginPath(); ctx.ellipse(x, y, 2.4 * s, 6 * s, .3, 0, Math.PI * 2); ctx.fill();
+        circle(x - 1.4 * s, y - 6.8 * s, 1.8 * s, "#0c1a20");
+        rect(x - .5 * s, y + 4 * s, 1 * s, 7 * s, "#0c1a20");
+        circle(x - 1.2 * s, y - 6.8 * s, .7 * s, "#f0f4f2");
+      };
+      diver(W * .38, H * .55, Math.min(W, H) / 40);
+      if (theme === "dji-screen") {
+        ctx.textAlign = "left";
+        text("INTRODUCING", W * .06, H * .14, H * .045, "#d6e7ee", "600", W);
+        text("DJI MINI 5 PRO", W * .06, H * .25, H * .1, "#f4f7f8", "700", W);
+        const dx = W * .74, dy = H * .62, s = H * .06;
+        rect(dx - 1.6 * s, dy - .5 * s, 3.2 * s, s, "#9aa2a6");
+        for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          ctx.strokeStyle = "#7c8589"; ctx.lineWidth = s * .3;
+          ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(dx + ax * 2.6 * s, dy + ay * 1.2 * s); ctx.stroke();
+          ctx.fillStyle = "rgba(200,210,214,.55)";
+          ctx.beginPath(); ctx.ellipse(dx + ax * 2.6 * s, dy + ay * 1.2 * s - .3 * s, 1.6 * s, .3 * s, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.textAlign = "center";
+        text("dji", W * .9, H * .12, H * .1, "#f4f7f8", "800", W * .2);
+      }
+    } else if (theme === "flyer-digital") {
+      rect(0, 0, W, H, "#141414");
+      ctx.textAlign = "left";
+      text("Wir digitalisieren", 1, 2.2, 1.55, "#f4f4f2", "800", W - 2);
+      text("Top Qualität, zuverlässig, günstig", 1, 4, .72, "#d0d0cc", "600", W - 2);
+      circle(4.2, 9, 2.6, "#d11d2b");
+      ctx.textAlign = "center";
+      text("Super 8", 4.2, 8.5, .62, "#fff", "800", 4.6);
+      text("in FULL HD", 4.2, 9.5, .5, "#fff", "700", 4.6);
+      ctx.textAlign = "left";
+      ["Super 8", "Normal 8", "9,5 Pathé", "16mm Film", "35mm Kleinbild", "Videokassetten", "Dias", "Negative"].forEach((line, k) =>
+        text(line, 8.4, 7 + k * 1.05, .6, "#cfcfcb", "600", 6.4));
+      ctx.textAlign = "center";
+      rect(0, 16.6, W, 3.4, "#2a2a2a");
+      for (let k = 0; k < 9; k++) { rect(.6 + k * 1.6, 16.9, .8, .5, "#d9d9d6"); rect(.6 + k * 1.6, 19.2, .8, .5, "#d9d9d6"); }
+    } else if (theme === "dnp-ds620" || theme === "dnp-ds40") {
+      rect(0, 0, W, H, "#c99f69");
+      rect(0, 0, W, .5, "#b48a55");
+      ctx.textAlign = "left";
+      text("DNP", 2, 4.4, 3.8, "#1f2c5c", "900", 14);
+      text("PREMIUM DIGITAL", 2, 7.3, 1.1, "#1f2c5c", "700", 20);
+      rect(1.2, 8.6, W - 2.4, H - 9.8, "#1f2c5c");
+      text("MEDIA SET", 2.6, 12, 2.6, "#f3f3f1", "800", W - 5);
+      text(theme === "dnp-ds620" ? "DS620SERIES(6x8)" : "DS40(4x6)", 2.6, 16.6, 3.6, "#f3f3f1", "800", W - 5);
+      text(theme === "dnp-ds620" ? "152 x 203 mm · 400 prints" : "102 x 152 mm · 400 prints", 2.6, 20.6, 1.2, "#c9cfe2", "600", W - 5);
+      ctx.textAlign = "center";
+      rect(30, 1.4, 13, 5.8, "#efe7d8");
+      for (let k = 0; k < 5; k++) rect(31 + k * 2.4, 2.4, 1.6, 1.6, "#4a4a4a");
+    } else if (theme === "counter-front" || theme === "counter-end") {
+      // Red perforated steel cladding of the sales counter.
+      rect(0, 0, W, H, "#c51f2b");
+      ctx.fillStyle = "#6e0f17";
+      for (let y = 1.6; y < H; y += 2.2) for (let x = 1.6 + (Math.round(y / 2.2) % 2) * 1.1; x < W; x += 2.2) {
+        ctx.beginPath(); ctx.arc(x, y, .55, 0, Math.PI * 2); ctx.fill();
+      }
+      rect(0, 0, W, 1.2, "#a8151f");
     }
     ctx.restore();
     return true;
