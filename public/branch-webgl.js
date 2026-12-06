@@ -298,7 +298,7 @@
       stage.append(canvas);
       const legendCard = el('div', 'w11-card w11-legend-card'), legend = el('div', 'w11-legend');
       for (const [kind, text] of [['wall', 'Außenwand'], ['partition', 'Trennwand ORION'], ['glass', 'Glasfront'], ['door', 'Tür mit Aufschlag'],
-        ['curtain', 'Vorhang'], ['furniture', 'Einrichtung'], ['movable', 'verschiebbar (E)'], ['you', 'Standort']]) {
+        ['curtain', 'Vorhang'], ['wet', 'WC und Waschbecken'], ['stair', 'Stiege abwärts'], ['furniture', 'Einrichtung'], ['movable', 'verschiebbar (E)'], ['you', 'Standort']]) {
         const item = el('span', 'w11-legend-item');
         item.append(el('i', 'w11-swatch w11-swatch-' + kind), doc.createTextNode(text));
         legend.append(item);
@@ -392,10 +392,12 @@
         paper: '#1f1f1f', grid: '#2c2c2c', gridStrong: '#3a3a3a', neighbor: '#2a2a2a', neighborLine: '#555', floor: '#2b2b2b',
         wall: '#e6e6e6', partition: '#9a9a9a', glass: '#60cdff', door: '#d0d0d0', curtain: '#c8a27a', furniture: '#3a3a3a',
         furnitureLine: '#8a8a8a', movable: '#1c3b55', movableLine: '#60cdff', text: '#f3f3f3', muted: '#a8a8a8', accent: '#60cdff',
+        wet: '#23303a', stair: '#333333', fixture: '#f3f3f3', fixtureLine: '#9fb3c2',
       } : {
         paper: '#fbfbfb', grid: '#efefef', gridStrong: '#e0e0e0', neighbor: '#efefee', neighborLine: '#b8b8b8', floor: '#ffffff',
         wall: '#1b1b1b', partition: '#5f6368', glass: '#0078d4', door: '#3b3b3b', curtain: '#9b7653', furniture: '#ececec',
         furnitureLine: '#6b6b6b', movable: '#deecf9', movableLine: '#005fb8', text: '#1b1b1b', muted: '#616161', accent: '#005fb8',
+        wet: '#eef4f8', stair: '#f1f1f1', fixture: '#ffffff', fixtureLine: '#4a6274',
       };
     }
     function draw() {
@@ -445,6 +447,49 @@
       line([hx, hz], [hx - door.width * Math.cos(angle), hz - door.width * Math.sin(angle)], c.door, Math.max(1.5, .05 * s));
       ctx.beginPath(); ctx.setLineDash([4, 3]); ctx.strokeStyle = c.door; ctx.lineWidth = 1;
       ctx.arc(...P([hx, hz]), door.width * s, Math.PI, Math.PI * 1.5); ctx.stroke(); ctx.setLineDash([]);
+      // WC block and cellar stair: wet rooms, stair treads, walls, door swings and sanitary fixtures.
+      for (const room of data.rooms) {
+        const [rx, ry] = P([room.minX, room.minZ]);
+        ctx.fillStyle = room.wet ? c.wet : c.stair;
+        ctx.fillRect(rx, ry, (room.maxX - room.minX) * s, (room.maxZ - room.minZ) * s);
+      }
+      const st = data.stairs;
+      for (const z of st.treads) line([st.minX, z], [st.maxX, z], c.furnitureLine, 1);
+      const mid = (st.minX + st.maxX) / 2;
+      line([mid, st.head + .15], [mid, st.treads[st.treads.length - 1] - .1], c.text, Math.max(1.2, .03 * s));
+      {
+        const [ax, ay] = P([mid, st.treads[st.treads.length - 1]]), head = Math.max(5, .18 * s);
+        ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - head * .6, ay - head); ctx.lineTo(ax + head * .6, ay - head); ctx.closePath();
+        ctx.fillStyle = c.text; ctx.fill();
+        const [bx, by] = P([mid, st.head + .1]);
+        ctx.beginPath(); ctx.arc(bx, by, Math.max(2.5, .06 * s), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.lineCap = 'butt';
+      for (const piece of data.walls) line(piece.from, piece.to, c.wall, Math.max(2, piece.thickness * s));
+      for (const item of data.doors) {
+        const [px0, pz0] = item.hinge, angle = item.open ? Math.PI / 2 : 0;
+        const tip = [px0 + item.width * (item.closed[0] * Math.cos(angle) + item.opens[0] * Math.sin(angle)),
+          pz0 + item.width * (item.closed[1] * Math.cos(angle) + item.opens[1] * Math.sin(angle))];
+        line(item.hinge, tip, c.door, Math.max(1.5, .05 * s));
+        const from = Math.atan2(item.closed[1], item.closed[0]), to = Math.atan2(item.opens[1], item.opens[0]);
+        const turn = item.closed[0] * item.opens[1] - item.closed[1] * item.opens[0];
+        ctx.beginPath(); ctx.setLineDash([4, 3]); ctx.strokeStyle = c.door; ctx.lineWidth = 1;
+        ctx.arc(...P(item.hinge), item.width * s, from, to, turn < 0); ctx.stroke(); ctx.setLineDash([]);
+      }
+      for (const fixture of data.fixtures) {
+        const [fx, fy] = P([fixture.minX, fixture.minZ]), fw = (fixture.maxX - fixture.minX) * s, fh = (fixture.maxZ - fixture.minZ) * s;
+        ctx.fillStyle = c.fixture; ctx.strokeStyle = c.fixtureLine; ctx.lineWidth = 1.2;
+        const wallSide = fixture.facing < 0 ? fy + fh : fy, dir = fixture.facing < 0 ? -1 : 1;
+        if (fixture.type === 'toilet') {
+          const tank = fh * .28;
+          ctx.beginPath(); ctx.rect(fx, dir > 0 ? wallSide : wallSide - tank, fw, tank); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(fx + fw / 2, wallSide + dir * (tank + (fh - tank) * .5), fw * .42, (fh - tank) * .5, 0, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(fx, fy, fw, fh, Math.min(4, fw / 5)) : ctx.rect(fx, fy, fw, fh); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(fx + fw / 2, fy + fh / 2 + dir * fh * .06, fw * .32, fh * .3, 0, 0, Math.PI * 2); ctx.stroke();
+        }
+      }
       // Curtain as a wavy line.
       const [c0, c1] = data.curtain;
       ctx.beginPath(); ctx.strokeStyle = c.curtain; ctx.lineWidth = Math.max(1.5, .04 * s);
@@ -461,6 +506,18 @@
         ctx.fillText('Verkauf · ' + decimal(data.area) + ' m²', ...P([29, 7.2]));
         ctx.font = Math.max(10, Math.min(13, s * .32)) + 'px ' + font;
         ctx.fillText('Lager', ...P([16.7, 1.1]));
+        for (const room of data.rooms) {
+          const width = (room.maxX - room.minX) * s, height = (room.maxZ - room.minZ) * s;
+          if (Math.min(width, height) < 26) continue;
+          ctx.save();
+          ctx.translate(...P([(room.minX + room.maxX) / 2, room.name === 'Kellerstiege' ? (room.minZ + room.maxZ) / 2 : (room.minZ + room.maxZ) / 2 + (room.minZ < 8 ? -.55 : .55)]));
+          if (height > width * 1.6 && room.name === 'Kellerstiege') ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = c.text;
+          ctx.fillText(room.name, 0, -6, Math.max(width, height) - 4);
+          ctx.fillStyle = c.muted;
+          ctx.fillText(decimal(room.area) + ' m²', 0, 8, Math.max(width, height) - 4);
+          ctx.restore();
+        }
         if (state.building) ctx.fillText('ORION und weitere Mieter', ...P([20, 20]));
       }
       if (state.furniture) {
@@ -514,6 +571,8 @@
           'Filialfläche ' + decimal(data.area) + ' m² (Außenmaß)',
           'Eingang: ' + data.entrance.type + ' ' + decimal(data.entrance.width) + ' m in der Glasfront',
           'Personaltür ' + decimal(data.staffDoor.clear) + ' m · ' + (data.staffDoor.open ? 'offen' : 'geschlossen'),
+          'WC-Anlage: 2 WCs, 2 Vorräume mit Waschbecken · Kellerstiege mit ' + (data.stairs.treads.length - 1) + ' Stufen',
+          'Türen offen: ' + (data.doors.filter(item => item.open).map(item => item.name).join(', ') || 'keine'),
           'Standort: ' + decimal(player.x, 1) + ' m Ost · ' + decimal(player.z, 1) + ' m Süd',
         ])];
       if (chosen) {
@@ -560,13 +619,14 @@
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
     const doc=root.ownerDocument,win=doc.defaultView,scene=Scene.create();
-    const staffDoor = scene.staffDoor;
+    const doors = scene.doors;
     // Pushed stands, plotters and the staff door are remembered in this browser.
     const layoutKey = 'grabenplaner:branch-webgl:fil18-layout';
     function readLayout() { try { return JSON.parse(win.localStorage?.getItem(layoutKey) || 'null'); } catch { return null; } }
     function saveLayout() { try { win.localStorage?.setItem(layoutKey, JSON.stringify(Scene.layoutSnapshot(scene))); } catch { /* storage unavailable */ } }
     Scene.applyLayout(scene, readLayout());
-    const movableParts = [], movableNames = { 'customer-stand': 'Werbeständer', plotter: 'Plotter' };
+    const movableParts = [], doorParts = [], movableNames = { 'customer-stand': 'Werbeständer', plotter: 'Plotter', 'magazine-rack': 'Prospektständer' };
+    let hinted = null;
     let carried = null;
     const floorPlan = createFloorPlan({ doc, win, scene, host: root, getPlayer: () => player,
       onClose: () => { if (active) { canvas.focus({ preventScroll: true }); announce('Grundriss geschlossen'); } } });
@@ -596,7 +656,7 @@
           gl.deleteRenderbuffer(shadowTarget.depth);
         }
       }
-      buffers.length = textures.length = labelParts.length = surfaceParts.length = movableParts.length = 0;
+      buffers.length = textures.length = labelParts.length = surfaceParts.length = movableParts.length = doorParts.length = 0;
       materialTextures.clear();
       colorProgram = textureProgram = skyProgram = shadowTarget = null;
       shadowDirty = true;
@@ -708,7 +768,6 @@
         skyProgram=program(skyVertex,skyFragment);
         parts.sky=upload(new Float32Array([-1,-1,3,-1,-1,3]),2);
         for(const name of['opaque','glass','interiorGlass','shadows'])parts[name]=upload(scene[name],7);
-        parts.staffDoor = upload(staffDoor.vertices, 7, gl.DYNAMIC_DRAW);
         for(const {material,group,vertices,light,paint} of scene.surfaces) {
           const descriptor = Materials.surfaces[material];
           const tint = (paint ?? descriptor?.tint ?? [1, 1, 1]).map(channel => channel * light);
@@ -730,6 +789,15 @@
             return { ...dynamic(part.vertices, 5), texture: cache.get(key) };
           });
           movableParts.push({ item, opaque: dynamic(item.opaque, 7), shadows: dynamic(item.shadows, 7), surfaces, labels });
+        }
+        // Door leaves and the prints on them turn about their hinges, so they keep their own buffers.
+        for (const door of doors) {
+          const labels = door.labels.map(part => {
+            const key = [part.text, part.theme, part.vertical].join('|');
+            if (!cache.has(key)) cache.set(key, labelTexture(part));
+            return { ...upload(part.vertices, 5, gl.DYNAMIC_DRAW), source: part.vertices, texture: cache.get(key) };
+          });
+          doorParts.push({ door, opaque: { ...upload(door.vertices, 7, gl.DYNAMIC_DRAW), source: door.vertices }, labels, waiting: false });
         }
         shadowTarget = createShadowTarget();
         fallback.hidden=true;canvas.hidden=mode==='map';controls(true);if(mode!=='map')announce('Übersicht · Gesamtgebäude 62 × 40 m');return true;
@@ -781,7 +849,7 @@
       gl.disableVertexAttribArray(uv);
       gl.vertexAttrib2f(uv, 0, 0);
       gl.uniform1i(cutout, 0);
-      for (const part of [parts.opaque, parts.staffDoor, ...movableParts.map(entry => entry.opaque)]) {
+      for (const part of [parts.opaque, ...doorParts.map(entry => entry.opaque), ...movableParts.map(entry => entry.opaque)]) {
         gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
         gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 28, 0);
         gl.drawArrays(gl.TRIANGLES, 0, part.count);
@@ -870,24 +938,33 @@
       if(mode==='walk'&&walking()){player=Scene.move(scene,player,(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),(keys.has('KeyW')?1:0)-(keys.has('KeyS')?1:0),seconds,keys.has('ShiftLeft')||keys.has('ShiftRight'),carried);if(carried)refreshMovable(carried);}
       const airborne = mode === 'walk' && (player.lift > 0 || player.climb > 0);
       if (airborne) player = Scene.fall(player, seconds);
-      const doorMoved = staffDoor.advance(seconds, mode === 'walk' ? player : null);
-      if (doorMoved) {
-        gl.bindBuffer(gl.ARRAY_BUFFER, parts.staffDoor.buffer);
-        gl.bufferSubData(gl.ARRAY_BUFFER, 0, staffDoor.vertices);
-        if (!staffDoor.moving) shadowDirty = true;
+      let doorsMoving = false;
+      for (const entry of doorParts) {
+        const moved = entry.door.advance(seconds, mode === 'walk' ? player : null);
+        entry.waiting = !moved && entry.door.moving;
+        if (!moved) continue;
+        for (const part of [entry.opaque, ...entry.labels]) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
+          gl.bufferSubData(gl.ARRAY_BUFFER, 0, part.source);
+        }
+        if (entry.door.moving) doorsMoving = true;
+        else shadowDirty = true;
       }
       if (mode === 'walk') {
-        const canUse = staffDoor.reachable(player);
-        let hint = staffDoor.opening ? 'Personaltür schließen · E drücken oder Tür anklicken' : 'Personaltür öffnen · E drücken oder Tür anklicken';
-        if (staffDoor.moving) {
-          hint = staffDoor.opening ? 'Personaltür öffnet nach außen …' : 'Personaltür schließt …';
-          if (!doorMoved) hint = 'Personaltür wartet · Bitte etwas Platz zum Schwenken lassen';
+        const door = Scene.reachableDoor(scene, player);
+        let hint = null;
+        if (door) {
+          hint = door.name + (door.opening ? ' schließen' : ' öffnen') + ' · E drücken oder Tür anklicken';
+          if (door.moving) {
+            hint = door.opening ? door.name + ' öffnet ' + door.swingText + ' …' : door.name + ' schließt …';
+            if (doorParts.find(entry => entry.door === door)?.waiting) hint = door.name + ' wartet · Bitte etwas Platz zum Schwenken lassen';
+          }
         }
         const nearby = carried ? null : Scene.reachableMovable(scene, player);
         if (carried) hint = movableNames[carried.kind] + ' auf Rollen · gehen schiebt mit · E stellt ab';
         else if (nearby) hint = movableNames[nearby.kind] + ' verschieben · E drücken';
-        if ((canUse || carried || nearby) && status.textContent !== hint) announce(hint);
-        else if (!canUse && !carried && !nearby && /^(Personaltür|Werbeständer|Plotter) /.test(status.textContent)) announce('Ich-Perspektive · WASD gehen');
+        if (hint) { if (status.textContent !== hint) announce(hint); hinted = hint; }
+        else if (hinted) { if (status.textContent === hinted) announce('Ich-Perspektive · WASD gehen'); hinted = null; }
       }
       const bounds=canvas.getBoundingClientRect(),[width,height]=renderSize(bounds.width,bounds.height,win.devicePixelRatio,renderLimit);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -896,7 +973,7 @@
       gl.viewport(0,0,width,height);gl.clearColor(...horizon,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.depthMask(true);
       colored(parts.opaque,matrix);
       for (const entry of movableParts) colored(entry.opaque, matrix);
-      colored(parts.staffDoor,matrix);
+      for (const entry of doorParts) colored(entry.opaque, matrix);
       const cutaway = ['top', 'fotowelt'].includes(root.dataset.webglPreset);
       const visible = surfaceParts.filter(part => !(cutaway && part.group === 'shopRoof') && (mode === 'walk' || part.group !== 'ceiling'));
       textured([...visible, ...movableParts.flatMap(entry => entry.surfaces)],matrix,false);
@@ -904,10 +981,10 @@
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
       colored(parts.shadows,matrix,false);
       for (const entry of movableParts) colored(entry.shadows, matrix, false);
-      textured([...labelParts, ...movableParts.flatMap(entry => entry.labels)],matrix,true);
+      textured([...labelParts, ...movableParts.flatMap(entry => entry.labels), ...doorParts.flatMap(entry => entry.labels)],matrix,true);
       colored(parts.glass,matrix);colored(parts.interiorGlass,matrix);
       gl.depthMask(true);gl.disable(gl.BLEND);
-      if((mode==='walk'&&walking())||airborne||(doorMoved&&staffDoor.moving))schedule();
+      if((mode==='walk'&&walking())||airborne||doorsMoving)schedule();
     }
     function schedule(){if(active&&!frame&&!destroyed&&!doc.hidden)frame=win.requestAnimationFrame(draw);}
     function setMode(next,preset=''){
@@ -927,8 +1004,8 @@
         ? 'Durchgang blockiert · Wand oder Einrichtung' : 'Schritt ' + direction + ' · ' + area);
       schedule();
     }
-    function useStaffDoor() {
-      if (!staffDoor.toggle(player)) return false;
+    function useDoor(door = Scene.reachableDoor(scene, player)) {
+      if (!door || !door.toggle(player)) return false;
       saveLayout();
       schedule();
       return true;
@@ -960,15 +1037,17 @@
       schedule();
       return true;
     }
-    function pointsAtStaffDoor(event) {
-      if (!staffDoor.reachable(player)) return false;
+    // The reachable door whose leaf lies under the pointer (or the crosshair while the mouse is captured).
+    function doorAt(event) {
+      return doors.find(door => door.reachable(player) && pointsAtDoor(event, door)) ?? null;
+    }
+    function pointsAtDoor(event, door) {
       const r = canvas.getBoundingClientRect(), matrix = walkProjection(player, r.width / r.height);
       const locked = doc.pointerLockElement === canvas;
       const px = locked ? 0 : 2 * (event.clientX - r.left) / r.width - 1;
       const py = locked ? 0 : 1 - 2 * (event.clientY - r.top) / r.height;
       const corners = [];
-      for (const [[x, z], y] of [[staffDoor.hinge, .02], [staffDoor.tip, .02],
-        [staffDoor.tip, staffDoor.height], [staffDoor.hinge, staffDoor.height]]) {
+      for (const [[x, z], y] of [[door.hinge, .02], [door.tip, .02], [door.tip, door.height], [door.hinge, door.height]]) {
         const clip = row => matrix[row] * x + matrix[row + 4] * y + matrix[row + 8] * z + matrix[row + 12];
         corners.push([clip(0), clip(1), clip(3)]);
       }
@@ -1009,7 +1088,8 @@
     });
     listen(canvas,'click',event=>{
       if(!active||mode!=='walk')return;
-      if(!draggedCanvas && pointsAtStaffDoor(event)){useStaffDoor();return;}
+      const door = draggedCanvas ? null : doorAt(event);
+      if(door){useDoor(door);return;}
       if(doc.pointerLockElement===canvas)return;
       canvas.focus({preventScroll:true});
       try{const result=canvas.requestPointerLock?.();result?.catch?.(()=>announce('Mausblick nicht freigegeben · zum Umschauen ziehen; WASD funktioniert weiterhin.'));}
@@ -1035,7 +1115,7 @@
       const owns=doc.activeElement===canvas||doc.pointerLockElement===canvas;if(!owns)return;
       if(event.code==='Escape'||event.key==='Escape'){clearInput();freeMouse();endDrag();return;}
       if(event.key==='Tab'&&!event.shiftKey&&colorProgram){event.preventDefault();if(carried)useMovable();clearInput();freeMouse();endDrag();floorPlan.show();announce('Grundriss geöffnet · Tab oder Esc schließt ihn');return;}
-      if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&(useMovable()||useStaffDoor())){event.preventDefault();return;}
+      if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&(useMovable()||useDoor())){event.preventDefault();return;}
       if(mode==='walk'&&event.code==='Space'){event.preventDefault();if(!event.repeat&&!carried){player=Scene.jump(player);schedule();}return;}
       if(mode==='walk'&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(event.code)){event.preventDefault();keys.add(event.code);schedule();}
       if(mode==='walk'&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key)){event.preventDefault();if(event.key==='ArrowLeft')player.yaw+=.12;if(event.key==='ArrowRight')player.yaw-=.12;if(event.key==='ArrowUp')step(1);if(event.key==='ArrowDown')step(-1);schedule();}

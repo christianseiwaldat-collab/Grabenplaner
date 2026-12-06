@@ -63,6 +63,7 @@
 .w11-swatch-door{width:12px;height:12px;border-left:2px solid currentColor;border-top:1px dashed currentColor;border-radius:12px 0 0 0}
 .w11-swatch-curtain{height:3px;background:#9b7653}.w11-swatch-furniture{height:12px;background:#ececec;border:1px solid #6b6b6b}
 .w11-swatch-movable{height:12px;background:#deecf9;border:1px solid #005fb8}.w11-swatch-you{width:12px;height:12px;border-radius:50%;background:#c42b1c;border:2px solid #fff;box-shadow:0 0 0 1px #c42b1c}
+.w11-swatch-wet{height:12px;background:#eef4f8;border:1px solid #4a6274}.w11-swatch-stair{height:12px;background:repeating-linear-gradient(90deg,#f1f1f1 0 3px,#6b6b6b 3px 4px);border:1px solid #6b6b6b}
 .w11-plan-overlay[data-theme="dark"] .w11-swatch-wall{background:#e6e6e6}
 .w11-hint{margin:8px 0 2px;color:var(--w11-muted)}.w11-summary{margin:4px 0 0;font-weight:600}
 .w11-info{padding:16px 18px;overflow:auto;font-size:13px;line-height:1.5}

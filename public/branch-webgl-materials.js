@@ -22,6 +22,9 @@
     // The tint offsets the cool shade light under the roof so the slabs read white, as in the photos.
     ceramic: { tileMetres: 2, rgb: [228, 228, 224], aggregate: .07, joints: 5, marble: true, seed: 89, tint: [1.42, 1.3, 1.14] },
     pegboard: { tileMetres: .4, rgb: [184, 186, 188], aggregate: .08, holes: 16, seed: 137 },
+    // White 20 cm floor tiles with dark grout and 15 cm wall tiles in the WC block (owner photographs).
+    "wc-tiles": { tileMetres: 1.2, rgb: [232, 232, 228], aggregate: .05, joints: 6, joint: .022, seed: 149, tint: [1.42, 1.32, 1.17] },
+    "wall-tiles": { tileMetres: .9, rgb: [238, 238, 235], aggregate: .03, joints: 6, joint: .016, seed: 151, tint: [1.47, 1.36, 1.21] },
     wood: { tileMetres: 2.4, rgb: [154, 119, 88], aggregate: .36, wood: true, seed: 97 },
     roof: { tileMetres: 3.4, rgb: [62, 58, 54], aggregate: .93, seed: 23, asset: "worn-asphalt", tint: [2.27, 2.39, 2.51], variation: .10 },
     "light-roof": { tileMetres: 3.6, rgb: [132, 130, 125], aggregate: .55, seed: 31, asset: "concrete", tint: [1.47, 1.40, 1.30], variation: .12 },
@@ -75,7 +78,7 @@
           const across = shifted * count - column;
           const down = v * count - row;
           const edge = Math.min(across, 1 - across, down, 1 - down);
-          const joint = name === "pavers" ? .012 : .008;
+          const joint = material.joint ?? (name === "pavers" ? .012 : .008);
           value += (hash(column, row, seed + 8) - .5) * (material.marble ? 7 : 14);
           if (material.marble) {
             // Each slab gets its own vein direction; turbulence bends the veins like real stone.
@@ -204,12 +207,27 @@
     "dji-strip": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([1.5, .37]) }),
     "dji-logo": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.5, .37]) }),
     "dji-sign": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.3, .4]) }),
+    // WC block, cellar stair and passport-photo station south of the staff door (owner sketch and photographs).
+    "poster-digitalisieren": Object.freeze({ canvas: Object.freeze([512, 1024]), metres: Object.freeze([.74, 1.28]) }),
+    "door-print-cliff": Object.freeze({ canvas: Object.freeze([256, 1024]), metres: Object.freeze([.68, 1.86]) }),
+    "note-close-door": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.21, .297]) }),
+    "pass-studio-screen": Object.freeze({ canvas: Object.freeze([512, 256]), metres: Object.freeze([.53, .3]) }),
+    "price-list": Object.freeze({ canvas: Object.freeze([128, 256]), metres: Object.freeze([.15, .24]) }),
+    "poster-coaching": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.3, .42]) }),
+    "poster-calendar-a3": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.3, .465]), paints: "poster-calendar" }),
+    "owl-print": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.7, 1.0]) }),
+    "tree-painting": Object.freeze({ canvas: Object.freeze([256, 256]), metres: Object.freeze([.62, .8]) }),
+    "magazines-a": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([.74, .22]) }),
+    "magazines-b": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([.74, .22]) }),
+    "hazard-tape": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([1.9, .05]) }),
+    "nikon-board": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.55, .95]) }),
   });
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
-  function paintFacadeArt(ctx, theme) {
-    const spec = facadeArt[theme];
+  function paintFacadeArt(ctx, requested) {
+    // Smaller prints of the same artwork reuse its painter and drawing size.
+    const theme = facadeArt[requested]?.paints ?? requested, spec = facadeArt[theme];
     if (!spec) return false;
     // Draw in centimetres of the real panel and stretch onto the canvas.
     const W = spec.metres[0] * 100, H = spec.metres[1] * 100;
@@ -832,6 +850,181 @@
         ctx.beginPath(); ctx.arc(x, y, .55, 0, Math.PI * 2); ctx.fill();
       }
       rect(0, 0, W, 1.2, "#a8151f");
+    } else if (theme === "poster-digitalisieren") {
+      // Film-to-digital poster on the cellar door: navy bands, red logo box, reels and tapes passing into a screen.
+      rect(0, 0, W, H, "#fbfbf9");
+      rect(0, 0, W, 15, brand.navy);
+      rect(0, H - 9, W, 9, brand.navy);
+      for (const [i, x] of [6, 11.5, 17].entries()) { circle(x, 9.5, 2.2, brand.white, .35); rect(x - .7, 9, 1.4, 1, i === 1 ? "#d7d9e4" : brand.white); }
+      rect(42, 5.5, 28, 7, brand.red);
+      text("LAMPRECHTER", 56, 8.3, 3.6, brand.white, "700", 26);
+      rect(42, 12.5, 28, 3.3, brand.ink);
+      spaced("PERFEKT IM BILD", 58, 14.2, 1.6, brand.white, .45);
+      cameraMark(44.5, 14.1, 2.2, brand.white);
+      ctx.textAlign = "left";
+      text("Wir digitalisieren Ihre Filme", 5, 27, 4.1, "#2a2d3a", "500", 64);
+      text("& Videos in höchster Qualität", 5, 32.5, 4.1, "#2a2d3a", "500", 64);
+      ctx.textAlign = "center";
+      // Reels and cassettes on the left, arrow, television and laptop on the right.
+      for (const [x, y, r] of [[10, 47, 5], [19, 46, 5.4], [27, 48, 4.8]]) {
+        circle(x, y, r, "#8b8f97"); circle(x, y, r * .75, "#5d6169");
+        for (let k = 0; k < 6; k++) circle(x + Math.cos(k) * r * .45, y + Math.sin(k) * r * .45, r * .14, "#c9cbd0");
+        circle(x, y, r * .15, "#2b2d33");
+      }
+      for (const [x, y, w] of [[6, 53, 10], [15, 55, 12], [24, 53, 9]]) { rect(x, y, w, 5, "#26282e"); rect(x + w * .2, y + 1.3, w * .6, 2.2, "#55585f"); }
+      ctx.fillStyle = "#1d3f8f";
+      ctx.beginPath(); ctx.moveTo(31, 47); ctx.lineTo(39, 47); ctx.lineTo(39, 44); ctx.lineTo(45, 50); ctx.lineTo(39, 56); ctx.lineTo(39, 53); ctx.lineTo(31, 53); ctx.closePath(); ctx.fill();
+      rect(46, 40, 24, 15, "#16181d");
+      const screen = ctx.createLinearGradient(0, 41, 0, 54);
+      screen.addColorStop(0, "#1b3d78"); screen.addColorStop(.6, "#3fa0b8"); screen.addColorStop(1, "#d9eef2");
+      ctx.fillStyle = screen; ctx.fillRect(47, 41, 22, 13);
+      circle(64, 46, 3.6, "#d6d8dc"); circle(64, 46, 1, "#8b8f97");
+      rect(41, 58, 16, 9, "#2d3038"); rect(42, 59, 14, 7, "#5b8fd0"); rect(38, 67, 22, 1.6, "#8b8f97");
+      rect(58, 62, 11, 5, "#a7abb2");
+      // Film gauges and video formats.
+      [["16 mm", 8], ["35 mm", 21], ["Normal 8", 35], ["Super 8", 50], ["9,5 mm", 64]].forEach(([label, x]) => {
+        ctx.strokeStyle = "#2a2d3a"; ctx.lineWidth = .3; ctx.strokeRect(x - 6, 72, 12, 3.6);
+        text(label, x, 73.9, 1.9, "#2a2d3a", "700", 11);
+      });
+      [["VHS", 9], ["Hi8", 21], ["VHS-C", 35], ["S-VHS", 51], ["VIDEO 2000", 65]].forEach(([label, x]) => text(label, x, 81, 3.3, "#1b1c22", "900", 13));
+      [["MiniDV", 10], ["Betamax", 27], ["Video8", 46], ["Digital8", 62]].forEach(([label, x]) => text(label, x, 88.5, 3, "#1b1c22", "800", 15));
+      text("Mehr Informationen hier im Geschäft", W / 2, 100, 3.3, "#2a2d3a", "700", 66);
+      rect(0, 104, W, 1, brand.navy);
+      text("Filme · Videos · Dias · Negative", W / 2, 112, 2.6, "#5b5e6b", "600", 60);
+    } else if (theme === "door-print-cliff") {
+      // Aluminium print on the WC door: a wooded sea cliff glowing at dusk above still water.
+      const sky = ctx.createLinearGradient(0, 0, 0, H * .62);
+      sky.addColorStop(0, "#132a6b"); sky.addColorStop(.55, "#2b4f9c"); sky.addColorStop(.86, "#8a6fa3"); sky.addColorStop(1, "#f08a4b");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * .62);
+      const water = ctx.createLinearGradient(0, H * .62, 0, H);
+      water.addColorStop(0, "#c27a59"); water.addColorStop(.25, "#3f4f7a"); water.addColorStop(1, "#0d1424");
+      ctx.fillStyle = water; ctx.fillRect(0, H * .62, W, H * .38);
+      const cliff = [[0, 34], [10, 30], [17, 26], [24, 22], [31, 27], [38, 36], [45, 52], [50, 70], [54, 92], [57, 115], [56, H * .62], [0, H * .62]];
+      ctx.fillStyle = "#4a2a1d";
+      ctx.beginPath(); cliff.forEach((point, i) => ctx[i ? "lineTo" : "moveTo"](...point)); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 18; i++) rect(8 + i * 2.6, 60 + i * 3.2, 30 - i, .7, "rgba(214,120,72,.45)");
+      for (let i = 0; i < 9; i++) {
+        const x = 6 + i * 4.2, top = 14 + hash(i, 7, 271) * 10;
+        ctx.fillStyle = "#121a1f";
+        ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + 4, top + 16); ctx.lineTo(x - 4, top + 16); ctx.closePath(); ctx.fill();
+      }
+      ctx.save(); ctx.globalAlpha = .45; ctx.translate(0, H * 1.24); ctx.scale(1, -1);
+      ctx.fillStyle = "#2a1912";
+      ctx.beginPath(); cliff.forEach((point, i) => ctx[i ? "lineTo" : "moveTo"](...point)); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      for (let i = 0; i < 14; i++) rect(hash(i, 1, 277) * W, H * .64 + hash(i, 2, 277) * 40, 6 + hash(i, 3, 277) * 14, .35, "rgba(255,190,140,.35)");
+      for (const [x, y] of [[3, 3], [W - 3, 3], [3, H - 3], [W - 3, H - 3]]) circle(x, y, 1, "#c9ccd0");
+    } else if (theme === "note-close-door") {
+      rect(0, 0, W, H, "#f4f4f1");
+      ctx.font = "2.3px 'Times New Roman', Times, serif";
+      ctx.fillStyle = "#151515";
+      ctx.textAlign = "left";
+      ["Bitte die", "Türe", "schliessen!", "", "Danke!!!"].forEach((line, i) => ctx.fillText(line, 3.4, 5 + i * 3.1, W - 5));
+      ctx.textAlign = "center";
+      rect(8, 0, 5, 1.2, "rgba(220,220,210,.8)");
+    } else if (theme === "pass-studio-screen") {
+      // Passport-photo software on the station monitor: portrait on pale blue, tool panel at the right.
+      rect(0, 0, W, H, "#e9eef5");
+      rect(0, 0, W, 1.6, "#2c4a7c");
+      rect(W * .74, 2.4, W * .24, H - 4, "#4a4f58");
+      for (let i = 0; i < 6; i++) rect(W * .76, 4 + i * 2.6, W * .2, 1.6, i === 1 ? "#d9dde3" : "#6b717b");
+      rect(2, 2.6, W * .7, H - 6.5, "#bcd4ee");
+      ctx.fillStyle = "#3e2a20"; ctx.beginPath(); ctx.ellipse(16, 13, 6.4, 8.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#e3b79d"; ctx.beginPath(); ctx.ellipse(16.4, 12.4, 4.2, 5.4, 0, 0, Math.PI * 2); ctx.fill();
+      rect(9, 18.5, 15, 7, "#3c86c8");
+      ctx.textAlign = "left";
+      text("silverlab", 3, H - 2.6, 2.2, "#c2185b", "700", 16);
+      text("PASS STUDIO", 20, H - 2.6, 2, "#2c4a7c", "700", 18);
+      ctx.textAlign = "center";
+      rect(0, H - 1.2, W, 1.2, "#23262c");
+    } else if (theme === "price-list") {
+      rect(0, 0, W, H, "#fbf8f2");
+      rect(0, 0, W, 2.4, "#e07a1f");
+      text("PASSBILDER", W / 2, 1.3, 1.5, brand.white, "800", W - 1);
+      for (let i = 0; i < 9; i++) {
+        const y = 4 + i * 2.1;
+        if (i === 4) { rect(0, y - .9, W, 1.8, "#f1c08a"); continue; }
+        rect(1, y, 6 + (i % 3) * 1.5, .5, "#6d6a64");
+        rect(W - 4, y, 3, .5, "#3b3935");
+      }
+    } else if (theme === "poster-coaching") {
+      // Photo-coaching flyer: a woman behind a silver camera, headline in white on blue.
+      rect(0, 0, W, H, "#f5f6f8");
+      const bg = ctx.createLinearGradient(0, 0, W, 26);
+      bg.addColorStop(0, "#1d5fa8"); bg.addColorStop(1, "#7fb4e6");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, 27);
+      rect(1.5, 1.5, 9, 3, brand.red);
+      text("LAMPRECHTER", 6, 3, 1.1, brand.white, "800", 8.4);
+      ctx.fillStyle = "#e7b9a3"; ctx.beginPath(); ctx.ellipse(21, 13, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1c1c20"; ctx.beginPath(); ctx.ellipse(22, 8, 7, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
+      rect(15, 23, 13, 4, "#c0172f");
+      rounded(14.5, 9.5, 10, 6.5, 1, "#d6d8dc");
+      circle(19.5, 13, 2.6, "#2a2d33"); circle(19.5, 13, 1.4, "#6a7a90");
+      ctx.textAlign = "left";
+      text("ENDLICH", 2, 10, 3.4, brand.white, "900", 13);
+      text("GUTE", 2, 14, 3.4, brand.white, "900", 13);
+      text("FOTOS", 2, 18, 3.4, brand.white, "900", 13);
+      text("DEIN FOTO-COACHING", 2, 30, 1.6, brand.navy, "800", 26);
+      for (let i = 0; i < 4; i++) rect(2, 32.5 + i * 1.6, 16 + (i % 2) * 6, .5, "#8b8e96");
+      ctx.textAlign = "center";
+      rect(W - 8, 31, 6, 6, "#111"); rect(W - 7, 32, 4, 4, brand.white); rect(W - 6, 33, 2, 2, "#111");
+    } else if (theme === "owl-print") {
+      // Large wall print on the slat panel: a barn owl in flight against deep green.
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0d1a0c"); bg.addColorStop(.45, "#3d5d2a"); bg.addColorStop(1, "#0d1a0c");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      const wing = (sign) => {
+        ctx.fillStyle = "#efe9de";
+        ctx.beginPath(); ctx.moveTo(W / 2, 42); ctx.quadraticCurveTo(W / 2 + sign * 22, 18, W / 2 + sign * 30, 6);
+        ctx.quadraticCurveTo(W / 2 + sign * 26, 32, W / 2 + sign * 8, 52); ctx.closePath(); ctx.fill();
+        for (let k = 0; k < 6; k++) rect(W / 2 + sign * (10 + k * 3) - (sign < 0 ? 2.4 : 0), 22 + k * 2.4, 2.4, 9, "rgba(176,150,112,.55)");
+      };
+      wing(1); wing(-1);
+      ctx.fillStyle = "#e9dfcf"; ctx.beginPath(); ctx.ellipse(W / 2, 54, 9, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#f6f2ea"; ctx.beginPath(); ctx.ellipse(W / 2, 40, 7.5, 7, 0, 0, Math.PI * 2); ctx.fill();
+      circle(W / 2 - 2.7, 40, 1.3, "#111"); circle(W / 2 + 2.7, 40, 1.3, "#111");
+      rect(W / 2 - 4, 68, 2, 9, "#c9b48c"); rect(W / 2 + 2, 68, 2, 9, "#c9b48c");
+      text("", W / 2, H - 4, 2, "#ffffff");
+    } else if (theme === "tree-painting") {
+      const bg = ctx.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, "#0e2d63"); bg.addColorStop(1, "#1d5a8a");
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+      rect(0, H * .78, W, H * .22, "#16314f");
+      rect(29, 42, 3, 22, "#2a2016");
+      for (const [x, y, r] of [[30, 34, 13], [22, 38, 9], [39, 37, 10], [31, 26, 9]]) circle(x, y, r, "#d4b626");
+      for (let i = 0; i < 20; i++) circle(14 + hash(i, 1, 281) * 34, 22 + hash(i, 2, 281) * 22, 1 + hash(i, 3, 281) * 2, "#f0dc5a");
+      text("", W / 2, H - 3, 2, "#fff");
+    } else if (theme === "magazines-a" || theme === "magazines-b") {
+      // A rack shelf of photo magazines and brochures, cover photographs and bold titles.
+      rect(0, 0, W, H, "#b9bcc0");
+      const covers = theme === "magazines-a"
+        ? [["#1f2a22", "#4b7a3f", "FILTER-", "FOTOGRAFIE"], ["#f2f2f0", "#3d5f8a", "KLARE SICHT", "FERNGLÄSER"], ["#141518", "#7a2a2a", "EOS R", "KAMERAS"]]
+        : [["#1b1d22", "#c0172f", "PLUS X", "1.000 €"], ["#f4f1ea", "#a04a2a", "PRAXIS-", "TIPPS"], ["#22262c", "#d38a3a", "VOLLFORMAT", "KOMPAKT"]];
+      covers.forEach(([paper, photo, title, line], i) => {
+        const x = 1.5 + i * 24.3;
+        rect(x, 2, 22.5, H - 2, paper);
+        const g = ctx.createLinearGradient(0, 7, 0, H);
+        g.addColorStop(0, photo); g.addColorStop(1, "#0b0c0e");
+        ctx.fillStyle = g; ctx.fillRect(x + 1.2, 8.5, 20, H - 9);
+        text(title, x + 11.2, 4.4, 2.6, paper === "#f2f2f0" || paper === "#f4f1ea" ? "#1b1c22" : "#f4f4f2", "900", 20);
+        text(line, x + 11.2, 13, 2.2, "#f7f7f4", "800", 19);
+      });
+    } else if (theme === "hazard-tape") {
+      rect(0, 0, W, H, "#f2c418");
+      ctx.fillStyle = "#151515";
+      for (let x = -6; x < W + 6; x += 6) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + 3, H); ctx.lineTo(x + 3 + H, 0); ctx.lineTo(x + H, 0); ctx.closePath(); ctx.fill(); }
+    } else if (theme === "nikon-board") {
+      // Camera-history board in the cellar stair: rows of small cameras on grey, yellow brand square.
+      rect(0, 0, W, H, "#5c5f63");
+      rect(2, 2, W - 4, H - 4, "#6c6f73");
+      for (let r = 0; r < 14; r++) for (let c = 0; c < 6; c++) {
+        if (r > 3 && r < 7 && c < 2) continue;
+        const x = 5 + c * 8.2, y = 6 + r * 6.2;
+        rounded(x, y, 6, 3.6, .6, hash(r, c, 283) > .4 ? "#16171a" : "#c9cbce");
+        circle(x + 3, y + 2, 1.1, "#2f3236");
+      }
+      rect(5, 30, 13, 15, "#f6d000");
+      text("Nikon", 11.5, 37.5, 3.6, "#111", "900", 12);
     }
     ctx.restore();
     return true;

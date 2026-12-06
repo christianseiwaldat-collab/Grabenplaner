@@ -91,6 +91,9 @@
   // occupy the north wall beside the tripod wall.
   const plotters = [{ x: 29.55, z: 2.9, art: 'fine-art-colour' }, { x: 31.95, z: 2.9, art: 'fine-art-mono' }];
   const doorWhite = [.92, .925, .915], frostedGlass = [.63, .77, .91], indoorAlpha = .995;
+  // Indoor colours are lit by the cool shade light (.63, .70, .79); `warm` pre-balances a colour so white paint reads white.
+  const indoorLight = [.63, .70, .79];
+  const warm = (tint, level = .93) => tint.map((value, i) => i < 3 ? value * level / indoorLight[i] : value);
 
   function createStaffDoor(box) {
     const [cx, z] = staffEntrance.center, bottom = .022, thickness = .05;
@@ -128,7 +131,8 @@
       return distanceToSegment(player.x, player.z, hinge, tip) < 1.85;
     }
     return {
-      hinge, tip, height, vertices, reachable,
+      id: 'staff', name: 'Personaltür', swingText: 'nach außen', closed: [-1, 0], opens: [0, -1], labels: [],
+      hinge, tip, width, height, vertices, reachable,
       get moving() { return angle !== target; },
       get opening() { return target > 0; },
       toggle(player) {
@@ -149,6 +153,106 @@
         const c = Math.cos(next), s = Math.sin(next);
         const end = [hinge[0] - width * c, hinge[1] - width * s];
         // The leaf waits if a walker is standing in its swing.
+        if (player && distanceToSegment(player.x, player.z, hinge, end) < .25 + thickness / 2) return false;
+        swing(next);
+        return true;
+      },
+    };
+  }
+
+  // WC block and cellar stair south of the staff door, drawn by the owner on the Tab floor plan (December 2026):
+  // stair on the west, then two mirrored WC units of a WC and a hand-basin lobby entered from the east.
+  const washroom = Object.freeze({
+    x0: 13.70, x1: 18.66, z0: 5.10, z1: tenancy.shopEnd - tenancy.thickness,
+    stairWall: 15.31, wcWall: 16.94, split: 8.10, outer: .12, inner: .10, stairHead: 5.62, steps: 17, rise: .171, tread: .27,
+  });
+  const washroomDoors = Object.freeze([
+    { id: 'cellar', name: 'Kellertür', opening: [14.00, 15.06], wall: 'north', hinge: [15.06 - jamb - .006, washroom.z0 - .035],
+      closed: [-1, 0], opens: [0, -1], height: 2.05, outward: true, art: 'poster-digitalisieren', artFace: 1, artBottom: .58, artShift: .09 },
+    { id: 'lobby-north', name: 'WC-Vorraum', opening: [5.30, 6.30], wall: 'east', hinge: [18.57, 5.30 + jamb + .006],
+      closed: [0, 1], opens: [-1, 0], height: 2.05, art: 'door-print-cliff', artFace: -1, artBottom: .07 },
+    { id: 'lobby-south', name: 'WC-Vorraum', opening: [10.06, 11.06], wall: 'east', hinge: [18.57, 11.06 - jamb - .006],
+      closed: [0, -1], opens: [-1, 0], height: 2.05 },
+    { id: 'wc-north', name: 'WC', opening: [5.34, 6.20], wall: 'wc', hinge: [16.915, 5.34 + jamb + .006],
+      closed: [0, 1], opens: [-1, 0], height: 2.0, art: 'note-close-door', artFace: -1, artBottom: 1.4 },
+    { id: 'wc-south', name: 'WC', opening: [10.20, 11.06], wall: 'wc', hinge: [16.915, 11.06 - jamb - .006],
+      closed: [0, -1], opens: [-1, 0], height: 2.0, art: 'note-close-door', artFace: -1, artBottom: 1.4 },
+  ].map(Object.freeze));
+
+  // A hinged white leaf: geometry is built in the door's own frame (along the closed leaf, across its thickness)
+  // and turned about the hinge towards `opens`. Printed artwork on a face turns with it.
+  function createDoor(spec, box) {
+    const { hinge, closed, opens } = spec, thickness = .045, bottom = .02;
+    const width = spec.opening[1] - spec.opening[0] - 2 * jamb - .012, height = spec.height - jamb - .007;
+    const turn = closed[0] * opens[1] - closed[1] * opens[0];
+    const world = (s, t) => [hinge[0] + s * closed[0] + t * opens[0], hinge[1] + s * closed[1] + t * opens[1]];
+    const local = [], steel = warm([.56, .58, .58, indoorAlpha]), white = warm([...doorWhite, indoorAlpha]);
+    box(0, bottom, -thickness / 2, width, height - bottom, thickness, white, local);
+    box(width - .02, bottom + .1, -thickness / 2 - .002, .02, height - bottom - .2, thickness + .004, warm([.86, .86, .85, indoorAlpha]), local);
+    for (const side of [-1, 1]) {
+      const face = side * thickness / 2;
+      box(width - .1, .95, face + Math.min(0, side * .01), .045, .2, .01, steel, local);
+      box(width - .092, 1.07, face + Math.min(0, side * .055), .028, .026, .055, steel, local);
+      box(width - .23, 1.068, face + side * .055 - .01, .14, .028, .02, steel, local);
+    }
+    const rest = new Float32Array(local.length);
+    for (let i = 0; i < local.length; i += 7) {
+      const [x, z] = world(local[i], local[i + 2]);
+      rest.set([x, local[i + 1], z, local[i + 3], local[i + 4], local[i + 5], local[i + 6]], i);
+    }
+    const labels = [];
+    if (spec.art) {
+      const [artWidth, artHeight] = Materials.facadeArt[spec.art].metres;
+      // `artShift` moves a print towards the hinge, clear of the lever handle.
+      const t = spec.artFace * (thickness / 2 + .003), mid = width / 2 - (spec.artShift ?? 0);
+      // The print's left edge sits on the viewer's left, whichever way the leaf is hung.
+      const bottomY = spec.artBottom, leftAlong = -spec.artFace * turn;
+      const a = mid + leftAlong * artWidth / 2, b = mid - leftAlong * artWidth / 2;
+      const corners = [[a, bottomY], [b, bottomY], [b, bottomY + artHeight], [a, bottomY + artHeight]];
+      const uvs = [[0, 1], [1, 1], [1, 0], [0, 0]], values = [];
+      for (const i of [0, 1, 2, 0, 2, 3]) {
+        const [x, z] = world(corners[i][0], t);
+        values.push(x, corners[i][1], z, ...uvs[i]);
+      }
+      labels.push({ text: spec.art, theme: spec.art, vertical: false, rest: new Float32Array(values), vertices: new Float32Array(values) });
+    }
+    const vertices = rest.slice(), tip = world(width, 0);
+    let angle = 0, target = 0;
+    const turnPoint = (target, source, offset, stride, c, s) => {
+      for (let i = 0; i < source.length; i += stride) {
+        const dx = source[i] - hinge[0], dz = source[i + 2] - hinge[1];
+        target[i] = hinge[0] + dx * c - turn * dz * s;
+        target[i + 2] = hinge[1] + turn * dx * s + dz * c;
+      }
+    };
+    function swing(next) {
+      const c = Math.cos(next), s = Math.sin(next);
+      angle = next;
+      tip[0] = hinge[0] + width * (closed[0] * c + opens[0] * s);
+      tip[1] = hinge[1] + width * (closed[1] * c + opens[1] * s);
+      turnPoint(vertices, rest, 0, 7, c, s);
+      for (const label of labels) turnPoint(label.vertices, label.rest, 0, 5, c, s);
+    }
+    const reach = player => distanceToSegment(player.x, player.z, hinge, tip);
+    return {
+      id: spec.id, name: spec.name, hinge, tip, width, height, closed, opens, vertices, labels,
+      swingText: spec.outward ? 'nach außen' : 'nach innen',
+      reachable: player => reach(player) < 1.6, distance: reach,
+      get moving() { return angle !== target; },
+      get opening() { return target > 0; },
+      toggle(player) {
+        if (reach(player) >= 1.6) return false;
+        target = target === 0 ? Math.PI / 2 : 0;
+        return true;
+      },
+      snap(open) { target = open ? Math.PI / 2 : 0; swing(target); },
+      blocks(x, z, radius) { return distanceToSegment(x, z, hinge, tip) < radius + thickness / 2; },
+      advance(seconds, player) {
+        if (angle === target || seconds <= 0) return false;
+        const remaining = target - angle, step = Math.min(seconds, .05) * 2.1;
+        const next = Math.abs(remaining) <= step ? target : angle + Math.sign(remaining) * step;
+        const c = Math.cos(next), s = Math.sin(next);
+        const end = [hinge[0] + width * (closed[0] * c + opens[0] * s), hinge[1] + width * (closed[1] * c + opens[1] * s)];
         if (player && distanceToSegment(player.x, player.z, hinge, end) < .25 + thickness / 2) return false;
         swing(next);
         return true;
@@ -235,8 +339,21 @@
       const [a, b, c, d, theme = 'dark', vertical = false] = args;
       labels.push({ text, points: [a, b, c, d], theme, vertical });
     };
+    // The shop floor and the paving traced under the building leave the cellar stair open.
+    const swap = polygon => polygon.map(([a, b]) => [b, a]);
+    const clipX = (polygon, x, side) => swap(clipDepth(swap(polygon), x, side));
+    const pit = { x0: washroom.x0 + washroom.outer, x1: washroom.stairWall - washroom.inner / 2, z0: washroom.stairHead, z1: washroom.z1 };
+    const groundAround = (polygon, y, material, group) => {
+      if (Array.isArray(y) || y < -.1 || y > .05 || !contains((pit.x0 + pit.x1) / 2, (pit.z0 + pit.z1) / 2, polygon)) {
+        return ground(polygon, y, material, group);
+      }
+      const strip = clipX(clipX(polygon, pit.x0, 1), pit.x1, -1);
+      for (const piece of [clipX(polygon, pit.x0, -1), clipX(polygon, pit.x1, 1), clipDepth(strip, pit.z0, -1), clipDepth(strip, pit.z1, 1)]) {
+        if (piece.length >= 3) ground(piece, y, material, group);
+      }
+    };
     const mesh = {
-      ground, box, wall, shade, shadow, label, texturedQuad,
+      ground: groundAround, box, wall, shade, shadow, label, texturedQuad,
       vehicleBatch(material, paint) { return surface(material, 'vehicles', 1, paint); },
       obstacle(kind, minX, maxX, minZ, maxZ) { exteriorObstacles.push({ kind, minX, maxX, minZ, maxZ }); },
       tri: (a, b, c, color) => triangle(opaque, a, b, c, color),
@@ -244,7 +361,7 @@
     };
 
     Site.landscape(mesh);
-    ground(footprint, .011, 'ceramic');
+    groundAround(footprint, .011, 'ceramic');
     ground(footprint, dimensions.ceiling, 'ceiling', 'ceiling');
     ground(footprint, dimensions.height - .15, 'roof', 'shopRoof');
     ground(neighborFootprint, dimensions.height - .15, 'roof', 'neighborRoof');
@@ -598,20 +715,265 @@
       ground(rectangle(x, z, width, depth), 3.727, 'ceiling', 'neighborRoof');
     }
 
-    // The area right of the staff door, rebuilt from the owner's interior photographs (December 2026):
-    // curtain to the ceiling, tripod wall, red-framed showcases, DJI island and the sales counter.
-    function serviceCorner() {
+    // Interior furnishings are built apart and flagged as indoor before they join the static geometry.
+    function indoor(build, balanced = false) {
       const outdoor = opaque;
       opaque = [];
       try {
-        furnishServiceCorner();
+        build();
         // Flag the furniture as indoor so the renderer never lets sunlight leak onto it past nearby walls.
         for (let i = 6; i < opaque.length; i += 7) opaque[i] = indoorAlpha;
+        if (balanced) {
+          for (let i = 0; i < opaque.length; i += 7) for (let k = 0; k < 3; k++) opaque[i + 3 + k] *= .93 / indoorLight[k];
+        }
         for (const value of opaque) outdoor.push(value);
       } finally {
         opaque = outdoor;
       }
     }
+    // WC block and cellar stair as sketched by the owner: walls in red, doors in blue with their swing,
+    // basins in yellow and WCs in magenta; finishes after the photographs of the stair door, the WC lobby
+    // and the pegboard with the passport-photo station.
+    function furnishWashroom() {
+      const { x0, x1, z0, z1, stairWall, wcWall, split, outer, inner, stairHead, steps, rise, tread } = washroom;
+      const top = dimensions.ceiling, paint = [.97, .965, .94], blueGrey = [.55, .61, .67], stone = [.56, .56, .54];
+      const red = [.78, .07, .09], alu = [.78, .79, .80], black = [.07, .07, .08], white = [.95, .95, .94];
+      const byWall = wall => washroomDoors.filter(door => door.wall === wall).sort((a, b) => a.opening[0] - b.opening[0]);
+      // A wall of the block along x (fixed z) or along z (fixed x) with its door openings left open.
+      function blockWall(axis, fixed, half, from, to, doors) {
+        const put = (a, b, y0, y1) => {
+          if (b - a < 1e-6) return;
+          if (axis === 'x') box(a, y0, fixed - half, b - a, y1 - y0, 2 * half, paint);
+          else box(fixed - half, y0, a, 2 * half, y1 - y0, b - a, paint);
+        };
+        const collide = (a, b) => walls.push(axis === 'x' ? [[a, fixed], [b, fixed]] : [[fixed, a], [fixed, b]]);
+        let cursor = from, guard = from;
+        for (const door of doors) {
+          const [a, b] = door.opening;
+          put(cursor, a, .012, top);
+          put(a, b, door.height, top);
+          collide(guard, a + jamb);
+          cursor = b;
+          guard = b - jamb;
+          doorFrame(axis, fixed, half, door);
+        }
+        put(cursor, to, .012, top);
+        collide(guard, to);
+      }
+      function doorFrame(axis, fixed, half, door) {
+        const [a, b] = door.opening, h = door.height;
+        const put = (s0, s1, y0, y1, t0, t1) => axis === 'x'
+          ? box(s0, y0, fixed + t0, s1 - s0, y1 - y0, t1 - t0, doorWhite) : box(fixed + t0, y0, s0, t1 - t0, y1 - y0, s1 - s0, doorWhite);
+        put(a, a + jamb, .012, h, -half - .015, half + .015);
+        put(b - jamb, b, .012, h, -half - .015, half + .015);
+        put(a, b, h - jamb, h, -half - .015, half + .015);
+        for (const t0 of [-half - .027, half + .015]) {
+          put(a - .07, a, .012, h + .07, t0, t0 + .012);
+          put(b, b + .07, .012, h + .07, t0, t0 + .012);
+          put(a - .07, b + .07, h, h + .07, t0, t0 + .012);
+        }
+      }
+      // Paint on one face of a wall, skipping its door openings.
+      function face(axis, fixed, from, to, doors, tint, y0 = .012, y1 = top - .005) {
+        const sheet = (a, b, low, high) => {
+          if (b - a < 1e-6) return;
+          if (axis === 'x') quad(opaque, [a, low, fixed], [b, low, fixed], [b, high, fixed], [a, high, fixed], tint);
+          else quad(opaque, [fixed, low, a], [fixed, low, b], [fixed, high, b], [fixed, high, a], tint);
+        };
+        let cursor = from;
+        for (const door of doors) {
+          sheet(cursor, door.opening[0], y0, y1);
+          sheet(door.opening[0], door.opening[1], door.height, y1);
+          cursor = door.opening[1];
+        }
+        sheet(cursor, to, y0, y1);
+      }
+      const west = x0 + outer / 2, north = z0 + outer / 2, east = x1 - outer / 2, room0 = z0 + outer;
+      blockWall('z', west, outer / 2, z0, z1, []);
+      blockWall('x', north, outer / 2, x0, x1, byWall('north'));
+      blockWall('z', east, outer / 2, z0, z1, byWall('east'));
+      blockWall('z', stairWall, inner / 2, room0, z1, []);
+      blockWall('z', wcWall, inner / 2, room0, z1, byWall('wc'));
+      blockWall('x', split, inner / 2, stairWall + inner / 2, x1 - outer, []);
+      face('z', x1 + .003, z0, z1, byWall('east'), blueGrey);
+      const sx0 = x0 + outer, sx1 = stairWall - inner / 2;
+      face('z', sx0 + .003, room0, z1, [], stone);
+      face('z', sx1 - .003, room0, z1, [], stone);
+      face('x', room0 + .003, sx0, sx1, byWall('north'), stone);
+
+      // Floors and the lower suspended ceiling of the WC rooms.
+      const wc0 = stairWall + inner / 2, lobby1 = x1 - outer;
+      ground(rectangle(wc0, room0, lobby1 - wc0, split - inner / 2 - room0), .013, 'wc-tiles');
+      ground(rectangle(wc0, split + inner / 2, lobby1 - wc0, z1 - split - inner / 2), .013, 'wc-tiles');
+      ground(rectangle(sx0, room0, sx1 - sx0, stairHead - room0), .013, 'concrete');
+      ground(rectangle(wc0, room0, lobby1 - wc0, z1 - room0), 2.62, 'ceiling', 'ceiling');
+      for (const z of [(room0 + split) / 2, (split + z1) / 2]) {
+        for (const x of [(wc0 + wcWall) / 2, (wcWall + lobby1) / 2]) box(x - .15, 2.58, z - .15, .3, .04, .3, [.97, .97, .95]);
+      }
+
+      // Cellar stair: seventeen concrete steps down to a landing with the doorway into the basement.
+      const floorY = .011, landingY = floorY - steps * rise, bottom = landingY - .12, landing0 = stairHead + steps * tread;
+      for (let i = 0; i < steps; i++) {
+        const y = floorY - (i + 1) * rise, z = stairHead + i * tread;
+        const dim = 1 - i * .03;
+        box(sx0, bottom, z, sx1 - sx0, y - bottom, tread, shade(stone, dim));
+        // Lighter treads and a dark steel nosing so each step reads in the even cellar light.
+        quad(opaque, [sx0, y + .002, z], [sx1, y + .002, z], [sx1, y + .002, z + tread], [sx0, y + .002, z + tread], shade(stone, 1.22 * dim));
+        box(sx0, y - .004, z - .004, sx1 - sx0, .01, .035, shade([.3, .31, .32], dim));
+      }
+      box(sx0, bottom, landing0, sx1 - sx0, landingY - bottom, z1 - landing0, shade(stone, .5));
+      quad(opaque, [sx0, floorY - rise, stairHead], [sx1, floorY - rise, stairHead], [sx1, floorY, stairHead], [sx0, floorY, stairHead], shade(stone, .9));
+      // Shaft walls darken with depth; the end wall is a shade lighter so the corners read.
+      const bands = 6;
+      for (const [a, b, tone] of [[[sx0, stairHead], [sx0, z1], .95], [[sx1, stairHead], [sx1, z1], .88], [[sx0, z1], [sx1, z1], 1.08]]) {
+        for (let k = 0; k < bands; k++) {
+          const high = floorY + (bottom - floorY) * k / bands, low = floorY + (bottom - floorY) * (k + 1) / bands;
+          quad(opaque, at(a, low), at(b, low), at(b, high), at(a, high), shade(stone, tone * (.92 - k * .09)));
+        }
+      }
+      box(sx0 + .45, landingY + 2.25, z1 - .03, .5, .12, .03, [1.05, 1.05, .98]);
+      box(sx0 + .55, landingY + 2.45, z1 - .02, .3, .13, .02, [.05, .6, .3]);
+      quad(opaque, [sx0 + .004, landingY, z1 - .9], [sx0 + .004, landingY, z1 - .08], [sx0 + .004, landingY + 2.05, z1 - .08],
+        [sx0 + .004, landingY + 2.05, z1 - .9], [.05, .05, .06]);
+      rod([sx0 + .06, floorY + .92, stairHead + .1], [sx0 + .06, landingY + .92, landing0], .02, [.16, .17, .18]);
+      rod([sx0 + .06, landingY + .92, landing0], [sx0 + .06, landingY + .92, z1 - .1], .02, [.16, .17, .18]);
+      for (let k = 0; k <= 4; k++) {
+        const z = stairHead + .3 + k * (landing0 - stairHead - .5) / 4, y = floorY + .92 - (z - stairHead - .1) / tread * rise;
+        rod([sx0 + .004, y - .02, z], [sx0 + .06, y, z], .008, [.3, .31, .32]);
+      }
+      panel([sx1, 6.9], [-1, 0], .55, .55, 1.5, 'nikon-board', .012, [.42, .43, .44]);
+      box(sx1 - .015, 1.0, 5.38, .012, .09, .06, white);
+      obstacles.push({ kind: 'stairs', minX: sx0, maxX: sx1, minZ: stairHead + .04, maxZ: z1 });
+
+      // WC pans against the dividing wall and basins with tiles, mirror and dispensers in the lobbies.
+      function toilet(cx, wallZ, facing) {
+        const P = frameOf(cx, wallZ, facing * Math.PI / 2), ceramic = [.95, .95, .94];
+        obox(P, -.19, .19, .76, 1.1, .015, .2, ceramic);
+        obox(P, -.07, .07, 1.0, 1.06, .2, .206, [.8, .81, .82]);
+        obox(P, -.15, .15, .012, .36, .19, .48, ceramic);
+        cylinder(P(0, .012, .48), [0, .35, 0], .15, ceramic, 14);
+        obox(P, -.18, .18, .37, .40, .19, .52, [.98, .98, .97]);
+        cylinder(P(0, .37, .52), [0, .03, 0], .18, [.98, .98, .97], 14);
+        obox(P, -.17, .17, .40, .82, .2, .225, [.97, .97, .96]);
+        // Paper holder on the WC wall beside the pan.
+        box(wcWall - inner / 2 - .035, .7, wallZ + facing * .3 - .06, .035, .12, .12, [.85, .86, .87]);
+        cylinder([cx + .3, .025, wallZ + facing * .3], [0, .32, 0], .05, [.75, .77, .78], 10);
+        obstacles.push({ kind: 'toilet', minX: cx - .2, maxX: cx + .2, minZ: Math.min(wallZ, wallZ + facing * .68), maxZ: Math.max(wallZ, wallZ + facing * .68) });
+      }
+      function basin(cx, wallZ, facing, from, to) {
+        const P = frameOf(cx, wallZ, facing * Math.PI / 2), ceramic = [.96, .96, .95];
+        const tileZ = wallZ + facing * .004;
+        clad([from, tileZ], [to, tileZ], 'wall-tiles', 2.02, .015);
+        obox(P, -.28, .28, .78, .86, .015, .46, ceramic);
+        obox(P, -.2, .2, .855, .862, .1, .38, [.80, .82, .83]);
+        obox(P, -.08, .08, .012, .78, .06, .24, ceramic);
+        rod(P(0, .86, .06), P(0, .99, .08), .014, [.82, .84, .86]);
+        rod(P(0, .99, .08), P(0, .97, .18), .011, [.82, .84, .86]);
+        obox(P, -.25, .25, 1.15, 1.8, .015, .025, [.62, .7, .74]);
+        obox(P, .34, .5, 1.05, 1.27, .015, .12, white);
+        obox(P, -.62, -.36, 1.25, 1.62, .015, .14, white);
+        obox(P, -.6, -.38, .012, .42, .03, .3, [.36, .38, .41]);
+        obstacles.push({ kind: 'basin', minX: cx - .3, maxX: cx + .3, minZ: Math.min(wallZ, wallZ + facing * .48), maxZ: Math.max(wallZ, wallZ + facing * .48) });
+      }
+      const wcMid = (wc0 + wcWall - inner / 2) / 2 + .05, lobbyMid = (wcWall + inner / 2 + lobby1) / 2 + .1;
+      toilet(wcMid, split - inner / 2, -1);
+      toilet(wcMid, split + inner / 2, 1);
+      basin(lobbyMid, split - inner / 2, -1, wcWall + inner / 2, lobby1);
+      basin(lobbyMid, split + inner / 2, 1, wcWall + inner / 2, lobby1);
+      for (const z of [room0 + .55, z1 - .55]) box(wcWall + inner / 2 + .002, 1.05, z - .04, .012, .08, .08, white);
+
+      // East face: blue-grey paint, slatted panel with the owl print and a switch beside the lobby door.
+      box(x1, .28, 6.55, .03, 2.82, 1.2, [.62, .63, .64]);
+      for (let y = .32; y < 3.08; y += .08) box(x1 + .03, y, 6.55, .01, .03, 1.2, [.5, .51, .52]);
+      panel([x1 + .04, 7.15], [1, 0], .7, 1.95, 2.95, 'owl-print', .02, [.14, .15, .14]);
+      box(x1, .98, 6.42, .015, .1, .065, black);
+      panel([19.95, z1], [0, -1], .62, 1.35, 2.15, 'tree-painting', .03, [.12, .13, .16]);
+      box(19.6, .3, z1 - .03, .7, .9, .03, [.62, .63, .64]);
+      for (const z of [4.62, 5.05]) label('hazard-tape', [x1 + .02, .017, z], [x1 + 1.92, .017, z], [x1 + 1.92, .017, z - .05], [x1 + .02, .017, z - .05], 'hazard-tape');
+
+      // Pegboard on the white north face: reflector bags, the passport-photo station and two posters.
+      const pz = z0 - .035, posts = [15.16, 16.36, 17.62, 18.40];
+      clad([posts[3], pz], [posts[0], pz], 'pegboard', 2.3, .27);
+      for (const y of [.81, 1.35, 1.89]) box(posts[0], y, pz - .003, posts[3] - posts[0], .006, .004, [.6, .61, .62]);
+      for (const [i, x] of posts.entries()) {
+        const end = i === 0 || i === posts.length - 1;
+        box(x - .025, .05, z0 - (end ? .06 : .03), .05, end ? 2.33 : .23, end ? .06 : .03, red);
+        if (end) for (let y = .12; y < 2.3; y += .05) box(x - .008, y, z0 - .061, .016, .022, .002, [.3, .03, .04]);
+        box(x - .018, .012, z0 - .05, .036, .04, .036, [.62, .63, .64]);
+      }
+      for (const x of posts.slice(1, -1)) box(x - .003, .27, pz - .003, .006, 2.03, .003, [.6, .61, .62]);
+      const bag = (cx, hook, w, h, depth) => {
+        const cz = pz - .015 - depth / 2, cy = hook - .05 - h / 2, n = 18, ring = [];
+        for (let k = 0; k < n; k++) ring.push([cx + Math.cos(k / n * Math.PI * 2) * w / 2, cy + Math.sin(k / n * Math.PI * 2) * h / 2]);
+        const tint = [.055, .056, .06];
+        for (let k = 0; k < n; k++) {
+          const [ax, ay] = ring[k], [bx, by] = ring[(k + 1) % n];
+          triangle(opaque, [cx, cy, cz - depth / 2], [ax, ay, cz - depth / 2 + .01], [bx, by, cz - depth / 2 + .01], shade(tint, 1.25));
+          quad(opaque, [ax, ay, cz - depth / 2 + .01], [bx, by, cz - depth / 2 + .01], [bx, by, cz + depth / 2], [ax, ay, cz + depth / 2], shade(tint, .8 + .4 * Math.abs(Math.sin(k / n * Math.PI * 2))));
+        }
+        rod([cx, hook, pz], [cx, hook + .035, pz - .2], .005, [.75, .76, .77]);
+        box(cx - .015, hook - .07, cz - depth / 2 - .006, .03, .035, .004, [.95, .85, .1]);
+      };
+      for (const [cx, hook, w, h, d] of [[15.5, 2.2, .48, .74, .1], [16.0, 2.2, .5, .85, .12], [15.4, 1.48, .36, .46, .08],
+        [15.73, 1.48, .42, .52, .14], [16.04, 1.48, .38, .48, .1], [15.42, .95, .34, .42, .1], [15.74, .95, .28, .36, .08], [16.02, .95, .28, .38, .1]]) {
+        bag(cx, hook, w, h, d);
+      }
+      cylinder([16.24, .72, pz - .06], [0, .82, 0], .035, [.93, .93, .92], 10);
+      cylinder([16.24, .62, pz - .06], [0, .1, 0], .008, [.6, .6, .6], 6);
+      rod([16.24, 1.56, pz], [16.24, 1.58, pz - .18], .005, [.75, .76, .77]);
+      // Passport-photo station in the middle bay: monitor, keyboard and printer on perforated shelves.
+      const sx = (posts[1] + posts[2]) / 2, front = pz - .42;
+      for (const y of [1.0, .62]) {
+        box(posts[1] + .04, y, front, posts[2] - posts[1] - .08, .022, .42, alu);
+        box(posts[1] + .04, y + .022, front, posts[2] - posts[1] - .08, .03, .012, shade(alu, .9));
+        for (const x of [posts[1] + .05, posts[2] - .07]) box(x, y - .1, front + .04, .02, .1, .37, shade(alu, .8));
+      }
+      box(sx - .14, 1.022, front + .17, .28, .012, .18, [.8, .81, .82]);
+      box(sx - .025, 1.034, front + .27, .05, .3, .03, [.8, .81, .82]);
+      box(sx - .28, 1.22, front + .22, .56, .34, .03, black);
+      label('pass-studio-screen', [sx + .265, 1.24, front + .218], [sx - .265, 1.24, front + .218], [sx - .265, 1.54, front + .218],
+        [sx + .265, 1.54, front + .218], 'pass-studio-screen');
+      box(sx - .27, 1.022, front + .04, .42, .018, .14, [.1, .1, .11]);
+      box(sx + .2, 1.022, front + .05, .24, .004, .2, [.16, .17, .18]);
+      box(sx + .28, 1.026, front + .1, .05, .022, .08, black);
+      box(posts[1] + .1, .642, front + .06, .34, .24, .33, [.11, .11, .12]);
+      box(posts[1] + .12, .7, front + .059, .3, .02, .002, [.25, .26, .28]);
+      box(sx - .02, .642, front + .08, .2, .12, .28, [.84, .55, .78]);
+      box(sx + .2, .642, front + .05, .36, .15, .33, [.86, .9, .92, .35], interiorGlass);
+      panel([sx - .14, pz], [0, -1], .3, 1.62, 2.085, 'poster-calendar-a3', .008, [.9, .9, .9]);
+      panel([sx + .3, pz], [0, -1], .15, 1.3, 1.54, 'price-list', .008, [.9, .9, .9]);
+      panel([(posts[2] + posts[3]) / 2, pz], [0, -1], .3, 1.5, 1.92, 'poster-coaching', .008, [.9, .9, .9]);
+      obstacles.push({ kind: 'pegboard', minX: posts[0] - .03, maxX: posts[3] + .03, minZ: front - .02, maxZ: z0 });
+    }
+    // Aluminium brochure rack on castors beside the WC block; it can be pushed like the stands.
+    function magazineRack(id, x, z) {
+      return movable(id, 'magazine-rack', () => {
+        const P = frameOf(x, z, -Math.PI / 2), I = tint => warm([...tint, indoorAlpha]), alu = I([.8, .81, .82]);
+        obox(P, -.42, .42, .07, .11, -.22, .22, alu);
+        for (const [a, b] of [[-.38, -.18], [.38, -.18], [-.38, .18], [.38, .18]]) {
+          cylinder(P(a, .035, b - .02), [0, 0, .04], .035, I([.12, .12, .13]), 8);
+          obox(P, a - .015, a + .015, .06, .08, b - .02, b + .02, alu);
+        }
+        for (const a of [-.4, .37]) obox(P, a, a + .03, .11, 1.78, -.03, .03, alu);
+        obox(P, -.37, .37, .16, 1.72, -.03, -.018, I([.74, .75, .76]));
+        obox(P, -.4, .4, 1.75, 1.79, -.03, .03, alu);
+        for (const [k, y] of [.36, .74, 1.12, 1.5].entries()) {
+          obox(P, -.37, .37, y - .03, y + .02, .09, .13, alu);
+          obox(P, -.37, .37, y - .03, y - .01, -.02, .13, shade(alu, .85));
+          const theme = k % 2 ? 'magazines-b' : 'magazines-a';
+          label(theme, P(.37, y, .105), P(-.37, y, .105), P(-.37, y + .21, .04), P(.37, y + .21, .04), theme);
+        }
+        const corners = [[-.43, -.23], [.43, -.23], [.43, .23], [-.43, .23]].map(([a, b]) => P(a, 0, b));
+        const obstacle = {
+          kind: 'magazine-rack', minX: Math.min(...corners.map(c => c[0])), maxX: Math.max(...corners.map(c => c[0])),
+          minZ: Math.min(...corners.map(c => c[2])), maxZ: Math.max(...corners.map(c => c[2])),
+        };
+        obstacles.push(obstacle);
+        return obstacle;
+      });
+    }
+    // The area right of the staff door, rebuilt from the owner's interior photographs (December 2026):
+    // curtain to the ceiling, tripod wall, red-framed showcases, DJI island and the sales counter.
     function furnishServiceCorner() {
       const rand = k => { const v = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };
       const red = [.78, .07, .09], alu = [.80, .81, .82], black = [.07, .07, .08], white = [.93, .93, .91];
@@ -893,11 +1255,14 @@
     }
     ground(rectangle(27.22, .38, 7.80, 4.76), .014, 'wood');
     band([26.4, 0], [34.35, 0], [0, 1], 'FOTOWELT  |  FINEART-DRUCK', 'red', 2.37, 1.92);
-    serviceCorner();
+    indoor(furnishServiceCorner);
+    indoor(furnishWashroom, true);
+    magazineRack('magazine-rack', 20.45, 4.9);
+    const doors = [createStaffDoor(box), ...washroomDoors.map(spec => createDoor(spec, box))];
 
     return {
       opaque: new Float32Array(opaque), glass: new Float32Array(glass), interiorGlass: new Float32Array(interiorGlass),
-      staffDoor: createStaffDoor(box),
+      staffDoor: doors[0], doors,
       shadows: new Float32Array(shadows), surfaces: Array.from(surfaces.values(), item =>
         ({ ...item, vertices: new Float32Array(item.vertices) })),
       labels, obstacles, exteriorObstacles, walls, equipment, movables, footprint, buildingFootprint, neighborFootprint,
@@ -910,9 +1275,22 @@
     const t = length ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / length)) : 0;
     return Math.hypot(x - a[0] - t * dx, z - a[1] - t * dz);
   }
+  const doorsOf = scene => scene.doors ?? (scene.staffDoor ? [scene.staffDoor] : []);
+  // The nearest door within arm's length, preferring the one the walker faces.
+  function reachableDoor(scene, player) {
+    const forward = [-Math.sin(player.yaw), -Math.cos(player.yaw)];
+    let best = null, bestScore = Infinity;
+    for (const door of doorsOf(scene)) {
+      if (!door.reachable(player)) continue;
+      const mid = [(door.hinge[0] + door.tip[0]) / 2 - player.x, (door.hinge[1] + door.tip[1]) / 2 - player.z];
+      const score = distanceToSegment(player.x, player.z, door.hinge, door.tip) + (forward[0] * mid[0] + forward[1] * mid[1] < 0 ? 1.5 : 0);
+      if (score < bestScore) { best = door; bestScore = score; }
+    }
+    return best;
+  }
   function blocked(scene, x, z, radius = .25, ignore = null) {
     if (!Number.isFinite(x) || !Number.isFinite(z) || x < -98 || x > 154 || z < -132 || z > 129) return true;
-    if (scene.staffDoor?.blocks(x, z, radius)) return true;
+    if (doorsOf(scene).some(door => door.blocks(x, z, radius))) return true;
     if (scene.walls.some(([a, b]) => distanceToSegment(x, z, a, b) < radius)) return true;
     const overlaps = o => o !== ignore && x > o.minX - radius && x < o.maxX + radius && z > o.minZ - radius && z < o.maxZ + radius;
     return scene.obstacles.some(overlaps) || scene.exteriorObstacles.some(overlaps);
@@ -936,7 +1314,7 @@
     if (![box.minX, box.maxX, box.minZ, box.maxZ].every(Number.isFinite) || grown.minX < -98 || grown.maxX > 154 ||
       grown.minZ < -132 || grown.maxZ > 129) return true;
     if (scene.walls.some(([a, b]) => segmentHitsBox(a, b, grown))) return true;
-    if (scene.staffDoor && segmentHitsBox(scene.staffDoor.hinge, scene.staffDoor.tip, grown)) return true;
+    if (doorsOf(scene).some(door => segmentHitsBox(door.hinge, door.tip, grown))) return true;
     const overlaps = o => o !== ignore && grown.minX < o.maxX && grown.maxX > o.minX && grown.minZ < o.maxZ && grown.maxZ > o.minZ;
     return scene.obstacles.some(overlaps) || scene.exteriorObstacles.some(overlaps);
   }
@@ -1023,7 +1401,9 @@
     for (const item of scene.movables) {
       if (Math.hypot(...item.offset) > 1e-4) movables[item.id] = item.offset.map(value => Math.round(value * 1000) / 1000);
     }
-    return { version: layoutVersion, movables, staffDoorOpen: !!scene.staffDoor?.opening };
+    const doors = {};
+    for (const door of doorsOf(scene)) if (door !== scene.staffDoor && door.opening) doors[door.id] = true;
+    return { version: layoutVersion, movables, staffDoorOpen: !!scene.staffDoor?.opening, doors };
   }
   // Restores a remembered arrangement; entries that no longer fit the model are skipped.
   function applyLayout(scene, layout) {
@@ -1039,6 +1419,8 @@
       placeMovable(item);
     }
     if (typeof layout.staffDoorOpen === 'boolean') scene.staffDoor?.snap(layout.staffDoorOpen);
+    const doors = layout.doors && typeof layout.doors === 'object' ? layout.doors : {};
+    for (const door of doorsOf(scene)) if (door.id && typeof doors[door.id] === 'boolean') door.snap(doors[door.id]);
     return true;
   }
   // A small hop on the spot or while walking; `lift` is added to the eye height.
@@ -1057,6 +1439,7 @@
   const furnitureNames = Object.freeze({
     'tripod-wall': 'Stativwand', showcases: 'Glasvitrinen', 'dji-island': 'DJI-Insel', counter: 'Kassa',
     bin: 'Mülleimer', boxes: 'DNP-Kartons', plotter: 'Canon imagePROGRAF PRO-2000', 'customer-stand': 'Werbeständer',
+    pegboard: 'Lochwand mit Passbild-Station', 'magazine-rack': 'Prospektständer',
   });
   function polygonArea(polygon) {
     let sum = 0;
@@ -1073,7 +1456,8 @@
       minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ,
       width: Math.round((o.maxX - o.minX) * 100) / 100, depth: Math.round((o.maxZ - o.minZ) * 100) / 100,
     });
-    for (const o of scene.obstacles) if (o.kind && furnitureNames[o.kind]) add(o, o.kind, false);
+    const pushed = new Set(scene.movables.map(item => item.obstacle));
+    for (const o of scene.obstacles) if (o.kind && furnitureNames[o.kind] && !pushed.has(o)) add(o, o.kind, false);
     for (const item of scene.movables) add(item.obstacle, item.kind, true, item.id);
     const [glassLow, glassHigh] = entrance.storefront;
     const door = staffEntrance;
@@ -1089,9 +1473,54 @@
         open: !!scene.staffDoor?.opening, clear: door.width,
       },
       curtain: [[15.52, door.center[1] + .09], [17.95, door.center[1] + .09]],
+      ...washroomPlan(scene),
       items,
       area: Math.round(polygonArea(scene.footprint) * 100) / 100,
       ceiling: scene.dimensions.ceiling,
+    };
+  }
+
+  // Walls, doors, rooms and sanitary fixtures of the WC block with the cellar stair.
+  function washroomPlan(scene) {
+    const { x0, x1, z0, z1, stairWall, wcWall, split, outer, inner, stairHead, steps, tread } = washroom;
+    const solid = [];
+    const run = (axis, fixed, thickness, from, to, wall) => {
+      let cursor = from;
+      for (const door of washroomDoors.filter(item => item.wall === wall).sort((a, b) => a.opening[0] - b.opening[0])) {
+        solid.push({ axis, fixed, thickness, from: cursor, to: door.opening[0] });
+        cursor = door.opening[1];
+      }
+      solid.push({ axis, fixed, thickness, from: cursor, to });
+    };
+    run('z', x0 + outer / 2, outer, z0, z1);
+    run('x', z0 + outer / 2, outer, x0, x1, 'north');
+    run('z', x1 - outer / 2, outer, z0, z1, 'east');
+    run('z', stairWall, inner, z0 + outer, z1);
+    run('z', wcWall, inner, z0 + outer, z1, 'wc');
+    run('x', split, inner, stairWall + inner / 2, x1 - outer);
+    const walls = solid.map(({ axis, fixed, thickness, from, to }) => ({
+      from: axis === 'x' ? [from, fixed] : [fixed, from], to: axis === 'x' ? [to, fixed] : [fixed, to], thickness,
+    }));
+    const doors = (scene.doors ?? []).filter(door => door !== scene.staffDoor).map(door => ({
+      id: door.id, name: door.name, hinge: [...door.hinge], closed: [...door.closed], opens: [...door.opens],
+      width: Math.round(door.width * 100) / 100, open: !!door.opening, swing: door.swingText,
+    }));
+    const room = (name, a, b, c, d, wet) => ({ name, minX: a, maxX: b, minZ: c, maxZ: d, wet,
+      area: Math.round((b - a) * (d - c) * 100) / 100 });
+    const sx0 = x0 + outer, sx1 = stairWall - inner / 2, wc0 = stairWall + inner / 2, wc1 = wcWall - inner / 2;
+    const lobby0 = wcWall + inner / 2, lobby1 = x1 - outer;
+    const rooms = [
+      room('Kellerstiege', sx0, sx1, z0 + outer, z1, false),
+      room('WC', wc0, wc1, z0 + outer, split - inner / 2, true), room('WC', wc0, wc1, split + inner / 2, z1, true),
+      room('Vorraum', lobby0, lobby1, z0 + outer, split - inner / 2, true), room('Vorraum', lobby0, lobby1, split + inner / 2, z1, true),
+    ];
+    const fixtures = scene.obstacles.filter(o => o.kind === 'toilet' || o.kind === 'basin').map(o => ({
+      type: o.kind, name: o.kind === 'toilet' ? 'WC' : 'Waschbecken', minX: o.minX, maxX: o.maxX, minZ: o.minZ, maxZ: o.maxZ,
+      facing: (o.minZ + o.maxZ) / 2 < split ? -1 : 1,
+    }));
+    return {
+      walls, doors, rooms, fixtures,
+      stairs: { minX: sx0, maxX: sx1, head: stairHead, treads: Array.from({ length: steps + 1 }, (_, i) => stairHead + i * tread), end: z1, direction: 'abwärts' },
     };
   }
 
@@ -1105,8 +1534,8 @@
 
   return Object.freeze({
     create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, boxBlocked, contains, triangulate,
-    placeMovable, reachableMovable, layoutSnapshot, applyLayout, jump, fall, floorPlan, polygonArea,
+    placeMovable, reachableMovable, reachableDoor, layoutSnapshot, applyLayout, jump, fall, floorPlan, polygonArea,
     groundElevation: Site.groundElevation,
-    footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset,
+    footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset, washroom,
   });
 }));

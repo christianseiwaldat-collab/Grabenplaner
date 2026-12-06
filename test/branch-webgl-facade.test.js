@@ -238,7 +238,7 @@ test('the Tab floor plan lists walls, openings and furniture with their stored p
   assert.ok(Math.abs(plan.area - Scene.polygonArea(scene.footprint)) < .01 && plan.area > 300 && plan.area < 420);
   const names = plan.items.map(item => item.name);
   for (const name of ['Stativwand', 'Glasvitrinen', 'DJI-Insel', 'Kassa', 'Werbeständer', 'Canon imagePROGRAF PRO-2000']) assert.ok(names.includes(name), name);
-  assert.equal(plan.items.filter(item => item.movable).length, 4);
+  assert.equal(plan.items.filter(item => item.movable).length, 5);
   assert.equal(plan.entrance.width, scene.entrance.width);
   assert.equal(plan.staffDoor.open, false);
   // A pushed plotter and an opened staff door show up in the plan.
@@ -247,4 +247,67 @@ test('the Tab floor plan lists walls, openings and furniture with their stored p
   assert.ok(Math.abs(plotter.minZ - plan.items.find(item => item.id === 'canon-pro-2000-1').minZ - 1.2) < 1e-9);
   assert.equal(moved.staffDoor.open, true);
   assert.equal(typeof require('../public/branch-webgl').createFloorPlan, 'function');
+});
+
+test('the sketched WC block holds a cellar stair, two WCs and two basin lobbies behind hinged doors', () => {
+  const scene = Scene.create(), plan = Scene.floorPlan(scene);
+  const door = id => scene.doors.find(item => item.id === id);
+  // Five new doors besides the staff door, as sketched: one to the cellar, two lobbies and two WCs.
+  assert.deepEqual(scene.doors.map(item => item.id), ['staff', 'cellar', 'lobby-north', 'lobby-south', 'wc-north', 'wc-south']);
+  assert.deepEqual(plan.rooms.map(room => room.name), ['Kellerstiege', 'WC', 'WC', 'Vorraum', 'Vorraum']);
+  assert.equal(plan.fixtures.filter(item => item.type === 'toilet').length, 2);
+  assert.equal(plan.fixtures.filter(item => item.type === 'basin').length, 2);
+  assert.equal(plan.stairs.treads.length, Scene.washroom.steps + 1);
+  for (const room of plan.rooms) assert.ok(Scene.contains((room.minX + room.maxX) / 2, (room.minZ + room.maxZ) / 2), room.name);
+  // Each fixture stands in its own room: WCs in the middle column, basins in the lobbies.
+  for (const fixture of plan.fixtures) {
+    const room = plan.rooms.find(item => fixture.minX >= item.minX - 1e-9 && fixture.maxX <= item.maxX + 1e-9 &&
+      fixture.minZ >= item.minZ - 1e-9 && fixture.maxZ <= item.maxZ + 1e-9);
+    assert.equal(room?.name, fixture.type === 'toilet' ? 'WC' : 'Vorraum');
+  }
+  // The cellar door swings out into the shop; lobby and WC doors swing inward, towards the west.
+  const swung = id => { const item = door(id); item.snap(true); const tip = [...item.tip]; item.snap(false); return [item.hinge, tip]; };
+  const [cellarHinge, cellarTip] = swung('cellar');
+  assert.ok(cellarTip[1] < cellarHinge[1] - .8);
+  for (const id of ['lobby-north', 'lobby-south', 'wc-north', 'wc-south']) {
+    const [hinge, tip] = swung(id);
+    assert.ok(tip[0] < hinge[0] - .6, id);
+  }
+  // A walker is stopped by the closed lobby door and reaches the WC once both doors are open.
+  const walk = (start, yaw, steps) => { let p = { ...start, yaw }; for (let i = 0; i < steps; i++) p = Scene.move(scene, p, 0, 1, .1); return p; };
+  const outside = { x: 19.6, z: 5.85, yaw: Math.PI / 2, pitch: 0 };
+  assert.ok(walk(outside, Math.PI / 2, 25).x > 18.7);
+  assert.equal(Scene.reachableDoor(scene, outside), door('lobby-north'));
+  door('lobby-north').snap(true);
+  door('wc-north').snap(true);
+  const inside = walk(outside, Math.PI / 2, 45);
+  assert.ok(inside.x < 16.9 && inside.x > 15.3, 'standing in the WC');
+  // The cellar landing is as far as one can walk; the shop floor leaves the stair open.
+  door('cellar').snap(true);
+  const landing = walk({ x: 14.5, z: 4.3, yaw: Math.PI, pitch: 0 }, Math.PI, 40);
+  assert.ok(landing.z > 5.1 && landing.z < Scene.washroom.stairHead);
+  const pit = [14.5, 8];
+  for (const surface of scene.surfaces.filter(item => item.group === 'normal' && Math.abs(item.vertices[1]) < .05)) {
+    const v = surface.vertices;
+    for (let i = 0; i < v.length; i += 15) {
+      const triangle = [[v[i], v[i + 2]], [v[i + 5], v[i + 7]], [v[i + 10], v[i + 12]]];
+      assert.equal(Scene.contains(...pit, triangle), false, surface.material + ' covers the stair');
+    }
+  }
+  // Open doors are remembered with the layout, and their prints turn with the leaf.
+  const snapshot = Scene.layoutSnapshot(scene);
+  assert.deepEqual(snapshot.doors, { cellar: true, 'lobby-north': true, 'wc-north': true });
+  const fresh = Scene.create();
+  const rest = fresh.doors.find(item => item.id === 'lobby-north').labels[0].vertices.slice();
+  Scene.applyLayout(fresh, snapshot);
+  const print = fresh.doors.find(item => item.id === 'lobby-north');
+  assert.equal(print.opening, true);
+  assert.equal(print.labels[0].theme, 'door-print-cliff');
+  assert.ok(Math.abs(print.labels[0].vertices[0] - rest[0]) > .3);
+  assert.equal(fresh.doors.find(item => item.id === 'cellar').labels[0].theme, 'poster-digitalisieren');
+  const themes = new Set(scene.labels.map(label => label.theme));
+  for (const theme of ['pass-studio-screen', 'poster-coaching', 'poster-calendar-a3', 'price-list', 'owl-print', 'nikon-board', 'hazard-tape']) {
+    assert.ok(themes.has(theme), theme);
+  }
+  assert.ok(scene.movables.some(item => item.kind === 'magazine-rack'));
 });
