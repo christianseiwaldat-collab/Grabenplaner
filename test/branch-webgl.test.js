@@ -64,7 +64,7 @@ test('the solid partition spans the shop and blocks crossing to Orion along its 
  assert.ok(model.footprint.every(p=>p[1]<=model.tenancy.shopEnd));assert.ok(model.neighborFootprint.every(p=>p[1]>=model.tenancy.shopEnd));
  for(const fixture of model.obstacles){for(const x of[fixture.minX+.001,fixture.maxX-.001])for(const z of[fixture.minZ+.001,fixture.maxZ-.001])assert.ok(S.contains(x,z),fixture.id);}
  const {from,to,height,thickness}=model.partition;
- assert.ok(to[0]-from[0]>36);
+ assert.ok(to[0]-from[0]>34);
  assert.equal(height,model.dimensions.ceiling);
  for(const x of [from[0]+.66,12,26,to[0]-.66]){
   let walker={x,z:model.tenancy.shopEnd-.96,yaw:Math.PI,pitch:0};
@@ -151,8 +151,8 @@ test('the two FineArt plotters use Canon dimensions and stop walking through the
   for(let j=0;j<vertices.length;j+=5){
    const [px,py,pz,u,v]=vertices.subarray(j,j+5);
    assert.ok(u>=0&&u<=1&&v>=0&&v<=1);
-   if(pz<.1){
-    assert.ok(py>1.1&&py<1.6);
+   if(Math.abs(pz-(S.salesWall.z+S.salesWall.thickness/2))<.08){
+    assert.ok(py>1.1&&py<1.9);
     galleryVertices+=1;
     continue;
    }

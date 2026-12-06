@@ -298,7 +298,7 @@
       stage.append(canvas);
       const legendCard = el('div', 'w11-card w11-legend-card'), legend = el('div', 'w11-legend');
       for (const [kind, text] of [['wall', 'Außenwand'], ['partition', 'Trennwand ORION'], ['glass', 'Glasfront'], ['door', 'Tür mit Aufschlag'],
-        ['curtain', 'Vorhang'], ['wet', 'WC und Waschbecken'], ['stair', 'Stiege abwärts'], ['furniture', 'Einrichtung'], ['movable', 'verschiebbar (E)'], ['you', 'Standort']]) {
+        ['curtain', 'Vorhang'], ['wet', 'WC und Waschbecken'], ['stair', 'Stiege abwärts'], ['sales', 'Lochwand mit Ware'], ['deck', 'Metallablage 15 cm'], ['furniture', 'Einrichtung'], ['movable', 'verschiebbar (E)'], ['you', 'Standort']]) {
         const item = el('span', 'w11-legend-item');
         item.append(el('i', 'w11-swatch w11-swatch-' + kind), doc.createTextNode(text));
         legend.append(item);
@@ -375,7 +375,7 @@
     }
     function bounds() {
       data = Scene.floorPlan(scene);
-      const points = state.area === 'building' ? data.building : [...data.footprint, [42.2, 6], [42.2, 11.4]];
+      const points = state.area === 'building' ? data.building : [...data.footprint, [42.2, 4.4], [42.2, data.shopEnd + .4]];
       const xs = points.map(p => p[0]), zs = points.map(p => p[1]);
       return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
     }
@@ -393,11 +393,13 @@
         wall: '#e6e6e6', partition: '#9a9a9a', glass: '#60cdff', door: '#d0d0d0', curtain: '#c8a27a', furniture: '#3a3a3a',
         furnitureLine: '#8a8a8a', movable: '#1c3b55', movableLine: '#60cdff', text: '#f3f3f3', muted: '#a8a8a8', accent: '#60cdff',
         wet: '#23303a', stair: '#333333', fixture: '#f3f3f3', fixtureLine: '#9fb3c2',
+        deck: '#4a5056', deckLine: '#b9c1c8', peg: '#c8b48a', salesWall: '#bdbdbd',
       } : {
         paper: '#fbfbfb', grid: '#efefef', gridStrong: '#e0e0e0', neighbor: '#efefee', neighborLine: '#b8b8b8', floor: '#ffffff',
         wall: '#1b1b1b', partition: '#5f6368', glass: '#0078d4', door: '#3b3b3b', curtain: '#9b7653', furniture: '#ececec',
         furnitureLine: '#6b6b6b', movable: '#deecf9', movableLine: '#005fb8', text: '#1b1b1b', muted: '#616161', accent: '#005fb8',
         wet: '#eef4f8', stair: '#f1f1f1', fixture: '#ffffff', fixtureLine: '#4a6274',
+        deck: '#dfe3e6', deckLine: '#7d868e', peg: '#a88a55', salesWall: '#444a4f',
       };
     }
     function draw() {
@@ -454,11 +456,16 @@
         ctx.fillRect(rx, ry, (room.maxX - room.minX) * s, (room.maxZ - room.minZ) * s);
       }
       const st = data.stairs;
-      for (const z of st.treads) line([st.minX, z], [st.maxX, z], c.furnitureLine, 1);
-      const mid = (st.minX + st.maxX) / 2;
-      line([mid, st.head + .15], [mid, st.treads[st.treads.length - 1] - .1], c.text, Math.max(1.2, .03 * s));
+      // Treads beyond the new south wall run on underneath it and are drawn dashed.
+      for (const z of st.treads) line([st.minX, z], [st.maxX, z], c.furnitureLine, 1, z > st.end ? [3, 3] : []);
+      const hidden = st.treads.filter(z => z > st.end);
+      if (hidden.length) {
+        for (const x of [st.minX, st.maxX]) line([x, st.end], [x, hidden[hidden.length - 1]], c.furnitureLine, 1, [3, 3]);
+      }
+      const mid = (st.minX + st.maxX) / 2, arrowTip = Math.min(st.treads[st.treads.length - 1], st.end - .2);
+      line([mid, st.head + .15], [mid, arrowTip - .1], c.text, Math.max(1.2, .03 * s));
       {
-        const [ax, ay] = P([mid, st.treads[st.treads.length - 1]]), head = Math.max(5, .18 * s);
+        const [ax, ay] = P([mid, arrowTip]), head = Math.max(5, .18 * s);
         ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax - head * .6, ay - head); ctx.lineTo(ax + head * .6, ay - head); ctx.closePath();
         ctx.fillStyle = c.text; ctx.fill();
         const [bx, by] = P([mid, st.head + .1]);
@@ -503,25 +510,56 @@
       if (state.labels) {
         ctx.fillStyle = c.muted;
         ctx.font = '600 ' + Math.max(11, Math.min(18, s * .5)) + 'px ' + font;
-        ctx.fillText('Verkauf · ' + decimal(data.area) + ' m²', ...P([29, 7.2]));
+        ctx.fillText('Verkauf · ' + decimal(data.area) + ' m²', ...P([30.6, 2.7]));
+        ctx.fillText('Fotowelt', ...P([34.2, 7.3]));
         ctx.font = Math.max(10, Math.min(13, s * .32)) + 'px ' + font;
         ctx.fillText('Lager', ...P([16.7, 1.1]));
         for (const room of data.rooms) {
           const width = (room.maxX - room.minX) * s, height = (room.maxZ - room.minZ) * s;
           if (Math.min(width, height) < 26) continue;
+          // Small rooms: label sized to the room, placed in the free half away from the fixture; area only when it fits.
+          const stair = room.name === 'Kellerstiege', along = stair && height > width * 1.6 ? height : width;
+          const size = Math.max(9, Math.min(13, along / 7)), roomy = along > size * 7.5;
+          const fixture = data.fixtures.find(item => item.minX >= room.minX - 1e-6 && item.maxX <= room.maxX + 1e-6 &&
+            item.minZ >= room.minZ - 1e-6 && item.maxZ <= room.maxZ + 1e-6);
+          const freeZ = fixture ? ((fixture.minZ + fixture.maxZ) / 2 < (room.minZ + room.maxZ) / 2
+            ? (fixture.maxZ + room.maxZ) / 2 : (room.minZ + fixture.minZ) / 2) : (room.minZ + room.maxZ) / 2;
           ctx.save();
-          ctx.translate(...P([(room.minX + room.maxX) / 2, room.name === 'Kellerstiege' ? (room.minZ + room.maxZ) / 2 : (room.minZ + room.maxZ) / 2 + (room.minZ < 8 ? -.55 : .55)]));
-          if (height > width * 1.6 && room.name === 'Kellerstiege') ctx.rotate(-Math.PI / 2);
+          ctx.translate(...P([(room.minX + room.maxX) / 2, stair ? (room.minZ + room.maxZ) / 2 : freeZ]));
+          if (stair && height > width * 1.6) ctx.rotate(-Math.PI / 2);
+          ctx.font = '600 ' + size + 'px ' + font;
           ctx.fillStyle = c.text;
-          ctx.fillText(room.name, 0, -6, Math.max(width, height) - 4);
-          ctx.fillStyle = c.muted;
-          ctx.fillText(decimal(room.area) + ' m²', 0, 8, Math.max(width, height) - 4);
+          ctx.fillText(room.name, 0, roomy ? -size * .55 : 0, along - 6);
+          if (roomy) {
+            ctx.font = size + 'px ' + font;
+            ctx.fillStyle = c.muted;
+            ctx.fillText(decimal(room.area) + ' m²', 0, size * .65, along - 6);
+          }
           ctx.restore();
         }
         if (state.building) ctx.fillText('ORION und weitere Mieter', ...P([20, 20]));
       }
       if (state.furniture) {
+        // Sales partition: silver base deck in front, the wall core and its pegboard face towards the hardware area.
+        const sw = data.salesWall, swHalf = sw.thickness / 2;
+        for (const [a, b] of sw.decks) {
+          const [dx, dy] = P([a, sw.z - swHalf - sw.deckDepth]), dw = (b - a) * s, dh = sw.deckDepth * s;
+          ctx.fillStyle = c.deck; ctx.fillRect(dx, dy, dw, dh);
+          ctx.strokeStyle = c.deckLine; ctx.lineWidth = 1; ctx.strokeRect(dx + .5, dy + .5, dw - 1, dh - 1);
+          ctx.save(); ctx.beginPath(); ctx.rect(dx, dy, dw, dh); ctx.clip();
+          ctx.globalAlpha = .45;
+          for (let x = dx - dh; x < dx + dw; x += Math.max(5, .14 * s)) { ctx.beginPath(); ctx.moveTo(x, dy + dh); ctx.lineTo(x + dh, dy); ctx.stroke(); }
+          ctx.restore();
+        }
+        for (const [a, b] of sw.segments) {
+          line([a, sw.z], [b, sw.z], c.salesWall, Math.max(2, sw.thickness * s));
+          const pz = sw.z - swHalf + .025;
+          line([a + .04, pz], [b - .04, pz], c.peg, Math.max(1.5, .05 * s), [1.5, Math.max(2, .06 * s)]);
+        }
         for (const item of data.items) {
+          if (item.kind === 'sales-wall' || item.kind === 'base-deck') {
+            if (item.id !== selected) continue;
+          }
           const [x0, y0] = P([item.minX, item.minZ]), w = (item.maxX - item.minX) * s, h = (item.maxZ - item.minZ) * s;
           const chosen = item.id === selected;
           ctx.fillStyle = chosen ? (c.accent + '55') : item.movable ? c.movable : c.furniture;
@@ -615,6 +653,18 @@
     };
   }
 
+  // What the E key would do right now, for the on-screen prompt; key is null while a door is still swinging.
+  function interactionPrompt({ door = null, waiting = false, carried = null, nearby = null, names = {} } = {}) {
+    if (carried) return { key: 'E', text: (names[carried.kind] || 'Möbel') + ' abstellen' };
+    if (nearby) return { key: 'E', text: (names[nearby.kind] || 'Möbel') + ' verschieben' };
+    if (!door) return null;
+    if (door.moving) {
+      if (waiting) return { key: null, text: door.name + ' braucht Platz zum Schwenken' };
+      return { key: null, text: door.name + (door.opening ? ' öffnet …' : ' schließt …') };
+    }
+    return { key: 'E', text: door.name + (door.opening ? ' schließen' : ' öffnen') };
+  }
+
   function mount(root){
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
@@ -629,7 +679,30 @@
     let hinted = null;
     let carried = null;
     const floorPlan = createFloorPlan({ doc, win, scene, host: root, getPlayer: () => player,
-      onClose: () => { if (active) { canvas.focus({ preventScroll: true }); announce('Grundriss geschlossen'); } } });
+      onClose: () => { if (active) { canvas.focus({ preventScroll: true }); announce('Grundriss geschlossen'); schedule(); } } });
+    // On-screen E prompt: built with createElement and textContent only, mirrored for screen readers by the status line.
+    const prompt = stage && doc.createElement ? doc.createElement('div') : null;
+    const promptKey = prompt ? doc.createElement('kbd') : null, promptText = prompt ? doc.createElement('span') : null;
+    if (prompt) {
+      prompt.className = 'branch-webgl-prompt';
+      prompt.setAttribute('aria-hidden', 'true');
+      prompt.hidden = true;
+      promptKey.textContent = 'E';
+      prompt.append(promptKey, promptText);
+      stage.append(prompt);
+    }
+    let promptShown = '';
+    function showPrompt(next) {
+      if (!prompt) return;
+      const id = next ? (next.key || '') + '|' + next.text : '';
+      if (id === promptShown) return;
+      promptShown = id;
+      prompt.hidden = !next;
+      if (!next) return;
+      promptKey.hidden = !next.key;
+      prompt.classList.toggle('is-waiting', !next.key);
+      promptText.textContent = next.text;
+    }
     let active=false,destroyed=false,gl=null,colorProgram=null,textureProgram=null,skyProgram=null,frame=0,last=0,drag=null,lost=false,mode='overview',camera=initialCamera(),target=initialTarget(),player=Scene.spawn(),mapWorkspace=null;
     let draggedCanvas = false;
     const keys=new Set(),disposers=[],buffers=[],textures=[],parts={},labelParts=[],surfaceParts=[];
@@ -965,7 +1038,9 @@
         else if (nearby) hint = movableNames[nearby.kind] + ' verschieben · E drücken';
         if (hint) { if (status.textContent !== hint) announce(hint); hinted = hint; }
         else if (hinted) { if (status.textContent === hinted) announce('Ich-Perspektive · WASD gehen'); hinted = null; }
-      }
+        showPrompt(floorPlan.open ? null : interactionPrompt({ door, waiting: !!doorParts.find(entry => entry.door === door)?.waiting,
+          carried, nearby, names: movableNames }));
+      } else showPrompt(null);
       const bounds=canvas.getBoundingClientRect(),[width,height]=renderSize(bounds.width,bounds.height,win.devicePixelRatio,renderLimit);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
       const matrix=mode==='walk'?walkProjection(player,width/height):viewProjection(camera,width/height,target);
@@ -989,7 +1064,7 @@
     function schedule(){if(active&&!frame&&!destroyed&&!doc.hidden)frame=win.requestAnimationFrame(draw);}
     function setMode(next,preset=''){
       if(carried){carried=null;shadowDirty=true;saveLayout();}
-      freeMouse();endDrag();mapWorkspace?.suspend();mode=next;if(dot)dot.hidden=mode!=='walk';
+      freeMouse();endDrag();mapWorkspace?.suspend();mode=next;if(dot)dot.hidden=mode!=='walk';if(mode!=='walk')showPrompt(null);
       if(mapNode)mapNode.hidden=mode!=='map';canvas.hidden=mode==='map'||!colorProgram;if(mode==='map')fallback.hidden=true;
       root.dataset.webglMode=mode;root.dataset.webglPreset=preset;for(const button of root.querySelectorAll('[data-webgl-action="walk"],[data-webgl-action="map"]'))button.setAttribute('aria-pressed',String(mode===button.dataset.webglAction));
       announce(mode==='map'?'Lageplan · Ziehen zum Verschieben · Mausrad oder +/− zum Zoomen · erneuter Klick auf Lageplan setzt die Karte zurück':mode==='walk'?'Ich-Perspektive · WASD gehen · Klick in die Ansicht für Mausblick · Esc gibt die Maus frei':'Übersicht · Ziehen zum Drehen · Mausrad zum Zoomen');schedule();
@@ -1114,7 +1189,7 @@
       if(!active||event.ctrlKey||event.metaKey||event.altKey||event.isComposing)return;
       const owns=doc.activeElement===canvas||doc.pointerLockElement===canvas;if(!owns)return;
       if(event.code==='Escape'||event.key==='Escape'){clearInput();freeMouse();endDrag();return;}
-      if(event.key==='Tab'&&!event.shiftKey&&colorProgram){event.preventDefault();if(carried)useMovable();clearInput();freeMouse();endDrag();floorPlan.show();announce('Grundriss geöffnet · Tab oder Esc schließt ihn');return;}
+      if(event.key==='Tab'&&!event.shiftKey&&colorProgram){event.preventDefault();if(carried)useMovable();clearInput();freeMouse();endDrag();floorPlan.show();showPrompt(null);announce('Grundriss geöffnet · Tab oder Esc schließt ihn');return;}
       if(mode==='walk'&&event.code==='KeyE'&&!event.repeat&&(useMovable()||useDoor())){event.preventDefault();return;}
       if(mode==='walk'&&event.code==='Space'){event.preventDefault();if(!event.repeat&&!carried){player=Scene.jump(player);schedule();}return;}
       if(mode==='walk'&&['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight'].includes(event.code)){event.preventDefault();keys.add(event.code);schedule();}
@@ -1132,5 +1207,5 @@
       destroy(){this.suspend();floorPlan.destroy();destroyed=true;mapWorkspace?.destroy();for(const dispose of disposers)dispose();release();},
     };
   }
-  return Object.freeze({mount,initialCamera,boundedCamera,viewProjection,walkProjection,renderSize,createFloorPlan});
+  return Object.freeze({mount,initialCamera,boundedCamera,viewProjection,walkProjection,renderSize,createFloorPlan,interactionPrompt});
 }));

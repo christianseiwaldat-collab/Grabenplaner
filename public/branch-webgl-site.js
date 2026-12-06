@@ -9,7 +9,8 @@
   'use strict';
 
   const dimensions = Object.freeze({ length: 62, width: 40, height: 3.80, ceiling: 3.46 });
-  const tenancy = Object.freeze({ shopEnd: 11.4, thickness: .24, dimensionsVerified: false, source: 'owner-annotated-aerial-20261128' });
+  // The owner's floor-plan sketch of 6 December 2026 moves the south wall onto the line of the western step (z 9.55).
+  const tenancy = Object.freeze({ shopEnd: 9.55, thickness: .24, dimensionsVerified: false, source: 'owner-floor-plan-sketch-20261206' });
 
   // X runs from the curved road towards the car park. Z increases southwards.
   // Straightened from the OSM roof outline and the owner's four aerial angles.
@@ -21,12 +22,13 @@
   ].map(point => Object.freeze(point)));
   // Read off the owner's street photographs (December 2026): the glazed entrance sits in the
   // left part of the parking-side front, next to Orion, with a closed rendered wall towards the
-  // corner. The red sliding door is centred in a recessed 4.8 m glass front between two piers.
+  // corner. The red sliding door is centred in a recessed glass front between two piers; with the
+  // shorter shop the owner moved the glazing north to z 4.85–9.3 (floor-plan sketch, 6 December 2026).
   const shopEntrance = Object.freeze({
-    center: Object.freeze([40, 8.6]), tangent: Object.freeze([0, 1]), normal: Object.freeze([1, 0]),
+    center: Object.freeze([40, 7.075]), tangent: Object.freeze([0, 1]), normal: Object.freeze([1, 0]),
     width: 2.4, type: 'sliding', state: 'open', positionVerified: false, widthVerified: false,
-    storefront: Object.freeze([6.2, 11.0]), portal: Object.freeze([5.55, 11.4]), recess: .25,
-    source: 'owner-street-photographs-20261205',
+    storefront: Object.freeze([4.85, 9.3]), portal: Object.freeze([4.4, 9.55]), recess: .25,
+    source: 'owner-street-photographs-20261205, owner-floor-plan-sketch-20261206',
   });
   // The owner's marked bay is the recessed 4.20 m face beside the Lamprechter sign.
   const staffEntrance = Object.freeze({ center: Object.freeze([14.65, 2.04]), width: 1.30, height: 2.18 });

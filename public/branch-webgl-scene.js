@@ -35,12 +35,24 @@
     return result;
   }
 
-  const footprint = clipDepth(buildingFootprint, tenancy.shopEnd, -1);
-  const neighborFootprint = clipDepth(buildingFootprint, tenancy.shopEnd, 1);
+  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  // Clipping on a line that runs along an existing wall leaves repeated points and a zero-width spur.
+  function tidy(polygon) {
+    let points = polygon.slice();
+    for (let changed = true; changed && points.length > 3;) {
+      changed = false;
+      for (let i = 0; i < points.length && points.length > 3; i++) {
+        const a = points[(i + points.length - 1) % points.length], b = points[i], c = points[(i + 1) % points.length];
+        if (Math.abs(cross(a, b, c)) < 1e-9) { points.splice(i, 1); changed = true; i--; }
+      }
+    }
+    return points;
+  }
+  const footprint = tidy(clipDepth(buildingFootprint, tenancy.shopEnd, -1));
+  const neighborFootprint = tidy(clipDepth(buildingFootprint, tenancy.shopEnd, 1));
   const [partitionStart, partitionEnd] = footprint.filter(point => point[1] === tenancy.shopEnd).sort((a, b) => a[0] - b[0]);
   const partition = Object.freeze({ from: partitionStart, to: partitionEnd, thickness: tenancy.thickness, height: dimensions.ceiling });
 
-  const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   function contains(x, z, polygon = footprint) {
     let inside = false;
     for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
@@ -89,7 +101,13 @@
   };
   // The FineArt corner sits east of the sales counter; the showcases photographed by the owner
   // occupy the north wall beside the tripod wall.
-  const plotters = [{ x: 29.55, z: 2.9, art: 'fine-art-colour' }, { x: 31.95, z: 2.9, art: 'fine-art-mono' }];
+  // The owner's sketch of 6 December 2026 puts both plotters into the Fotowelt behind the sales wall.
+  const plotters = [{ x: 26.4, z: 6.66, art: 'fine-art-colour' }, { x: 28.24, z: 6.66, art: 'fine-art-mono' }];
+  // Gondola between the hardware floor and the Fotowelt: two runs with a passage, base decks on the north side.
+  const salesWall = Object.freeze({
+    z: 4.9, thickness: .28, height: 3.15, segments: Object.freeze([[20.98, 23.75], [25.17, 36.23]].map(Object.freeze)),
+    decks: Object.freeze([[20.98, 23.75], [25.17, 31.86]].map(Object.freeze)), deckDepth: .45, deckHeight: .15,
+  });
   const doorWhite = [.92, .925, .915], frostedGlass = [.63, .77, .91], indoorAlpha = .995;
   // Indoor colours are lit by the cool shade light (.63, .70, .79); `warm` pre-balances a colour so white paint reads white.
   const indoorLight = [.63, .70, .79];
@@ -162,20 +180,23 @@
 
   // WC block and cellar stair south of the staff door, drawn by the owner on the Tab floor plan (December 2026):
   // stair on the west, then two mirrored WC units of a WC and a hand-basin lobby entered from the east.
+  // The new south wall (owner sketch, 6 December 2026) shortens the WC rooms; the cellar stair keeps its
+  // length and runs on beneath the wall to its landing (`stairEnd`).
+  const washroomEnd = tenancy.shopEnd - tenancy.thickness;
   const washroom = Object.freeze({
-    x0: 13.70, x1: 18.66, z0: 5.10, z1: tenancy.shopEnd - tenancy.thickness,
-    stairWall: 15.31, wcWall: 16.94, split: 8.10, outer: .12, inner: .10, stairHead: 5.62, steps: 17, rise: .171, tread: .27,
+    x0: 13.70, x1: 18.66, z0: 5.10, z1: washroomEnd, split: Math.round((5.22 + washroomEnd) / 2 * 100) / 100,
+    stairWall: 15.31, wcWall: 16.94, outer: .12, inner: .10, stairHead: 5.62, steps: 17, rise: .171, tread: .27, stairEnd: 11.16,
   });
   const washroomDoors = Object.freeze([
     { id: 'cellar', name: 'Kellertür', opening: [14.00, 15.06], wall: 'north', hinge: [15.06 - jamb - .006, washroom.z0 - .035],
       closed: [-1, 0], opens: [0, -1], height: 2.05, outward: true, art: 'poster-digitalisieren', artFace: 1, artBottom: .58, artShift: .09 },
     { id: 'lobby-north', name: 'WC-Vorraum', opening: [5.30, 6.30], wall: 'east', hinge: [18.57, 5.30 + jamb + .006],
       closed: [0, 1], opens: [-1, 0], height: 2.05, art: 'door-print-cliff', artFace: -1, artBottom: .07 },
-    { id: 'lobby-south', name: 'WC-Vorraum', opening: [10.06, 11.06], wall: 'east', hinge: [18.57, 11.06 - jamb - .006],
+    { id: 'lobby-south', name: 'WC-Vorraum', opening: [washroomEnd - 1.1, washroomEnd - .1], wall: 'east', hinge: [18.57, washroomEnd - .1 - jamb - .006],
       closed: [0, -1], opens: [-1, 0], height: 2.05 },
     { id: 'wc-north', name: 'WC', opening: [5.34, 6.20], wall: 'wc', hinge: [16.915, 5.34 + jamb + .006],
       closed: [0, 1], opens: [-1, 0], height: 2.0, art: 'note-close-door', artFace: -1, artBottom: 1.4 },
-    { id: 'wc-south', name: 'WC', opening: [10.20, 11.06], wall: 'wc', hinge: [16.915, 11.06 - jamb - .006],
+    { id: 'wc-south', name: 'WC', opening: [washroomEnd - .96, washroomEnd - .1], wall: 'wc', hinge: [16.915, washroomEnd - .1 - jamb - .006],
       closed: [0, -1], opens: [-1, 0], height: 2.0, art: 'note-close-door', artFace: -1, artBottom: 1.4 },
   ].map(Object.freeze));
 
@@ -606,12 +627,13 @@
         solidFacade(a, east(entrance.storefront[0]), outward, colors.plaster, 'plaster');
         solidFacade(east(entrance.storefront[1]), east(tenancy.shopEnd), outward, colors.plaster, 'plaster');
         storefront(outward);
-        // Lamprechter and Fujifilm banners on the closed wall between the entrance and the corner.
-        for (const [z, theme] of [[4.35, 'banner-lamprechter'], [3.0, 'banner-fujifilm']]) {
+        // Lamprechter and Fujifilm banners on the closed wall between the entrance and the corner,
+        // edge to edge since the entrance moved north.
+        for (const [z, theme] of [[3.69, 'banner-lamprechter'], [2.47, 'banner-fujifilm']]) {
           panel(east(z), outward, banner[0], .65, .65 + banner[1], theme);
           bannerMount(east(z), outward, .65, .65 + banner[1]);
         }
-        floodlight(east(3.675), outward, .65 + banner[1]);
+        floodlight(east(3.08), outward, .65 + banner[1]);
         neighborWindows(east(tenancy.shopEnd), east(27.7), 'orion', outward);
         band(east(tenancy.shopEnd), east(27.7), outward, 'ORION', 'burgundy', 3.40, 2.69, .19, .67);
         neighborWindows(east(27.7), east(53.4), 'jysk', outward);
@@ -735,7 +757,7 @@
     // basins in yellow and WCs in magenta; finishes after the photographs of the stair door, the WC lobby
     // and the pegboard with the passport-photo station.
     function furnishWashroom() {
-      const { x0, x1, z0, z1, stairWall, wcWall, split, outer, inner, stairHead, steps, rise, tread } = washroom;
+      const { x0, x1, z0, z1, stairWall, wcWall, split, outer, inner, stairHead, steps, rise, tread, stairEnd } = washroom;
       const top = dimensions.ceiling, paint = [.97, .965, .94], blueGrey = [.55, .61, .67], stone = [.56, .56, .54];
       const red = [.78, .07, .09], alu = [.78, .79, .80], black = [.07, .07, .08], white = [.95, .95, .94];
       const byWall = wall => washroomDoors.filter(door => door.wall === wall).sort((a, b) => a.opening[0] - b.opening[0]);
@@ -821,22 +843,25 @@
         quad(opaque, [sx0, y + .002, z], [sx1, y + .002, z], [sx1, y + .002, z + tread], [sx0, y + .002, z + tread], shade(stone, 1.22 * dim));
         box(sx0, y - .004, z - .004, sx1 - sx0, .01, .035, shade([.3, .31, .32], dim));
       }
-      box(sx0, bottom, landing0, sx1 - sx0, landingY - bottom, z1 - landing0, shade(stone, .5));
+      box(sx0, bottom, landing0, sx1 - sx0, landingY - bottom, stairEnd - landing0, shade(stone, .5));
       quad(opaque, [sx0, floorY - rise, stairHead], [sx1, floorY - rise, stairHead], [sx1, floorY, stairHead], [sx0, floorY, stairHead], shade(stone, .9));
       // Shaft walls darken with depth; the end wall is a shade lighter so the corners read.
       const bands = 6;
-      for (const [a, b, tone] of [[[sx0, stairHead], [sx0, z1], .95], [[sx1, stairHead], [sx1, z1], .88], [[sx0, z1], [sx1, z1], 1.08]]) {
+      for (const [a, b, tone] of [[[sx0, stairHead], [sx0, stairEnd], .95], [[sx1, stairHead], [sx1, stairEnd], .88], [[sx0, stairEnd], [sx1, stairEnd], 1.08]]) {
         for (let k = 0; k < bands; k++) {
           const high = floorY + (bottom - floorY) * k / bands, low = floorY + (bottom - floorY) * (k + 1) / bands;
           quad(opaque, at(a, low), at(b, low), at(b, high), at(a, high), shade(stone, tone * (.92 - k * .09)));
         }
       }
-      box(sx0 + .45, landingY + 2.25, z1 - .03, .5, .12, .03, [1.05, 1.05, .98]);
-      box(sx0 + .55, landingY + 2.45, z1 - .02, .3, .13, .02, [.05, .6, .3]);
-      quad(opaque, [sx0 + .004, landingY, z1 - .9], [sx0 + .004, landingY, z1 - .08], [sx0 + .004, landingY + 2.05, z1 - .08],
-        [sx0 + .004, landingY + 2.05, z1 - .9], [.05, .05, .06]);
+      box(sx0 + .45, landingY + 2.25, stairEnd - .03, .5, .12, .03, [1.05, 1.05, .98]);
+      box(sx0 + .55, landingY + 2.45, stairEnd - .02, .3, .13, .02, [.05, .6, .3]);
+      quad(opaque, [sx0 + .004, landingY, stairEnd - .9], [sx0 + .004, landingY, stairEnd - .08], [sx0 + .004, landingY + 2.05, stairEnd - .08],
+        [sx0 + .004, landingY + 2.05, stairEnd - .9], [.05, .05, .06]);
+      // Beyond the new south wall the flight runs on under a concrete soffit.
+      quad(opaque, [sx0, -.03, z1], [sx1, -.03, z1], [sx1, -.03, stairEnd], [sx0, -.03, stairEnd], shade(stone, .72));
+      box(sx0, -.33, z1, sx1 - sx0, .3, .06, shade(stone, .82));
       rod([sx0 + .06, floorY + .92, stairHead + .1], [sx0 + .06, landingY + .92, landing0], .02, [.16, .17, .18]);
-      rod([sx0 + .06, landingY + .92, landing0], [sx0 + .06, landingY + .92, z1 - .1], .02, [.16, .17, .18]);
+      rod([sx0 + .06, landingY + .92, landing0], [sx0 + .06, landingY + .92, stairEnd - .1], .02, [.16, .17, .18]);
       for (let k = 0; k <= 4; k++) {
         const z = stairHead + .3 + k * (landing0 - stairHead - .5) / 4, y = floorY + .92 - (z - stairHead - .1) / tread * rise;
         rod([sx0 + .004, y - .02, z], [sx0 + .06, y, z], .008, [.3, .31, .32]);
@@ -944,6 +969,206 @@
       panel([sx + .3, pz], [0, -1], .15, 1.3, 1.54, 'price-list', .008, [.9, .9, .9]);
       panel([(posts[2] + posts[3]) / 2, pz], [0, -1], .3, 1.5, 1.92, 'poster-coaching', .008, [.9, .9, .9]);
       obstacles.push({ kind: 'pegboard', minX: posts[0] - .03, maxX: posts[3] + .03, minZ: front - .02, maxZ: z0 });
+    }
+    // Gondola between the hardware floor and the Fotowelt, after the owner's sketch and photographs
+    // (6 December 2026): anthracite slotted uprights, pegboard with goods on the north face, landscape prints
+    // above, a silver base deck 15 cm above the floor with a red kick plate, and a framed passage.
+    function furnishSalesWall() {
+      const rand = k => { const v = Math.sin(k * 91.7 + 13.1) * 43758.5453; return v - Math.floor(v); };
+      const { z, thickness, height, segments, decks, deckDepth, deckHeight } = salesWall;
+      const north = z - thickness / 2, south = z + thickness / 2, face = north - .008;
+      const steel = [.25, .26, .28], panelGrey = [.68, .69, .70], back = [.88, .88, .86], red = [.78, .07, .09];
+      const silver = [.76, .77, .78], black = [.07, .07, .08], wire = [.80, .81, .82];
+      const pegBottom = .62, pegTop = 2.28, printBottom = 2.4, printTop = 3.08;
+      const motifs = ['panorama-waterfall', 'panorama-dolomites', 'panorama-hut', 'panorama-lake'];
+      let motif = 0;
+      // Prints read from the hardware side, so the viewer's left is east.
+      const print = (x0, x1) => {
+        const theme = motifs[motif++ % motifs.length], y0 = printBottom, y1 = printTop, f = face - .006;
+        label(theme, [x1 - .02, y0, f], [x0 + .02, y0, f], [x0 + .02, y1, f], [x1 - .02, y1, f], theme);
+      };
+      const passage = [segments[0][1], segments[1][0]];
+      for (const [a, b] of segments) {
+        box(a, .012, north, b - a, height - .012, thickness, back);
+        box(a, height, north - .01, b - a, .03, thickness + .02, steel);
+        walls.push([[a, z], [b, z]]);
+        const bays = Math.max(1, Math.round((b - a) / 1.25)), bay = (b - a) / bays;
+        box(a, .012, face, b - a, pegBottom - .012, .006, panelGrey);
+        clad([b, face - .001], [a, face - .001], 'pegboard', pegTop, pegBottom);
+        box(a, pegTop, face, b - a, printBottom - pegTop, .006, panelGrey);
+        for (const y of [1.04, 1.46, 1.88]) box(a, y, face - .004, b - a, .005, .003, [.56, .57, .58]);
+        for (let k = 0; k <= bays; k++) {
+          const x = a + k * bay;
+          box(x - .025, .012, north - .03, .05, printTop + .04, .03, steel);
+          for (let y = .2; y < pegTop; y += .06) box(x - .006, y, north - .0315, .012, .03, .002, [.06, .06, .07]);
+        }
+        for (let k = 0; k < bays; k += 2) print(a + k * bay, Math.min(b, a + (k + 2) * bay));
+        // Deep anthracite cheeks close the gondola ends, also beside the passage.
+        for (const x of [a - .05, b]) box(x, .012, north - deckDepth - .02, .05, height + .03, thickness + deckDepth + .02, steel);
+        obstacles.push({ kind: 'sales-wall', minX: a - .05, maxX: b + .05, minZ: north - .32, maxZ: south });
+      }
+      // Header and print bridging the passage into the Fotowelt.
+      box(passage[0], pegTop - .05, north, passage[1] - passage[0], height - pegTop + .05, thickness, back);
+      box(passage[0], pegTop - .05, face, passage[1] - passage[0], printBottom - pegTop + .05, .006, panelGrey);
+      print(passage[0], passage[1]);
+      for (const [a, b] of decks) {
+        box(a, .012, north - deckDepth, b - a, deckHeight - .03, .03, red);
+        box(a, .012, north - deckDepth + .03, b - a, deckHeight - .042, deckDepth - .03, shade(silver, .55));
+        box(a, deckHeight - .03, north - deckDepth, b - a, .03, deckDepth, silver);
+        box(a, deckHeight, north - deckDepth, b - a, .004, .02, shade(silver, 1.1));
+        obstacles.push({ kind: 'base-deck', minX: a, maxX: b, minZ: north - deckDepth, maxZ: north });
+      }
+      const plain = segments.map(([a, b]) => [Math.max(a, ...decks.filter(d => d[0] <= a + 1e-6).map(d => d[1])), b]).filter(([a, b]) => b - a > .1);
+      for (const [a, b] of plain) box(a, .012, north - .06, b - a, .12, .06, shade(panelGrey, .8));
+
+      // Goods hang on wire hooks standing out of the pegboard.
+      const hook = (x, y, length = .24) => {
+        rod([x, y, face], [x, y + .025, face - length], .0035, wire);
+        rod([x, y + .025, face - length], [x, y + .045, face - length - .015], .0035, wire);
+      };
+      // A soft camera bag: body, front pocket, optional flap with leather straps, carry handle and tag.
+      function bag(cx, top, w, h, d, tint, k, style = rand(k) > .55 ? 'messenger' : 'shoulder') {
+        const zb = face - .02, zf = zb - d, y0 = top - h;
+        hook(cx, top + .04, d + .06);
+        box(cx - w / 2, y0, zf, w, h, d, tint);
+        box(cx - w / 2 + .012, top, zf + .01, w - .024, .018, d - .02, shade(tint, 1.08));
+        box(cx - w * .4, y0 + h * .1, zf - .03, w * .8, h * .45, .03, shade(tint, .9));
+        if (style === 'messenger') {
+          box(cx - w / 2 - .004, top - h * .48, zf - .036, w + .008, h * .5, .012, shade(tint, .82));
+          for (const side of [-1, 1]) box(cx + side * w * .24 - .015, top - h * .62, zf - .042, .03, h * .4, .006, [.58, .37, .2]);
+        } else {
+          box(cx - w * .36, y0 + h * .58, zf - .012, w * .72, .012, .012, shade(tint, .6));
+        }
+        rod([cx - w * .22, top + .005, zf + d / 2], [cx - w * .12, top + .06, zf + d / 2], .009, shade(tint, .7));
+        rod([cx - w * .12, top + .06, zf + d / 2], [cx + w * .12, top + .06, zf + d / 2], .009, shade(tint, .7));
+        rod([cx + w * .12, top + .06, zf + d / 2], [cx + w * .22, top + .005, zf + d / 2], .009, shade(tint, .7));
+        if (rand(k + 5) > .35) {
+          box(cx + w / 2 - .03, top - .2, zf - .045, .05, .09, .003, [.94, .93, .9]);
+          box(cx + w / 2 - .025, top - .14, zf - .047, .04, .025, .002, [.95, .78, .12]);
+        }
+      }
+      function packs(x0, x1, top, theme, w = .16, h = .3) {
+        const count = Math.max(1, Math.floor((x1 - x0 + .03) / (w + .04)));
+        for (let i = 0; i < count; i++) {
+          const cx = x0 + w / 2 + i * (w + .04);
+          hook(cx, top + .02, .1);
+          box(cx - w / 2, top - h, face - .085, w, h, .06, [.9, .9, .88]);
+          label(theme, [cx + w / 2, top - h, face - .087], [cx - w / 2, top - h, face - .087], [cx - w / 2, top, face - .087], [cx + w / 2, top, face - .087], theme);
+        }
+      }
+      function cards(x0, x1, top, theme, h) {
+        for (let k = 0; k < 4; k++) hook(x0 + .08 + k * (x1 - x0 - .16) / 3, top + .02, .1);
+        box(x0, top - h, face - .07, x1 - x0, h, .05, [.82, .83, .84]);
+        label(theme, [x1, top - h, face - .072], [x0, top - h, face - .072], [x0, top, face - .072], [x1, top, face - .072], theme);
+      }
+      function monopod(x, top, length, k) {
+        hook(x, top + .02, .1);
+        rod([x, top + .02, face - .1], [x, top - .08, face - .1], .006, black);
+        cylinder([x, top - .08, face - .1], [0, -length * .45, 0], .019, black, 10);
+        cylinder([x, top - .08 - length * .45, face - .1], [0, -length * .35, 0], .015, [.1, .1, .11], 10);
+        cylinder([x, top - .08 - length * .8, face - .1], [0, -length * .2, 0], .011, [.12, .12, .13], 10);
+        cylinder([x, top - .1, face - .1], [0, -.18, 0], .022, rand(k) > .5 ? [.62, .07, .09] : [.14, .14, .15], 10);
+      }
+      function gloves(x, top, k) {
+        hook(x, top + .02, .12);
+        for (const side of [-1, 1]) {
+          const cx = x + side * .055, tint = shade(black, 1 + rand(k + side) * .6);
+          box(cx - .045, top - .32, face - .16, .09, .2, .045, tint);
+          for (let f = 0; f < 4; f++) box(cx - .042 + f * .022, top - .44, face - .155, .018, .13 - Math.abs(f - 1.5) * .02, .035, tint);
+          box(cx - .05, top - .14, face - .165, .1, .1, .055, shade(tint, 1.2));
+        }
+      }
+      function pouch(x, top, r, tall, tint) {
+        hook(x, top + .02, .12 + r);
+        cylinder([x, top - tall, face - .03 - r], [0, tall, 0], r, tint, 14);
+        cylinder([x, top - .03, face - .03 - r], [0, .03, 0], r * 1.03, [.12, .32, .62], 14);
+        rod([x - r * .5, top, face - .03 - r], [x + r * .5, top, face - .03 - r], .008, black);
+      }
+      const palette = [[.08, .08, .09], [.2, .21, .23], [.42, .43, .45], [.6, .6, .58], [.13, .18, .32], [.3, .33, .21],
+        [.56, .44, .3], [.36, .47, .5], [.5, .48, .44], [.15, .15, .17]];
+      const [s0, s1] = segments[0], half = (s0 + s1) / 2;
+      // Tripod bay (photo 1): phone-tripod packs, monopods and mini tripods.
+      packs(s0 + .06, s0 + .48, 2.1, 'pack-tripod');
+      for (const [i, x] of [s0 + .62, s0 + .8, s0 + 1.04].entries()) monopod(x, 2.08, .9 - i * .06, i);
+      packs(s0 + .06, s0 + .48, 1.56, 'pack-tripod');
+      packs(s0 + .06, s0 + .48, 1.04, 'pack-hama');
+      packs(s0 + .58, half - .06, .92, 'pack-hama');
+      // Standing monopod on its feet and a boxed gimbal on the deck.
+      const mx = s0 + .75, deck = deckHeight;
+      cylinder([mx, deck + .12, north - .25], [0, .9, 0], .018, black, 10);
+      cylinder([mx, deck + .55, north - .25], [0, .32, 0], .024, [.55, .08, .1], 10);
+      for (let leg = 0; leg < 3; leg++) {
+        const a = leg * 2.094 + .4;
+        rod([mx, deck + .14, north - .25], [mx + Math.cos(a) * .16, deck + .01, north - .25 + Math.sin(a) * .12], .008, black);
+      }
+      box(s0 + .12, deck, north - .3, .17, .4, .13, [.1, .1, .11]);
+      box(s0 + .12, deck + .1, north - .305, .17, .12, .004, [.9, .9, .9]);
+      // Cleaning bay (photo 2, right): rows of blister cards with caps and blowers.
+      for (const [i, y] of [2.12, 1.76, 1.4, 1.04].entries()) cards(half + .06, s1 - .06, y, i % 2 ? 'cards-cleaning' : 'cards-straps', .26);
+      const [l0] = segments[1], bay = (segments[1][1] - l0) / Math.round((segments[1][1] - l0) / 1.25);
+      // Strap bay (photo 2, middle): strap boxes, wrist straps, cleaning cards; transparent boxes on the deck.
+      cards(l0 + .06, l0 + bay - .06, 2.16, 'cards-straps', .3);
+      cards(l0 + .06, l0 + bay - .06, 1.74, 'cards-straps', .3);
+      cards(l0 + .06, l0 + bay - .06, 1.32, 'cards-cleaning', .24);
+      cards(l0 + .06, l0 + bay * .55, .96, 'cards-cleaning', .22);
+      for (const [i, x] of [l0 + .25, l0 + .62].entries()) {
+        box(x - .16, deck, north - .38, .32, .2, .3, [.86, .9, .92, .32], interiorGlass);
+        for (let k = 0; k < 4; k++) box(x - .13 + k * .065, deck + .01, north - .32 + (k % 2) * .08, .055, .14 + rand(k + i) * .04, .1, [.93, .93, .92]);
+      }
+      box(l0 + .86, deck, north - .3, .2, .14, .16, black);
+      // Glove bay with the slanted wire shelf of glove boxes and lens pouches above.
+      const g0 = l0 + bay;
+      box(g0 + .05, 1.18, face - .4, bay - .1, .012, .34, wire);
+      quad(opaque, [g0 + .05, 1.19, face - .4], [g0 + bay - .05, 1.19, face - .4], [g0 + bay - .05, 1.29, face - .02], [g0 + .05, 1.29, face - .02], shade(wire, .9));
+      box(g0 + .05, 1.18, face - .42, bay - .1, .06, .02, wire);
+      const shelfY = 1.2;
+      for (let k = 0; k < 8; k++) {
+        const x = g0 + .1 + k * (bay - .2) / 8;
+        box(x, shelfY, face - .36, (bay - .2) / 8 - .015, .11, .26, [.9, .9, .91]);
+      }
+      label('cards-coopph', [g0 + bay - .1, shelfY + .002, face - .365], [g0 + .1, shelfY + .002, face - .365],
+        [g0 + .1, shelfY + .112, face - .365], [g0 + bay - .1, shelfY + .112, face - .365], 'cards-coopph');
+      for (const [i, x] of [g0 + .3, g0 + .62, g0 + .94].entries()) gloves(x, .98, i + 20);
+      pouch(g0 + .3, 2.1, .055, .16, [.08, .08, .09]);
+      pouch(g0 + .5, 2.1, .06, .2, [.07, .07, .08]);
+      box(g0 + .67, 1.5, face - .02, .3, .42, .02, [.18, .17, .16]);
+      label('poster-coaching', [g0 + .97, 1.5, face - .022], [g0 + .67, 1.5, face - .022], [g0 + .67, 1.92, face - .022], [g0 + .97, 1.92, face - .022], 'poster-coaching');
+      // Camo stool on the deck, as photographed.
+      const st = [g0 + .45, north - .22];
+      for (const [dx, dz] of [[-.13, -.1], [.13, -.1], [0, .12]]) rod([st[0] + dx, deck + .005, st[1] + dz], [st[0] - dx * .2, deck + .42, st[1] - dz * .2], .008, black);
+      triangle(opaque, [st[0] - .17, deck + .44, st[1] - .12], [st[0] + .17, deck + .44, st[1] - .12], [st[0], deck + .44, st[1] + .16], [.34, .37, .22]);
+      triangle(opaque, [st[0] - .17, deck + .44, st[1] - .12], [st[0], deck + .44, st[1] + .16], [st[0] - .1, deck + .36, st[1] + .02], [.24, .27, .16]);
+      // Pouch bay, then rows of camera bags along the east bays (photo 3) and backpacks at the end.
+      const p0 = g0 + bay;
+      for (const [i, x] of [p0 + .15, p0 + .36, p0 + .58].entries()) pouch(x, 2.12, .07 + i * .01, .26 + i * .03, [.06, .06, .07]);
+      bag(p0 + .9, 2.14, .26, .32, .14, palette[1], 41, 'shoulder');
+      for (const [i, x] of [p0 + .15, p0 + .45].entries()) bag(x, 1.62, .26, .2, .1, palette[i ? 1 : 0], 50 + i, 'shoulder');
+      bag(p0 + .85, 1.62, .32, .24, .12, palette[2], 52);
+      bag(p0 + .3, 1.12, .34, .22, .1, palette[0], 53, 'shoulder');
+      bag(p0 + .82, 1.12, .3, .24, .1, palette[8], 54);
+      for (let k = 0; k < 2; k++) box(p0 + .1 + k * .5, deck, north - .42, .44, .26 - k * .06, .34, [.06, .06, .07]);
+      box(p0 + .1, deck + .26, north - .4, .44, .05, .3, [.1, .1, .11]);
+      let k = 60;
+      for (let x0 = p0 + bay; x0 < segments[1][1] - .3; x0 += bay) {
+        const backpacks = x0 > segments[1][1] - 2 * bay - .01;
+        for (const top of backpacks ? [2.15, 1.35] : [2.16, 1.74, 1.32, .92]) {
+          const count = backpacks ? 2 : 3;
+          for (let i = 0; i < count; i++) {
+            const w = backpacks ? .36 : .26 + rand(k) * .1, h = backpacks ? .62 : .2 + rand(k + 1) * .1;
+            const cx = x0 + (i + .5) * bay / count + (rand(k + 2) - .5) * .05;
+            bag(cx, top, Math.min(w, bay / count - .03), h, backpacks ? .2 : .1 + rand(k + 3) * .06, palette[Math.floor(rand(k + 4) * palette.length)], k);
+            k += 7;
+          }
+        }
+        if (decks.some(([a, b]) => x0 >= a - 1e-6 && x0 + bay <= b + 1e-6)) {
+          for (let i = 0; i < 2; i++) {
+            const w = .34 + rand(k) * .12, tint = palette[Math.floor(rand(k + 1) * palette.length)];
+            box(x0 + .08 + i * bay / 2, deck, north - .36, w, .22 + rand(k + 2) * .08, .28, tint);
+            box(x0 + .08 + i * bay / 2 + .03, deck + .05, north - .365, w - .06, .1, .005, shade(tint, .85));
+            k += 5;
+          }
+        }
+      }
     }
     // Aluminium brochure rack on castors beside the WC block; it can be pushed like the stands.
     function magazineRack(id, x, z) {
@@ -1247,16 +1472,25 @@
         basketPosition: 1, placementVerified: false, source: Plotter.source,
       };
       equipment.push(item.equipment);
-      const frameX = x - .04;
-      box(frameX, 1.02, .021, 1.19, .64, .044, colors.dark);
-      box(frameX + .02, 1.04, .065, 1.15, .60, .011, [.86, .846, .805]);
-      texturedQuad(art, [[frameX + .104, 1.12, .077], [frameX + 1.09, 1.12, .077],
-        [frameX + 1.09, 1.556, .077], [frameX + .104, 1.556, .077]], [[0, 1], [1, 1], [1, 0], [0, 0]]);
+      // Fine-art samples hang on the Fotowelt side of the sales wall behind each plotter.
+      const frameX = x - .04, wallZ = salesWall.z + salesWall.thickness / 2;
+      box(frameX, 1.02, wallZ, 1.19, .64, .044, colors.dark);
+      box(frameX + .02, 1.04, wallZ + .044, 1.15, .60, .011, [.86, .846, .805]);
+      texturedQuad(art, [[frameX + .104, 1.12, wallZ + .056], [frameX + 1.09, 1.12, wallZ + .056],
+        [frameX + 1.09, 1.556, wallZ + .056], [frameX + .104, 1.556, wallZ + .056]], [[0, 1], [1, 1], [1, 0], [0, 0]]);
     }
-    ground(rectangle(27.22, .38, 7.80, 4.76), .014, 'wood');
-    band([26.4, 0], [34.35, 0], [0, 1], 'FOTOWELT  |  FINEART-DRUCK', 'red', 2.37, 1.92);
+    band([25.6, salesWall.z + salesWall.thickness / 2 - .04], [33.55, salesWall.z + salesWall.thickness / 2 - .04], [0, 1],
+      'FOTOWELT  |  FINEART-DRUCK', 'red', 2.37, 1.92);
+    // Large framed panoramas fill the rest of the Fotowelt face; read from the south, the viewer's left is west.
+    for (const [x0, theme] of [[30.42, 'panorama-dolomites'], [33.36, 'panorama-lake']]) {
+      const wallZ = salesWall.z + salesWall.thickness / 2, x1 = x0 + 2.56;
+      box(x0, .98, wallZ, x1 - x0, .86, .044, colors.dark);
+      box(x0 + .025, 1.005, wallZ + .044, x1 - x0 - .05, .81, .011, [.86, .846, .805]);
+      label(theme, [x0 + .08, 1.07, wallZ + .057], [x1 - .08, 1.07, wallZ + .057], [x1 - .08, 1.75, wallZ + .057], [x0 + .08, 1.75, wallZ + .057], theme);
+    }
     indoor(furnishServiceCorner);
     indoor(furnishWashroom, true);
+    indoor(furnishSalesWall, true);
     magazineRack('magazine-rack', 20.45, 4.9);
     const doors = [createStaffDoor(box), ...washroomDoors.map(spec => createDoor(spec, box))];
 
@@ -1395,7 +1629,8 @@
     }
     return best;
   }
-  const layoutVersion = 1;
+  // Version 2: smaller floor plan with the new south wall; plotters and stands have new home positions.
+  const layoutVersion = 2;
   function layoutSnapshot(scene) {
     const movables = {};
     for (const item of scene.movables) {
@@ -1407,8 +1642,9 @@
   }
   // Restores a remembered arrangement; entries that no longer fit the model are skipped.
   function applyLayout(scene, layout) {
-    if (!layout || typeof layout !== 'object' || layout.version !== layoutVersion) return false;
-    const saved = layout.movables && typeof layout.movables === 'object' ? layout.movables : {};
+    if (!layout || typeof layout !== 'object' || ![1, layoutVersion].includes(layout.version)) return false;
+    // Offsets from version 1 were relative to the old home positions, so only the door states carry over.
+    const saved = layout.version === layoutVersion && layout.movables && typeof layout.movables === 'object' ? layout.movables : {};
     for (const item of scene.movables) {
       const offset = saved[item.id];
       if (!Array.isArray(offset) || offset.length !== 2 || !offset.every(value => Number.isFinite(value) && Math.abs(value) < 250)) continue;
@@ -1440,6 +1676,7 @@
     'tripod-wall': 'Stativwand', showcases: 'Glasvitrinen', 'dji-island': 'DJI-Insel', counter: 'Kassa',
     bin: 'Mülleimer', boxes: 'DNP-Kartons', plotter: 'Canon imagePROGRAF PRO-2000', 'customer-stand': 'Werbeständer',
     pegboard: 'Lochwand mit Passbild-Station', 'magazine-rack': 'Prospektständer',
+    'sales-wall': 'Lochwand mit Verkaufsartikeln', 'base-deck': 'Metallablage 15 cm',
   });
   function polygonArea(polygon) {
     let sum = 0;
@@ -1474,6 +1711,9 @@
       },
       curtain: [[15.52, door.center[1] + .09], [17.95, door.center[1] + .09]],
       ...washroomPlan(scene),
+      salesWall: { z: salesWall.z, thickness: salesWall.thickness, segments: salesWall.segments.map(pair => [...pair]),
+        decks: salesWall.decks.map(pair => [...pair]), deckDepth: salesWall.deckDepth, deckHeight: salesWall.deckHeight },
+      shopEnd: tenancy.shopEnd,
       items,
       area: Math.round(polygonArea(scene.footprint) * 100) / 100,
       ceiling: scene.dimensions.ceiling,
@@ -1528,14 +1768,14 @@
   const spawn = () => entranceView(-1.65);
   const streetView = () => ({ x: 31.6, z: -21.8, yaw: Math.atan2(5.6, -23), pitch: -.035, fieldOfView: 64 });
   const fotoweltView = () => ({
-    camera: { yaw: .075, pitch: .30, distance: 3.2, fieldOfView: 50 },
-    target: [(plotters[0].x + plotters[1].x + Plotter.dimensions.width) / 2, .65, 3.04],
+    camera: { yaw: .075, pitch: .42, distance: 2.1, fieldOfView: 56 },
+    target: [(plotters[0].x + plotters[1].x + Plotter.dimensions.width) / 2, .65, plotters[0].z + Plotter.dimensions.depth / 2],
   });
 
   return Object.freeze({
     create, spawn, entranceView, streetView, fotoweltView, entrance, move, blocked, boxBlocked, contains, triangulate,
     placeMovable, reachableMovable, reachableDoor, layoutSnapshot, applyLayout, jump, fall, floorPlan, polygonArea,
     groundElevation: Site.groundElevation,
-    footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset, washroom,
+    footprint, buildingFootprint, neighborFootprint, tenancy, partition, dimensions, assumptions, walkway, sunOffset, washroom, salesWall,
   });
 }));

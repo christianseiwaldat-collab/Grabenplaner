@@ -179,7 +179,7 @@
   // `metres` is the physical size used by the façade geometry; canvases stay power-of-two.
   const banner = Object.freeze({ canvas: Object.freeze([256, 1024]), metres: Object.freeze([1.2, 3.95]) });
   const facadeArt = Object.freeze({
-    "sign-fotowelt": Object.freeze({ canvas: Object.freeze([2048, 256]), metres: Object.freeze([5.8, .72]) }),
+    "sign-fotowelt": Object.freeze({ canvas: Object.freeze([2048, 256]), metres: Object.freeze([5.1, .72]) }),
     "banner-lamprechter": banner, "banner-fujifilm": banner, "banner-leica": banner,
     "banner-tamron": banner, "banner-druck": banner,
     "banner-fotobook": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([6.8, 3.1]) }),
@@ -221,6 +221,16 @@
     "magazines-b": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([.74, .22]) }),
     "hazard-tape": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([1.9, .05]) }),
     "nikon-board": Object.freeze({ canvas: Object.freeze([256, 512]), metres: Object.freeze([.55, .95]) }),
+    // Sales wall between the hardware floor and the Fotowelt (owner sketch and photographs, 6 December 2026).
+    "panorama-waterfall": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([2.4, .68]), stretch: true }),
+    "panorama-dolomites": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([2.4, .68]), stretch: true }),
+    "panorama-hut": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([2.4, .68]), stretch: true }),
+    "panorama-lake": Object.freeze({ canvas: Object.freeze([1024, 256]), metres: Object.freeze([2.4, .68]), stretch: true }),
+    "cards-straps": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([1.1, .3]), stretch: true }),
+    "cards-cleaning": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([1.1, .24]), stretch: true }),
+    "cards-coopph": Object.freeze({ canvas: Object.freeze([512, 128]), metres: Object.freeze([1.0, .2]), stretch: true }),
+    "pack-tripod": Object.freeze({ canvas: Object.freeze([128, 256]), metres: Object.freeze([.16, .3]), stretch: true }),
+    "pack-hama": Object.freeze({ canvas: Object.freeze([128, 256]), metres: Object.freeze([.16, .3]), stretch: true }),
   });
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -1025,6 +1035,128 @@
       }
       rect(5, 30, 13, 15, "#f6d000");
       text("Nikon", 11.5, 37.5, 3.6, "#111", "900", 12);
+    } else if (theme.startsWith("panorama-")) {
+      // Large landscape prints above the sales wall: Dolomite peaks, a waterfall, a mountain hut with
+      // larches and a lake reflection, painted in layers with seeded ridgelines.
+      const seed = { "panorama-waterfall": 301, "panorama-dolomites": 307, "panorama-hut": 311, "panorama-lake": 313 }[theme];
+      const ridge = (base, amp, jag, s, step = 1.2) => {
+        const points = [];
+        for (let x = -2; x <= W + 2; x += step) {
+          const broad = Math.sin(x / W * Math.PI * (1.3 + hash(s, 1, 1) * 1.4) + hash(s, 2, 1) * 6) * amp;
+          const peaks = Math.pow(Math.abs(Math.sin(x / W * Math.PI * (3 + hash(s, 3, 1) * 3) + hash(s, 4, 1) * 6)), 3) * amp * 1.4;
+          points.push([x, base - broad - peaks - (hash(Math.round(x * 3), s, 9) - .5) * jag]);
+        }
+        return points;
+      };
+      const fillRidge = (points, color, bottom = H) => {
+        ctx.beginPath(); ctx.moveTo(-2, bottom);
+        for (const point of points) ctx.lineTo(...point);
+        ctx.lineTo(W + 2, bottom); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      };
+      const forest = (y, height, color, density, s) => {
+        ctx.fillStyle = color;
+        for (let x = -2; x < W + 2; x += density) {
+          const h = height * (.6 + hash(Math.round(x * 7), s, 5) * .6), yy = y + (hash(Math.round(x * 5), s, 6) - .5) * 2;
+          ctx.beginPath(); ctx.moveTo(x, yy - h); ctx.lineTo(x + h * .28, yy); ctx.lineTo(x - h * .28, yy); ctx.closePath(); ctx.fill();
+        }
+        rect(-2, y - .2, W + 4, H - y + .4, color);
+      };
+      const sky = ctx.createLinearGradient(0, 0, 0, H * .6);
+      sky.addColorStop(0, theme === "panorama-hut" ? "#3d6fb5" : "#2f6fc1");
+      sky.addColorStop(1, theme === "panorama-lake" ? "#c9dcef" : "#a9c9ea");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      for (let i = 0; i < 5; i++) {
+        ctx.fillStyle = "rgba(255,255,255,.55)";
+        ctx.beginPath(); ctx.ellipse(hash(i, 1, seed) * W, 6 + hash(i, 2, seed) * 10, 10 + hash(i, 3, seed) * 18, 1.6 + hash(i, 4, seed) * 2, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      const far = ridge(H * .42, 9, 3.5, seed);
+      fillRidge(far, "#9aa7b8");
+      // Sunlit dolomite walls with snow in the gullies.
+      const rock = ridge(H * .52, 13, 6, seed + 1, .9);
+      fillRidge(rock, theme === "panorama-hut" ? "#b98a5f" : "#a99a8c");
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(-2, H); for (const point of rock) ctx.lineTo(...point); ctx.lineTo(W + 2, H); ctx.closePath(); ctx.clip();
+      for (let i = 0; i < 70; i++) {
+        const x = hash(i, 5, seed) * W, top = H * .2 + hash(i, 6, seed) * H * .3;
+        rect(x, top, .5 + hash(i, 7, seed) * 1.2, 6 + hash(i, 8, seed) * 12, i % 3 ? "rgba(70,58,50,.35)" : "rgba(245,245,250,.55)");
+      }
+      ctx.restore();
+      forest(H * .7, 7, "#2f4a2c", 1.3, seed + 2);
+      if (theme === "panorama-lake") {
+        // Mirror the peaks in a calm lake.
+        const water = ctx.createLinearGradient(0, H * .72, 0, H);
+        water.addColorStop(0, "#5f7f96"); water.addColorStop(1, "#1f3243");
+        ctx.fillStyle = water; ctx.fillRect(0, H * .72, W, H * .28);
+        ctx.save(); ctx.globalAlpha = .45; ctx.translate(0, H * 1.44); ctx.scale(1, -1);
+        fillRidge(rock, "#a99a8c", H * .72); ctx.restore();
+        for (let i = 0; i < 26; i++) rect(hash(i, 9, seed) * W, H * .75 + hash(i, 10, seed) * H * .23, 4 + hash(i, 11, seed) * 10, .3, "rgba(230,240,248,.35)");
+        forest(H * .735, 3.5, "#243a24", 1, seed + 3);
+      } else {
+        const meadow = ctx.createLinearGradient(0, H * .72, 0, H);
+        meadow.addColorStop(0, theme === "panorama-hut" ? "#8c8a3a" : "#5f7a34"); meadow.addColorStop(1, "#30461f");
+        ctx.fillStyle = meadow; ctx.fillRect(0, H * .76, W, H * .24);
+        forest(H * .9, 9, "#203520", 1.6, seed + 4);
+      }
+      if (theme === "panorama-waterfall") {
+        // A white fall plunging over a mossy rock band on the left.
+        rect(0, H * .25, W * .18, H * .75, "#33402a");
+        const fall = ctx.createLinearGradient(W * .07, 0, W * .13, 0);
+        fall.addColorStop(0, "rgba(255,255,255,0)"); fall.addColorStop(.5, "rgba(250,252,255,.95)"); fall.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.fillStyle = fall; ctx.fillRect(W * .06, H * .22, W * .08, H * .78);
+        ctx.fillStyle = "rgba(235,242,248,.6)"; ctx.beginPath(); ctx.ellipse(W * .1, H * .95, W * .09, H * .1, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      if (theme === "panorama-hut") {
+        // Wooden alpine hut and golden larches in autumn light.
+        rect(W * .3, H * .66, 14, 8, "#7a4b2a"); rect(W * .3, H * .66 + 4, 14, .6, "#4e2f1a");
+        ctx.fillStyle = "#5a3a26"; ctx.beginPath(); ctx.moveTo(W * .3 - 1.5, H * .66); ctx.lineTo(W * .3 + 7, H * .66 - 5); ctx.lineTo(W * .3 + 15.5, H * .66); ctx.closePath(); ctx.fill();
+        for (const [x, y] of [[3, 1.5], [6.5, 3.5], [10, 1.5]]) rect(W * .3 + x, H * .66 + y, 1.6, 1.8, "#e9d9a8");
+        for (let i = 0; i < 9; i++) {
+          const x = W * .5 + i * 7 + hash(i, 12, seed) * 4, h = 14 + hash(i, 13, seed) * 10, y = H * .78;
+          ctx.fillStyle = i % 2 ? "#d48a1f" : "#e6a23a";
+          ctx.beginPath(); ctx.moveTo(x, y - h); ctx.lineTo(x + h * .26, y); ctx.lineTo(x - h * .26, y); ctx.closePath(); ctx.fill();
+        }
+      }
+      text("", W / 2, H - 2, 2, "#fff");
+      for (let i = 1; i < 3; i++) rect(W * i / 3 - .15, 0, .3, H, "rgba(20,20,20,.25)");
+    } else if (theme === "cards-straps" || theme === "cards-cleaning" || theme === "cards-coopph") {
+      // A row of retail packs as they hang on the pegboard: strap boxes, cleaning blister cards, glove boxes.
+      ctx.fillStyle = "rgba(0,0,0,0)";
+      const count = theme === "cards-coopph" ? 8 : theme === "cards-straps" ? 8 : 10, gap = W * .012, w = (W - gap * (count + 1)) / count;
+      rect(0, 0, W, H, theme === "cards-coopph" ? "#c9cbcd" : "#b4b6b8");
+      for (let i = 0; i < count; i++) {
+        const x = gap + i * (w + gap), r = hash(i, 1, theme.length * 37);
+        if (theme === "cards-straps") {
+          rect(x, 0, w, H, "#f1f0ec"); rect(x, 0, w, H * .12, "#d9d6cf");
+          text(r > .5 ? "slide" : "slide lite", x + w / 2, H * .07, H * .06, "#3a3a3a", "600", w * .9);
+          const strap = ["#5a4636", "#2b3440", "#6e2a2a", "#3c4a3a", "#7a6a55", "#1e1f22"][i % 6];
+          ctx.fillStyle = "#c9c4ba"; ctx.fillRect(x + w * .18, H * .2, w * .64, H * .7);
+          ctx.fillStyle = strap; ctx.beginPath(); ctx.moveTo(x + w * .35, H * .22); ctx.lineTo(x + w * .55, H * .22); ctx.lineTo(x + w * .62, H * .88); ctx.lineTo(x + w * .42, H * .88); ctx.closePath(); ctx.fill();
+          rect(x + w * .3, H * .5, w * .4, H * .05, "#9a9a9a");
+        } else if (theme === "cards-cleaning") {
+          const brand = ["#0f5aa8", "#c8102e", "#0f5aa8", "#ffffff", "#c8102e"][i % 5];
+          rect(x, H * .05, w, H * .9, "#f5f6f8"); rect(x, H * .05, w, H * .22, brand);
+          text(brand === "#c8102e" ? "C" : "hama", x + w / 2, H * .16, H * .1, brand === "#ffffff" ? "#0f5aa8" : "#ffffff", "800", w * .8);
+          circle(x + w / 2, H * .58, Math.min(w, H) * .26, ["#1b1c1f", "#2b2d30", "#3a3d42"][i % 3]);
+          circle(x + w / 2, H * .58, Math.min(w, H) * .13, "#6a6e75");
+        } else {
+          rect(x, H * .08, w, H * .84, "#e9eaec");
+          ctx.fillStyle = "#cfd2d6"; for (let k = 0; k < 6; k++) ctx.fillRect(x + w * .1, H * (.3 + k * .1), w * .8, H * .03);
+          text("COOPH", x + w / 2, H * .2, H * .1, "#2a2b2e", "800", w * .8);
+          rect(x + w * .1, H * .78, w * .8, H * .08, ["#d9c7a3", "#a9c1cf", "#c9a9a9", "#b7c9a9"][i % 4]);
+        }
+      }
+    } else if (theme === "pack-tripod" || theme === "pack-hama") {
+      // Hanging packs of phone tripods and mini tripods: printed box with a product photo and brand band.
+      const hama = theme === "pack-hama";
+      rect(0, 0, W, H, hama ? "#1366b3" : "#f4f4f2");
+      rect(W * .38, 0, W * .24, H * .08, hama ? "#0b4d8a" : "#d8d8d4");
+      rect(0, H * .1, W, H * .12, hama ? "#ffffff" : "#c8102e");
+      text(hama ? "hama" : "Manfrotto", W / 2, H * .16, H * .07, hama ? "#1366b3" : "#ffffff", "800", W * .9);
+      rect(W * .12, H * .3, W * .76, H * .52, hama ? "#e9f1f8" : "#ffffff");
+      ctx.strokeStyle = "#16171a"; ctx.lineWidth = W * .05;
+      ctx.beginPath(); ctx.moveTo(W * .5, H * .4); ctx.lineTo(W * .3, H * .78); ctx.moveTo(W * .5, H * .4); ctx.lineTo(W * .7, H * .78); ctx.moveTo(W * .5, H * .4); ctx.lineTo(W * .5, H * .8); ctx.stroke();
+      rect(W * .36, H * .32, W * .28, H * .1, "#16171a");
+      text(hama ? "Mini-Stativ" : "PIXI", W / 2, H * .9, H * .06, hama ? "#ffffff" : "#16171a", "700", W * .9);
     }
     ctx.restore();
     return true;

@@ -175,8 +175,15 @@ test('a remembered arrangement restores pushed furniture and the staff door, and
   assert.equal(fresh.staffDoor.opening, true);
   assert.equal(fresh.staffDoor.moving, false);
   const other = Scene.create();
-  assert.equal(Scene.applyLayout(other, { version: 1, movables: { [plotter.id]: [0, -3], 'customer-stand-canon': ['x', 1] } }), true);
+  assert.equal(snapshot.version, 2);
+  assert.equal(Scene.applyLayout(other, { version: 2, movables: { [plotter.id]: [0, -3], 'customer-stand-canon': ['x', 1] } }), true);
   assert.ok(other.movables.every(item => item.offset[0] === 0 && item.offset[1] === 0), 'into the wall or malformed: skipped');
+  // Version 1 offsets belong to the old floor plan: they are dropped, the door states are kept.
+  const older = Scene.create();
+  assert.equal(Scene.applyLayout(older, { version: 1, movables: { [plotter.id]: [0, .4] }, staffDoorOpen: true, doors: { cellar: true } }), true);
+  assert.ok(older.movables.every(item => item.offset[0] === 0 && item.offset[1] === 0));
+  assert.equal(older.staffDoor.opening, true);
+  assert.equal(older.doors.find(item => item.id === 'cellar').opening, true);
   assert.equal(Scene.applyLayout(other, { version: 99 }), false);
   assert.equal(Scene.applyLayout(other, null), false);
 });
@@ -235,14 +242,14 @@ test('the corner right of the staff door follows the interior photographs', () =
 
 test('the Tab floor plan lists walls, openings and furniture with their stored positions', () => {
   const scene = Scene.create(), plan = Scene.floorPlan(scene);
-  assert.ok(Math.abs(plan.area - Scene.polygonArea(scene.footprint)) < .01 && plan.area > 300 && plan.area < 420);
+  assert.ok(Math.abs(plan.area - Scene.polygonArea(scene.footprint)) < .01 && plan.area > 280 && plan.area < 300);
   const names = plan.items.map(item => item.name);
   for (const name of ['Stativwand', 'Glasvitrinen', 'DJI-Insel', 'Kassa', 'Werbeständer', 'Canon imagePROGRAF PRO-2000']) assert.ok(names.includes(name), name);
   assert.equal(plan.items.filter(item => item.movable).length, 5);
   assert.equal(plan.entrance.width, scene.entrance.width);
   assert.equal(plan.staffDoor.open, false);
   // A pushed plotter and an opened staff door show up in the plan.
-  Scene.applyLayout(scene, { version: 1, movables: { 'canon-pro-2000-1': [0, 1.2] }, staffDoorOpen: true });
+  Scene.applyLayout(scene, { version: 2, movables: { 'canon-pro-2000-1': [0, 1.2] }, staffDoorOpen: true });
   const moved = Scene.floorPlan(scene), plotter = moved.items.find(item => item.id === 'canon-pro-2000-1');
   assert.ok(Math.abs(plotter.minZ - plan.items.find(item => item.id === 'canon-pro-2000-1').minZ - 1.2) < 1e-9);
   assert.equal(moved.staffDoor.open, true);
@@ -310,4 +317,69 @@ test('the sketched WC block holds a cellar stair, two WCs and two basin lobbies 
     assert.ok(themes.has(theme), theme);
   }
   assert.ok(scene.movables.some(item => item.kind === 'magazine-rack'));
+});
+
+test('the new south wall shortens the shop while the stair runs on beneath it', () => {
+  const scene = Scene.create(), plan = Scene.floorPlan(scene), { shopEnd, thickness } = scene.tenancy;
+  assert.ok(Math.abs(shopEnd - 9.55) < 1e-9);
+  assert.ok(scene.footprint.every(([, z]) => z <= shopEnd + 1e-9));
+  assert.deepEqual(scene.partition.from[1], shopEnd);
+  // Pegboard with passport station and the cellar door stay where they were; the WC block ends at the new wall.
+  assert.ok(plan.items.some(item => item.kind === 'pegboard' && Math.abs(item.minX - 15.13) < .01 && Math.abs(item.maxZ - 5.1) < .01));
+  const cellar = scene.doors.find(item => item.id === 'cellar').hinge;
+  assert.ok(Math.abs(cellar[0] - 15) < .01 && Math.abs(cellar[1] - 5.065) < .01);
+  assert.ok(Math.abs(Scene.washroom.z1 - (shopEnd - thickness)) < 1e-9);
+  for (const room of plan.rooms) assert.ok(room.maxZ <= shopEnd - thickness + 1e-9, room.name);
+  // The stair keeps its length: its lower treads lie beyond the new wall and are drawn dashed.
+  assert.equal(plan.stairs.end, Scene.washroom.z1);
+  assert.ok(plan.stairs.treads.some(z => z > plan.stairs.end));
+  assert.equal(plan.shopEnd, shopEnd);
+  // The glass front with the sliding door moved north with the shorter facade.
+  const [low, high] = scene.entrance.storefront;
+  assert.ok(high < shopEnd && low > 1.86);
+  assert.ok(scene.entrance.center[1] - scene.entrance.width / 2 >= low - 1e-9 && scene.entrance.center[1] + scene.entrance.width / 2 <= high + 1e-9);
+});
+
+test('a pegboard partition with sales goods and a silver base deck divides hardware from the Fotowelt', () => {
+  const scene = Scene.create(), plan = Scene.floorPlan(scene), wall = Scene.salesWall;
+  assert.deepEqual(plan.salesWall.segments, wall.segments.map(pair => [...pair]));
+  assert.equal(plan.salesWall.deckHeight, .15);
+  const walls = plan.items.filter(item => item.kind === 'sales-wall'), decks = plan.items.filter(item => item.kind === 'base-deck');
+  assert.equal(walls.length, 2);
+  assert.equal(decks.length, 2);
+  for (const item of [...walls, ...decks]) assert.ok(Scene.contains(item.minX + .01, item.minZ + .01) && Scene.contains(item.maxX - .01, item.maxZ - .01));
+  // Decks lie on the hardware side in front of the pegboard; nobody walks through the wall or onto the deck.
+  for (const [a, b] of wall.decks) {
+    const x = (a + b) / 2;
+    assert.equal(Scene.blocked(scene, x, wall.z), true);
+    assert.equal(Scene.blocked(scene, x, wall.z - wall.thickness / 2 - wall.deckDepth / 2), true);
+  }
+  // The gap between the segments is the passage into the Fotowelt.
+  const gap = (wall.segments[0][1] + wall.segments[1][0]) / 2;
+  assert.equal(Scene.blocked(scene, gap, wall.z), false);
+  // Goods on the pegboard: retail cards, tripod packs and panorama prints above.
+  const materials = new Set([...scene.surfaces.map(surface => surface.material), ...scene.labels.map(label => label.theme)]);
+  for (const name of ['cards-straps', 'cards-cleaning', 'cards-coopph', 'pack-tripod', 'panorama-waterfall']) assert.ok(materials.has(name), name);
+  // Both plotters stand in the Fotowelt, south of the partition, inside the shop.
+  for (const printer of scene.equipment) {
+    const [x, , z] = printer.position;
+    assert.ok(z > wall.z + wall.thickness / 2 && z + printer.dimensions.depth < scene.tenancy.shopEnd - scene.tenancy.thickness, printer.id);
+    assert.ok(x > 18.66 && x + printer.dimensions.width < 40);
+  }
+});
+
+test('the E prompt names what the key does and hides the key while a door swings', () => {
+  const { interactionPrompt } = require('../public/branch-webgl');
+  const names = { plotter: 'Plotter', 'magazine-rack': 'Prospektständer' };
+  assert.equal(interactionPrompt({}), null);
+  assert.deepEqual(interactionPrompt({ door: { name: 'WC-Vorraum', opening: false, moving: false } }), { key: 'E', text: 'WC-Vorraum öffnen' });
+  assert.deepEqual(interactionPrompt({ door: { name: 'Kellertür', opening: true, moving: false } }), { key: 'E', text: 'Kellertür schließen' });
+  assert.equal(interactionPrompt({ door: { name: 'WC', opening: true, moving: true } }).key, null);
+  assert.match(interactionPrompt({ door: { name: 'WC', opening: true, moving: true }, waiting: true }).text, /Platz/);
+  assert.deepEqual(interactionPrompt({ nearby: { kind: 'magazine-rack' }, names }), { key: 'E', text: 'Prospektständer verschieben' });
+  assert.deepEqual(interactionPrompt({ carried: { kind: 'plotter' }, nearby: { kind: 'plotter' }, names }), { key: 'E', text: 'Plotter abstellen' });
+  // The prompt is built from DOM nodes only, never from markup strings.
+  const source = require('node:fs').readFileSync(require.resolve('../public/branch-webgl'), 'utf8');
+  assert.match(source, /className = 'branch-webgl-prompt'/);
+  assert.doesNotMatch(source, /innerHTML|insertAdjacentHTML|outerHTML/);
 });
