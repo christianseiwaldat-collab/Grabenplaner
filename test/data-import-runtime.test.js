@@ -119,8 +119,31 @@ test('Productive Block 1: reader rejects unexpected schema and file type and awa
   await assert.rejects(readTradeFotoFullSource({buffer:Buffer.alloc(4096),kind:'cash',send:()=>{}}),code('IMPORT_SOURCE_FORMAT_INVALID'));
   const factory=readerFactory('cash'),reader=factory();reader.getTableNames=()=>[];
   await assert.rejects(readTradeFotoFullSource({buffer:sourceBuffer(),kind:'cash',readerFactory:()=>reader,send:()=>{}}),code('IMPORT_SOURCE_TABLE_MISSING'));
-  reader.getTableNames=()=>[...definitions('cash').map(d=>d.name),'UnreviewedBusinessTable'];
-  await assert.rejects(readTradeFotoFullSource({buffer:sourceBuffer(),kind:'cash',readerFactory:()=>reader,send:()=>{}}),code('IMPORT_SOURCE_TABLE_UNCLASSIFIED'));
+});
+
+test('reader skips and reports additive source tables and columns but still rejects changed known columns',async()=>{
+  const name=definitions('cash')[0].name,known=definitions('cash')[0].columns;
+  const variant=change=>()=>{const reader=readerFactory('cash')();const getTable=reader.getTable;
+    return {...reader,getTableNames:()=>[...definitions('cash').map(d=>d.name),...(change.tables||[])],getTable:table=>{const original=getTable(table);
+      return table===name&&change.columns?{...original,getColumns:()=>change.columns(original.getColumns())}:original;}};};
+  const read=async change=>{const messages=[],requested=[];
+    await readTradeFotoFullSource({buffer:sourceBuffer(),kind:'cash',readerFactory:()=>{const reader=variant(change)();const getTable=reader.getTable;
+      return {...reader,getTable:table=>{const original=getTable(table);return {...original,getData:options=>{requested.push(...options.columns);return original.getData(options);}};}};},send:async m=>{messages.push(m);}});
+    return {manifest:messages[0],requested};};
+  assert.equal((await read({})).manifest.sourceAdditions,null);
+  const added=await read({tables:['NewSourceTable'],columns:columns=>[...columns,{name:'NewFlag',type:'boolean'}]});
+  assert.deepEqual(added.manifest.sourceAdditions,{tables:['NewSourceTable'],columns:[{table:name,columns:['NewFlag']}]});
+  assert.ok(added.manifest.excludedTableNames.includes('NewSourceTable'));
+  assert.ok(!added.requested.includes('NewFlag'));
+  assert.deepEqual((await read({columns:columns=>[{name:'Inserted',type:'text'},...columns]})).manifest.sourceAdditions,{tables:[],columns:[{table:name,columns:['Inserted']}]});
+  for(const columns of [
+    list=>list.slice(1),
+    list=>[list[1],list[0],...list.slice(2)],
+    list=>[{...list[0],type:list[0].type==='text'?'long':'text'},...list.slice(1)],
+    list=>[{...list[0],name:list[0].name+'_renamed'},...list.slice(1)],
+    list=>[...list,{...list[0]}],
+  ])await assert.rejects(read({columns}),code('IMPORT_SOURCE_SCHEMA_CHANGED'));
+  assert.ok(known.length>1);
 });
 
 // Native PostgreSQL runtime fixture for the release checks that previously ran
