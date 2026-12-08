@@ -46,7 +46,7 @@ function fixture(t) {
     put(path.join(target, "pnpm-lock.yaml"), "synthetic frozen lock: no installation or package execution\n");
     put(path.join(target, MSAL), fs.readFileSync(path.join(ROOT, "test-support/runtime-v6/reviewed-azure__msal-node@5.4.0.patch")));
     const globPatch = "lib/vendor-patches/glob@7.2.3.patch";
-    put(path.join(target, globPatch), fs.readFileSync(path.join(ROOT, globPatch)));
+    put(path.join(target, globPatch), fs.readFileSync(path.join(ROOT, "test-support/runtime-v6/reviewed-glob@7.2.3.patch")));
   }
   put(path.join(oldRoot, "pnpm-workspace.yaml"), fs.readFileSync(FIXTURE));
   put(path.join(candidateRoot, "pnpm-workspace.yaml"), fs.readFileSync(QUALIFIED_WORKSPACE));

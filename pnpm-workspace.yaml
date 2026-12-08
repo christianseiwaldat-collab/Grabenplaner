@@ -15,12 +15,14 @@ overrides:
   # Native parser/encoder fixes and platform SBOM; qualify PDF/OCR before release.
   'pdfjs-dist>@napi-rs/canvas': 1.0.13
   brace-expansion: 5.0.12
-  # GHSA-g3hv-75wg-m249: qualify the ExcelJS glob/ZIP consumers against the fixed API.
-  minimatch: 11.0.8
+  # GHSA-g3hv-75wg-m249, GHSA-3924-r96c-gp9w: qualify the ExcelJS glob/ZIP consumers against the fixed API.
+  minimatch: 11.0.10
+  # GHSA-c6wh-w8c3-cv3g and GHSA-2756-j7rr-9464: ExcelJS has no release with fixed archive dependencies.
+  'archiver-utils>glob': 14.0.7
+  'exceljs>unzipper': 0.12.5
   proxy-addr: 2.0.8
   qs: 6.16.1
   uuid: 11.1.1
 
 patchedDependencies:
   brace-expansion@5.0.12: lib/vendor-patches/brace-expansion@5.0.12.patch
-  glob@7.2.3: lib/vendor-patches/glob@7.2.3.patch

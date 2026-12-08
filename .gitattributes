@@ -61,6 +61,7 @@ test-support/runtime-v6/qualified-e4d8139-pnpm-workspace.yaml text eol=lf
 test-support/runtime-v6/qualified-e4d8139-package.json text eol=lf
 test-support/runtime-v6/qualified-e4d8139-pnpm-lock.yaml text eol=lf
 test-support/runtime-v6/reviewed-azure__msal-node@5.4.0.patch text eol=lf whitespace=-blank-at-eol
+test-support/runtime-v6/reviewed-glob@7.2.3.patch text eol=lf whitespace=-blank-at-eol
 scripts/security/fixtures/license-extra-sources/** -text -whitespace
 scripts/security/fixtures/bsd-compat-headers/** -text -whitespace
 # Exact verifier build inputs retain pinned upstream and own compiler bytes.
