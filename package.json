@@ -1,6 +1,6 @@
 {
   "name": "grabenplaner",
-  "version": "0.92.109-beta",
+  "version": "0.92.110-beta",
   "private": true,
   "description": "Web-App zur Erstellung und zum PDF-Export von Wochendienstplänen",
   "main": "server.js",
@@ -27,8 +27,8 @@
     "exceljs": "4.4.0",
     "express": "^5.1.0",
     "htmlparser2": "12.0.0",
-    "mdb-reader": "3.2.0",
-    "nodemailer": "10.6.1",
+    "mdb-reader": "3.2.2",
+    "nodemailer": "10.6.3",
     "pdfjs-dist": "6.2.108",
     "pdfkit": "^0.21.0",
     "pg": "8.22.0",

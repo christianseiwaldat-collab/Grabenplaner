@@ -1,5 +1,5 @@
 {
-  "name": "Grabenplaner v0.92.109 Codespaces",
+  "name": "Grabenplaner v0.92.110 Codespaces",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {

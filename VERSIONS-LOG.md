@@ -1,6 +1,14 @@
 # Versionsstatus
 
-## v0.92.109 Beta · Quellstand
+## v0.92.110 Beta · Quellstand
+
+Das Rechtemanagement in den Einstellungen zeigt seine Bereiche als normale Karten statt als verstreute Fenster. Alle Einstellungen haben einheitliche Schriftgrößen und Abstände; die Kopfzeile mit „Einstellungen speichern“ läuft beim Scrollen mit.
+
+Die WebGL-Ansicht der Filiale Grabenweg zeigt die Außenfassade nach aktuellen Fotos, mit dem Eingang weiter links. Der Innenraum ist um DJI-Bereich, Vitrinen, Stativwand, Fotowelt, WC-Block und Kellerabgang ergänzt. Tab öffnet einen Grundriss. Mit E lassen sich Türen bedienen sowie Kundenstopper und Plotter verschieben.
+
+Abhängigkeiten sind aktualisiert: bekannte Sicherheitslücken in den Archivpaketen von ExcelJS sind behoben (minimatch 11.0.10, glob 14.0.7, unzipper 0.12.5), dazu pdfkit 0.21.0, nodemailer 10.6.3 und mdb-reader 3.2.2.
+
+Enthält den bisherigen Quellstand v0.92.109 Beta.
 
 Die Liste der Google-Drive-Sicherungen in der Administration liest das Sicherungsarchiv, ohne es zu sperren. Bricht die Liste bei langsamer Verbindung ab, bleibt keine Sperre mehr zurück, die die nächtliche Archivprüfung blockiert.
 
