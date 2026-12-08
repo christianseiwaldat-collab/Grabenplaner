@@ -118,7 +118,7 @@ function dependencyFixture(t) {
     fs.writeFileSync(path.join(directory, "pnpm-lock.yaml"), "frozen fixture bytes\n");
     fs.writeFileSync(path.join(directory, "pnpm-workspace.yaml"), "allowBuilds:\n  sharp: true\noverrides:\n  qs: 6.16.1\npatchedDependencies:\n");
     const relative = "lib/vendor-patches/glob@7.2.3.patch";
-    fs.mkdirSync(path.dirname(path.join(directory,relative)),{recursive:true}); fs.copyFileSync(path.join(root,relative),path.join(directory,relative));
+    fs.mkdirSync(path.dirname(path.join(directory,relative)),{recursive:true}); fs.copyFileSync(path.join(root,"test-support/runtime-v6/reviewed-glob@7.2.3.patch"),path.join(directory,relative));
   }
   fs.mkdirSync(path.join(oldRoot, "node_modules/pg"), { recursive: true }); fs.writeFileSync(path.join(oldRoot, "node_modules/pg/index.js"), "module.exports={};\n");
   return { oldRoot, candidateRoot };
@@ -199,7 +199,7 @@ function addReviewedMinimatch(root) {
   fs.writeFileSync(workspace,fs.readFileSync(workspace,"utf8").replace("overrides:\n","overrides:\n  minimatch: 11.0.3\n")
     .replace("patchedDependencies:\n","patchedDependencies:\n  glob@7.2.3: lib/vendor-patches/glob@7.2.3.patch\n"));
   const relative = "lib/vendor-patches/glob@7.2.3.patch", file = path.join(root,relative);
-  fs.mkdirSync(path.dirname(file),{recursive:true}); fs.copyFileSync(path.join(__dirname,"..",relative),file);
+  fs.mkdirSync(path.dirname(file),{recursive:true}); fs.copyFileSync(path.join(__dirname,"..","test-support/runtime-v6/reviewed-glob@7.2.3.patch"),file);
   return {workspace,patch:file};
 }
 test("Core6 permits the exact repaired matcher pair and retains it on later transitions", t => {
