@@ -74,5 +74,5 @@ test('one white 2008 faces the aisle in the first occupied bay with its wheels a
   assert.ok(Math.abs(bottom - grade) < .025 && tyres.size === 4);
   assert.equal(Scene.blocked(scene, cx, cz), true);
   assert.equal(Scene.blocked(scene, bay.maxX + 1, cz), false);
-  assert.equal(Scene.blocked(scene, cx, 6.15), false, 'customer entrance stays clear');
+  assert.equal(Scene.blocked(scene, cx, Scene.entrance.center[1]), false, 'customer entrance stays clear');
 });

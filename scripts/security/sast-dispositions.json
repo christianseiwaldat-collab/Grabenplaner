@@ -29468,7 +29468,7 @@
       "classification": "reviewed_false_positive",
       "priority": "P2",
       "reason": "The map sink receives authored SVG/HTML. Shop and road names and addresses pass esc; coordinates, widths, positions and colors come from the imported static map-data module and fixed lookup tables. Attribution URLs are fixed HTTPS constants. It does not interpolate fetched or caller-provided markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory.",
-      "reviewer": "Claude (renewal by continuity of the 2026-11-18 review by Codex; finding span, source and context bytes unchanged; approved by repository owner 2026-12-03)",
+      "reviewer": "Claude (rebinding of the test/branch-webgl.test.js context after the Fil18 facade change; finding span, source and map data unchanged; approved by repository owner 2026-12-08)",
       "reviewedOn": "2026-12-03",
       "expiresOn": "2027-01-02",
       "context": [
@@ -29492,12 +29492,12 @@
         },
         {
           "path": "test/branch-webgl.test.js",
-          "sha256": "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
+          "sha256": "84ea08ae0ec9af010d02f7e1c29bf5991bf18d8bd9bf7a9ea6b889ea5eae60a1",
           "sha256Variants": [
-            "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
-            "0ac94b48470a13c3a4cef61123c8b895aee4eb12c11a0f42f905f14c70a1601b"
+            "84ea08ae0ec9af010d02f7e1c29bf5991bf18d8bd9bf7a9ea6b889ea5eae60a1",
+            "72498c329de2866577df6d7597317ee3a0d534d1283825f5cf229eb8998c2f97"
           ],
-          "reason": "Re-reviewed the updated Fil18 test context. The map markup, attribution, geometry and fallback assertions remain, and the static data and escaped map sink are byte-identical."
+          "reason": "Re-reviewed the updated Fil18 test context. Only facade, entrance, partition and plotter assertions changed; the map markup, attribution and fallback assertions remain, and the static data and escaped map sink are byte-identical."
         }
       ]
     },
@@ -29521,7 +29521,7 @@
       "classification": "reviewed_false_positive",
       "priority": "P2",
       "reason": "The map sink receives authored SVG/HTML. Shop and road names and addresses pass esc; coordinates, widths, positions and colors come from the imported static map-data module and fixed lookup tables. Attribution URLs are fixed HTTPS constants. It does not interpolate fetched or caller-provided markup. Technical review by Codex on 2026-11-18; exact scanner coordinates and complete source/context hashes only. No path or rule waiver, no human approval claimed, and a complete final-head scan remains mandatory.",
-      "reviewer": "Claude (renewal by continuity of the 2026-11-18 review by Codex; finding span, source and context bytes unchanged; approved by repository owner 2026-12-03)",
+      "reviewer": "Claude (rebinding of the test/branch-webgl.test.js context after the Fil18 facade change; finding span, source and map data unchanged; approved by repository owner 2026-12-08)",
       "reviewedOn": "2026-12-03",
       "expiresOn": "2027-01-02",
       "context": [
@@ -29545,12 +29545,12 @@
         },
         {
           "path": "test/branch-webgl.test.js",
-          "sha256": "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
+          "sha256": "84ea08ae0ec9af010d02f7e1c29bf5991bf18d8bd9bf7a9ea6b889ea5eae60a1",
           "sha256Variants": [
-            "387f65969691f60454b8f6ad69ca79ed0f7044f07f2211b850a2f1bdaaddf3e7",
-            "0ac94b48470a13c3a4cef61123c8b895aee4eb12c11a0f42f905f14c70a1601b"
+            "84ea08ae0ec9af010d02f7e1c29bf5991bf18d8bd9bf7a9ea6b889ea5eae60a1",
+            "72498c329de2866577df6d7597317ee3a0d534d1283825f5cf229eb8998c2f97"
           ],
-          "reason": "Re-reviewed the updated Fil18 test context. The map markup, attribution, geometry and fallback assertions remain, and the static data and escaped map sink are byte-identical."
+          "reason": "Re-reviewed the updated Fil18 test context. Only facade, entrance, partition and plotter assertions changed; the map markup, attribution and fallback assertions remain, and the static data and escaped map sink are byte-identical."
         }
       ]
     },
