@@ -172,27 +172,23 @@ bleibt erhalten; nur exakt nachweislich reparierter Code würde als
 und Registry-Meldungen bleiben blockierend. `advisoryExceptions` bleibt leer.
 Alle Registrierungen laufen nach höchstens 30 Tagen ab.
 
-Für GHSA-g3hv-75wg-m249 sowie GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75 und
-GHSA-c859-jr93-m5j4 verwendet der gesamte aktuelle ExcelJS-Abhängigkeitsgraph
-`minimatch@11.0.8`. Diese Version weist `**/..`-Vervielfachung oberhalb von
-`braceExpandMax` mit einem `RangeError` ab, statt die Mustermenge stillschweigend
-zu kürzen; die begrenzte Optimierungsregression prüft genau dieses Verhalten. Der alte `glob@7.2.3`-Aufrufer benötigt dazu einen auf sechs
-Zeilen begrenzten Adapter: `Matcher.pattern` und `Matcher.test()` ersetzen die
-frühere RegExp-interne Darstellung in beiden Dateisuchern. Die Prüfung bindet
-Originaltarball-SRI, Patch, beide Dateien, vollständigen Paketbaum, Lizenz und
-Regressionstest an exakte Prüfsummen; eine abweichende Matcher-Version wird
-abgewiesen. Die Sicherheitskorrektur und ihre Grenzen stammen unverändert aus
-minimatch; der Adapter unterdrückt keinen Befund. Positive und negative Tests
-decken alle vier ExcelJS-Pfade, Dateiauswahl, ZIP, beide Excel-Schreibweisen,
-Importgrenzen sowie die begrenzte Optimierungsregression ab. Sie laufen auch im
-Linux-Job mit der minimal unterstützten Node-Version 22.13.0.
+`exceljs@4.4.0` ist die letzte Version und bringt selbst keine korrigierten
+Archivabhängigkeiten mit. Deshalb ersetzen Overrides in `pnpm-workspace.yaml` drei Pakete:
+`minimatch@11.0.10` (GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw, GHSA-hqmv-qgp3-jx75,
+GHSA-c859-jr93-m5j4, GHSA-3924-r96c-gp9w), `glob@14.0.7` unter `archiver-utils`
+(GHSA-c6wh-w8c3-cv3g) und `unzipper@0.12.5` (GHSA-2756-j7rr-9464). `unzipper` 0.12 benötigt
+`fstream` und `rimraf` nicht mehr; damit ist `glob@7.2.3` samt Kompatibilitätspatch entfallen
+und `compatibilityPatches` leer. `verify-patch.cjs` weist jede andere installierte Version auf
+diesen Pfaden ab. `archiver-utils` ruft nur `glob.sync` auf, das `glob` 14 weiterhin anbietet.
 
-`minimatch@11.0.8` und dessen Abhängigkeit
-`@isaacs/nonrecursive-glob-match@1.1.0` liefern jeweils `LICENSE.md` mit
-`BlueOak-1.0.0`; diese Lizenzdateien bleiben im installierten Paket erhalten.
-`glob@7.2.3` behält seine unveränderte ISC-Lizenzdatei. Der vollständige SBOM-Lauf
-erfasst die tatsächlich eingefrorenen Versionen; der Lizenznachweis erfolgt
-separat über die Metadaten und Lizenzdateien der integritätsgeprüften
+minimatch weist `**/..`-Vervielfachung oberhalb von `braceExpandMax` mit einem `RangeError`
+ab; die begrenzte Optimierungsregression prüft genau dieses Verhalten. Die Tests decken alle
+ExcelJS-Pfade, Dateiauswahl, ZIP, Excel-Schreiben und -Lesen, Importgrenzen und die drei neuen
+Meldungen ab. Sie laufen auch im Linux-Job mit der minimal unterstützten Node-Version 22.13.0.
+
+Die Patchbytes von `glob@7.2.3` liegen für die Vorgängertests der Core-6-Brücke unter
+`test-support/runtime-v6/`. Der SBOM-Lauf erfasst die eingefrorenen Versionen; der
+Lizenznachweis erfolgt separat über die Metadaten und Lizenzdateien der integritätsgeprüften
 Herstellerarchive, da der Lockfile-Katalog keine Lizenzfelder liefert.
 
 ## Lokale Ausführung und Ergebnisse

@@ -9,41 +9,8 @@ function consumer(...chain) {
 }
 const excel = consumer("exceljs"), archiver = consumer("exceljs", "archiver");
 const utils = consumer("exceljs", "archiver", "archiver-utils");
-const glob = utils("glob");
-const {checkGlobCompatibilityPolicy} = require("../scripts/security/verify-patch.cjs");
-const registered = require("../scripts/security/patch-policy.json");
-function policyFixture() {
-  const policy = { ...registered.compatibilityPatches[0], reviewedOn: "2026-10-31", expiresOn: "2026-11-30" };
-  const policies = [registered,...registered.securityBackports,policy];
-  return {policy, context:{patchHash:policy.patchSha256,packageJsonHash:policy.packageJsonSha256,licenseHash:policy.licenseSha256,
-    treeHash:policy.installedTreeSha256,fileCount:policy.installedFileCount,regressionHash:policy.regressionTestSha256,
-    installedHashes:Object.fromEntries(Object.entries(policy.installedFiles).map(([file,hashes]) => [file,hashes.afterSha256])),
-    minimatchVersion:policy.minimatchVersion,registeredPolicies:policies,
-    workspace: "patchedDependencies:\n" + policies.map(p => `  '${p.package}@${p.version}': ${p.patch}\n`).join(""),
-    lock: "patchedDependencies:\n" + policies.map(p => `  '${p.package}@${p.version}': ${p.patchSha256}\n`).join("")
-      + `\npackages:\n  glob@7.2.3:\n    resolution: {integrity: ${policy.originalTarballIntegrity}}\n\nsnapshots:\n`,
-  }};
-}
-test("glob compatibility approval is bounded and never waives an advisory", () => {
-  const {policy,context} = policyFixture();
-  assert.doesNotThrow(() => checkGlobCompatibilityPolicy(policy,context,new Date("2026-10-31")));
-  for (const date of ["2026-10-30","2026-12-01"]) assert.throws(() => checkGlobCompatibilityPolicy(policy,context,new Date(date)));
-  assert.throws(() => checkGlobCompatibilityPolicy({...policy,advisoryExceptions:["GHSA-fixture"]},context,new Date("2026-10-31")));
-});
-for (const key of ["patchHash","packageJsonHash","licenseHash","treeHash","fileCount","regressionHash","minimatchVersion","workspace","lock"]) {
-  test(`glob compatibility approval rejects ${key} drift`, () => {
-    const {policy,context} = policyFixture();
-    context[key] = key === "workspace" || key === "lock" ? context[key].replace("glob@7.2.3", "glob@7.2.4") : context[key] + "changed";
-    assert.throws(() => checkGlobCompatibilityPolicy(policy,context,new Date("2026-10-31")));
-  });
-}
-test("glob compatibility approval rejects changed or missing patched files", () => {
-  const {policy,context} = policyFixture();
-  context.installedHashes["glob.js"] = policy.installedFiles["glob.js"].beforeSha256;
-  assert.throws(() => checkGlobCompatibilityPolicy(policy,context,new Date("2026-10-31")));
-  delete context.installedHashes["sync.js"];
-  assert.throws(() => checkGlobCompatibilityPolicy(policy,context,new Date("2026-10-31")));
-});
+const glob = utils("glob"), minimatch = consumer("exceljs", "archiver", "archiver-utils", "glob")("minimatch");
+const {EXCELJS_OVERRIDES} = require("../scripts/security/verify-patch.cjs");
 function fixture(t) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "gp-glob-compat-"));
   t.after(() => fs.rmSync(root, { recursive:true, force:true }));
@@ -53,15 +20,18 @@ function fixture(t) {
   return root;
 }
 const normalize = entries => entries.map(entry => entry.replaceAll("\\", "/")).sort();
-test("all four ExcelJS dependency paths resolve the fixed minimatch", () => {
-  for (const chain of [
-    ["exceljs","archiver","archiver-utils","glob"],
-    ["exceljs","archiver","zip-stream","archiver-utils","glob"],
-    ["exceljs","unzipper","fstream","rimraf","glob"],
-    ["exceljs","archiver","readdir-glob"],
-  ]) assert.equal(consumer(...chain)("minimatch/package.json").version, "11.0.8");
+test("every ExcelJS archive path resolves its reviewed override", () => {
+  for (const {chain, package: name, version} of EXCELJS_OVERRIDES)
+    assert.equal(consumer(...chain)(name + "/package.json").version, version, [...chain, name].join(">"));
 });
-test("sync and callback glob preserve matching, exclusions, dotfiles and nonmatches", async t => {
+test("the lockfile keeps exactly one fixed version and no retired archive dependency", () => {
+  const lock = fs.readFileSync(path.resolve(__dirname, "../pnpm-lock.yaml"), "utf8").replaceAll("\r\n", "\n");
+  const packages = lock.split("\npackages:\n")[1].split("\nsnapshots:\n")[0];
+  const versions = name => [...packages.matchAll(/^  '?((?:@[^/\s]+\/)?[^\s@']+)@([^\s:']+)'?:$/gm)].filter(match => match[1] === name).map(match => match[2]);
+  assert.deepEqual(versions("glob"), ["14.0.7"]); assert.deepEqual(versions("minimatch"), ["11.0.10"]); assert.deepEqual(versions("unzipper"), ["0.12.5"]);
+  for (const name of ["fstream", "rimraf", "inflight"]) assert.deepEqual(versions(name), [], name);
+});
+test("sync and promise glob preserve matching, exclusions, dotfiles and nonmatches", async t => {
   const cwd = fixture(t);
   for (const [pattern, options, expected] of [
     ["*.txt", {}, ["a.txt"]],
@@ -76,7 +46,7 @@ test("sync and callback glob preserve matching, exclusions, dotfiles and nonmatc
   ]) {
     const opts = {cwd, ...options};
     assert.deepEqual(normalize(glob.sync(pattern, opts)), expected.sort(), pattern);
-    const found = await new Promise((resolve,reject) => glob(pattern,opts,(error,files) => error ? reject(error) : resolve(files)));
+    const found = await glob.glob(pattern,opts);
     assert.deepEqual(normalize(found), expected.sort(), pattern);
   }
   assert.equal(glob.hasMagic("*.txt"), true); assert.equal(glob.hasMagic("a.txt"), false);
@@ -92,15 +62,35 @@ test("archive glob selects only requested files and preserves their contents", a
   assert.deepEqual(archive.files.map(file => file.path).sort(), ["a.txt","sub/c.txt","sub/nested/d.txt"]);
   for (const file of archive.files) assert.equal((await file.buffer()).toString(), file.path);
 });
-test("legacy rimraf wildcard removes only selected synthetic files", async t => {
-  const cwd = fixture(t), rimraf = consumer("exceljs","unzipper","fstream")("rimraf");
-  rimraf.sync(path.join(cwd, "*.txt").replaceAll("\\", "/"));
-  assert.equal(fs.existsSync(path.join(cwd,"a.txt")), false);
-  assert.equal(fs.existsSync(path.join(cwd,".hidden.txt")), true);
-  await new Promise((resolve,reject) => rimraf(path.join(cwd,"sub","*.txt").replaceAll("\\", "/"),error => error ? reject(error) : resolve()));
-  assert.equal(fs.existsSync(path.join(cwd,"sub/c.txt")), false);
-  assert.equal(fs.existsSync(path.join(cwd,"sub/nested/d.txt")), true);
-  assert.equal(fs.existsSync(path.join(cwd,"b.csv")), true);
+test("GHSA-3924-r96c-gp9w: smuggled matcher options cannot change a later unrelated match", () => {
+  const pattern = "gp-proto-" + process.pid + ".txt", file = pattern.toUpperCase();
+  minimatch.minimatch(file, pattern, JSON.parse('{"__proto__":{"nocase":true}}'));
+  assert.equal(minimatch.minimatch(file, pattern), false);
+});
+test("GHSA-c6wh-w8c3-cv3g: an absolute ignore stays effective below a root containing braces", t => {
+  const cwd = path.join(fixture(t), "{7,8}"); fs.mkdirSync(cwd);
+  for (const name of ["keep.log", "skip.log"]) fs.writeFileSync(path.join(cwd, name), name);
+  assert.deepEqual(normalize(glob.sync("/*.log", {root:cwd, cwd, ignore:["/skip.log"]})).map(file => path.posix.basename(file)), ["keep.log"]);
+});
+test("GHSA-2756-j7rr-9464: extraction never writes into a sibling directory sharing the prefix", async t => {
+  const cwd = fixture(t), destination = path.join(cwd, "dest"), zip = excel("archiver")("zip"), chunks = [];
+  zip.on("data", chunk => chunks.push(chunk));
+  const ended = new Promise((resolve,reject) => { zip.on("end",resolve); zip.on("error",reject); });
+  const placeholder = "xx/dest-evil/escaped.txt";
+  zip.append("escaped", {name:placeholder}); zip.append("kept", {name:"kept.txt"});
+  await zip.finalize(); await ended;
+  // archiver sanitizes names, so the traversal is written into the finished archive bytes.
+  const bytes = Buffer.concat(chunks); let replaced = 0;
+  for (let at = bytes.indexOf(placeholder); at >= 0; at = bytes.indexOf(placeholder, at + 1)) { bytes.write("..", at); replaced++; }
+  assert.equal(replaced, 2);
+  const unzipper = excel("unzipper");
+  await (await unzipper.Open.buffer(bytes)).extract({path:destination}).catch(() => {});
+  await new Promise(resolve => {
+    const extract = unzipper.Extract({path:destination});
+    extract.on("close", resolve); extract.on("error", resolve); extract.end(bytes);
+  });
+  assert.equal(fs.existsSync(path.join(cwd, "dest-evil")), false);
+  assert.equal(fs.readFileSync(path.join(destination, "kept.txt"), "utf8"), "kept");
 });
 test("application XLSX export and import retain values, types and formula protection", async () => {
   const {createXlsxBuffer,inspectTabularBuffer} = require("../lib/tabular-data");
@@ -118,6 +108,14 @@ test("streaming Excel writer retains ZIP compatibility", async t => {
   const sheet = writer.addWorksheet("Test"); sheet.addRow(["Prüfung",42]).commit(); await writer.commit();
   const read = new ExcelJS.Workbook(); await read.xlsx.readFile(filename);
   assert.equal(read.getWorksheet("Test").getCell("B1").value,42);
+});
+test("streaming Excel reader works with the replaced unzipper", async t => {
+  const cwd = fixture(t), filename = path.join(cwd,"read.xlsx"), ExcelJS = require("exceljs"), book = new ExcelJS.Workbook();
+  const sheet = book.addWorksheet("Test"); for (let row = 1; row <= 500; row++) sheet.addRow(["Prüfung " + row, row]);
+  await book.xlsx.writeFile(filename);
+  const rows = [];
+  for await (const worksheet of new ExcelJS.stream.xlsx.WorkbookReader(filename)) for await (const row of worksheet) rows.push([row.getCell(1).value, row.getCell(2).value]);
+  assert.equal(rows.length, 500); assert.deepEqual(rows[499], ["Prüfung 500", 500]);
 });
 test("XLSX rejects malformed, traversing, encrypted and oversized archives before decoding", async () => {
   const {inspectTabularBuffer,createXlsxBuffer} = require("../lib/tabular-data");
