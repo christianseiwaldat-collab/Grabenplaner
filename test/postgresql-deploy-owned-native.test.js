@@ -15,6 +15,7 @@ test('native isolated PostgreSQL preserves owned rows and FKs while excluding on
   const { Client, Pool } = require('pg');
   const { createPairedSnapshot } = require('../lib/persistence/postgresql/operations/paired-backup');
   const { verifyPairBundle } = require('../lib/persistence/postgresql/operations/paired-bundle');
+  const { DUMP_COMPRESSION } = require('../lib/persistence/postgresql/operations/runtime');
   const { captureCheckpoint, verifyCheckpoint } = require('../lib/persistence/postgresql/operations/paired-checkpoint');
   const { excludedTableDataArguments } = require('../lib/persistence/postgresql/operations/deploy-data-policy');
   const { salesPlan } = require('../lib/persistence/postgresql/operations/owned-recovery');
@@ -129,7 +130,7 @@ test('native isolated PostgreSQL preserves owned rows and FKs while excluding on
       return { restore: await captureCheckpoint(client, domain, { excludedTables: domain === 'sales' ? recovery.salesPlan.excludedTables : [] }) };
     },
     async runDump({ domain, database, snapshotId, targetFile }) {
-      tool('pg_dump', ['--format=custom', '--compress=gzip:1', '--snapshot=' + snapshotId, '--role=gp_native_' + domain + '_owner', '--dbname=' + database, '--file=' + targetFile,
+      tool('pg_dump', ['--format=custom', DUMP_COMPRESSION, '--snapshot=' + snapshotId, '--role=gp_native_' + domain + '_owner', '--dbname=' + database, '--file=' + targetFile,
         ...(domain === 'sales' ? excludedTableDataArguments(recovery.salesPlan) : [])]);
     },
     async captureRecoveryFiles({ directory }) {
@@ -142,7 +143,12 @@ test('native isolated PostgreSQL preserves owned rows and FKs while excluding on
   const sealed = await createPairedSnapshot(options), verified = await verifyPairBundle(sealed.bundle, sealed.commitMarker, { scope: 'deploy-owned' });
   assert.equal(sealed.providerId, 'postgresql-deploy-owned'); assert.equal(verified.manifest.recovery.fullRecovery, false);
   await assert.rejects(verifyPairBundle(sealed.bundle, sealed.commitMarker), /PG_PAIR_MARKER/);
-  for (const domain of ['core', 'sales']) tool('pg_restore', ['--exit-on-error', '--single-transaction', '--dbname=restored_' + domain, path.join(sealed.bundle, domain + '.dump')]);
+  for (const domain of ['core', 'sales']) {
+    // The productive compression must be what these dumps really contain, and must restore.
+    tool('pg_restore', ['--list', path.join(sealed.bundle, domain + '.dump')]);
+    assert.match(fs.readFileSync(path.join(root, 'tool-' + toolNumber + '.out'), 'utf8'), /Compression: zstd/);
+    tool('pg_restore', ['--exit-on-error', '--single-transaction', '--dbname=restored_' + domain, path.join(sealed.bundle, domain + '.dump')]);
+  }
   const restoredCore = await connect('restored_core'), restoredSales = await connect('restored_sales');
   assert.deepEqual((await restoredCore.query("SELECT id::text,encode(payload,'hex') AS payload FROM gp.native_core_settings ORDER BY id")).rows, originalCore);
   for (const [index, sql] of ownQueries.entries()) assert.deepEqual((await restoredSales.query(sql)).rows, originalOwned[index]);
