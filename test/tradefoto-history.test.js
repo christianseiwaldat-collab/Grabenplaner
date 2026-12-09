@@ -63,7 +63,7 @@ test('History retains the 43 original tables, 21 Bestell profiles and six limite
   assert.equal(H.TRADEFOTO_HISTORY_PROFILES.length, 70);
   assert.equal(H.TRADEFOTO_HISTORY_METADATA.tables.filter(t=>!t.sourceFile).length,43);
   const B=require('../lib/tradefoto-bestell/profiles');
-  for(const table of B.metadata.tables.filter(t=>t.included)) assert.equal(H.profileFor('trade',table.name),B.profileFor(table.name));
+  for(const table of B.metadata.tables.filter(t=>t.included)) assert.equal(H.profilesFor('trade',table.name).at(-1),B.profileFor(table.name));
   assert.deepEqual(H.profileFor('cash', 'Umsatz_KASSE').keyFields, ['Bonnr', 'Filialid', 'Kassenid', 'Bondatum']);
   assert.deepEqual(H.profileFor('cash', 'Umsatz_Kasse_Details').keyFields, ['RepID']);
   for (const name of ['Tagesbericht', 'KassenJournal_Details']) assert.deepEqual(H.profileFor('cash', name).keyFields, ['_source_snapshot_sha256', '_source_row']);

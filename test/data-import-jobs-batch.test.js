@@ -14,7 +14,7 @@ async function fixture(t){
   verificationRequest:async()=>null,attachIndependentCountProof:async()=>{throw new Error('unexpected');},
   reserve:async(get,{buffer,kind,fileName})=>{const user=await get(),id=crypto.createHash('sha256').update(user.employeeNumber).update(kind).update(buffer).digest('hex');
    if(!sources.has(id))sources.set(id,{id,kind,fileName:fileName||null,status:'queued',complete:false,activationEnabled:true,revision:1,applied:0,tables:[]});return structuredClone(sources.get(id));},
-  upload:async(get,{kind})=>{await get();const s=byKind(kind);state.log.push('read:'+kind);s.complete=true;s.status='reviewing';return structuredClone(s);},
+  upload:async(get,{kind})=>{await get();const s=byKind(kind);state.log.push('read:'+kind);s.complete=true;s.status='reviewing';if(state.gates[kind])s.tables=[{name:'T',run:{gates:state.gates[kind]}}];return structuredClone(s);},
   sourceOperation:async(get,id,action)=>{
    const user=await get(),s=sources.get(id);if(!s)throw new C.DataImportError('IMPORT_SOURCE_NOT_FOUND',404);
    if(action==='review'){state.log.push('review:'+s.kind);s.status='ready';s.revision++;s.tables=state.gates[s.kind]?[{name:'T',run:{gates:state.gates[s.kind]}}]:[];}
@@ -54,20 +54,20 @@ test('a batch takes over reviewed sources in dependency order and reports once w
  assert.deepEqual(f.state.events[0].results.map(r=>[r.kind,r.outcome,r.code]),[['trade','completed',null],['bestell','completed',null],['weum','completed',null]]);
 });
 
-test('a source that is still being read takes over by itself after its review and survives a restart',async t=>{
+test('a source that is still being read takes over by itself without a separate preview review and survives a restart',async t=>{
  const f=await fixture(t);
  const trade=await f.upload('trade'),bestell=await f.upload('bestell');
  const result=await f.queue.enqueueBatch(f.getSession,{sourceIds:[bestell.id,trade.id]});
  assert.deepEqual(result.items.map(i=>[i.kind,i.queued,i.after]),[['trade',true,'review'],['bestell',true,'review']]);
  assert.equal((await f.queue.overlay(f.byKind('trade'))).background.batch.autoApply,true);
  await f.queue.tick();
- assert.deepEqual(f.state.log,['read:trade','review:trade']);
+ assert.deepEqual(f.state.log,['read:trade']);
  const stored=await f.store.read(trade.id);
  assert.equal(stored.operation,'apply');assert.equal(stored.status,'queued');assert.equal(stored.blob,null);assert.equal(stored.auto,undefined);
  assert.equal(stored.requestedRevision,f.byKind('trade').revision);
  await f.queue.stop();f.make();
  assert.deepEqual(await f.settleAll(),[]);
- assert.deepEqual(f.state.log,['read:trade','review:trade','apply:trade','apply:trade','read:bestell','review:bestell','apply:bestell','apply:bestell']);
+ assert.deepEqual(f.state.log,['read:trade','apply:trade','apply:trade','read:bestell','apply:bestell','apply:bestell']);
  assert.deepEqual(f.state.events.map(e=>e.type),['finished']);
  assert.deepEqual(f.state.events[0].results.map(r=>r.kind+':'+r.outcome),['trade:completed','bestell:completed']);
 });
@@ -89,7 +89,7 @@ test('an open source decision stops only that member and is reported immediately
  await f.queue.enqueueBatch(f.getSession,{sourceIds:[trade.id,weum.id]});
  const jobs=await f.settleAll();
  assert.deepEqual(jobs.map(j=>[j.kind,j.status,j.error]),[['trade','failed','IMPORT_DECISION_GATE']]);
- assert.deepEqual(f.state.log,['read:trade','review:trade','read:weum','review:weum','apply:weum','apply:weum']);
+ assert.deepEqual(f.state.log,['read:trade','review:trade','read:weum','apply:weum','apply:weum']);
  assert.deepEqual(f.state.events.map(e=>e.type),['failed','finished']);
  assert.deepEqual(f.state.events[0],{type:'failed',owner:'synthetic',batchId:f.state.events[0].batchId,kind:'trade',code:'IMPORT_DECISION_GATE',remaining:['weum']});
  assert.deepEqual(f.state.events[1].results.map(r=>[r.kind,r.outcome,r.code]),[['trade','failed','IMPORT_DECISION_GATE'],['weum','completed',null]]);
