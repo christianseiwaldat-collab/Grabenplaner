@@ -49,7 +49,8 @@ if (require.main === module) {
       const config = R.loadConfiguration('/etc/grabenplaner/postgresql-operations.json');
       const state = require('../../../lib/persistence/postgresql/operations/status').readStatus(config.binding);
       const age = Date.now() - Date.parse(state.acceptedAt);
-      if (!state.available || !['preparing', 'failed'].includes(state.state) || !Number.isFinite(age) || age < 0 || age > 1800000) throw new Error();
+      // 45 minutes: longer than LIFECYCLE_REQUEST_MS, so an interrupted long backup still restarts the app.
+      if (!state.available || !['preparing', 'failed'].includes(state.state) || !Number.isFinite(age) || age < 0 || age > 2700000) throw new Error();
     } catch { process.exitCode = 1; }
   } else if (process.platform !== "linux" || process.getuid() !== 0 || process.argv.length !== 6) process.exitCode = 1;
   else (first === 'verify' ? verifyResult(file, third) : publish(first, action, third, file))
