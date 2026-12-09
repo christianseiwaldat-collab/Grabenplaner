@@ -31956,7 +31956,7 @@
       "classification": "reviewed_false_positive",
       "priority": "P2",
       "reason": "The root-only recovery helper loads the fixed PostgreSQL runtime configuration reader module below its approved local application root. The updater supplies the protected installed package directory and an updater-sealed candidate directory after package and dependency verification. No network request, database value, archive manifest field or Restic response chooses the module path. Each require has a constant suffix and runs from the trusted operator invocation.",
-      "reviewer": "Claude (renewal by continuity of the 2026-11-20 review by Codex; finding span, source and context bytes unchanged; approved by repository owner 2026-12-03)",
+      "reviewer": "Claude (rebinding of the operations/runtime.js context after the dump compression change; finding span, source and loadConfiguration unchanged; approved by repository owner 2026-12-09)",
       "reviewedOn": "2026-12-03",
       "expiresOn": "2027-01-02",
       "context": [
@@ -31971,12 +31971,12 @@
         },
         {
           "path": "lib/persistence/postgresql/operations/runtime.js",
-          "sha256": "f6038e84af8e65e971c86abf52b99cbe13f6e4da7d30f1d1edd11be303143d97",
+          "sha256": "9b766b56f3e329003ae9b8144e0f9376bbc1e9ed743c1d99b631cc038101ddc2",
           "sha256Variants": [
-            "6dfbc4265f72af9b678e190e17d46d65b8ea53f462709c2e46e91f26e7b74717",
-            "f6038e84af8e65e971c86abf52b99cbe13f6e4da7d30f1d1edd11be303143d97"
+            "9b766b56f3e329003ae9b8144e0f9376bbc1e9ed743c1d99b631cc038101ddc2",
+            "af8fee2da76cf3810d23218d35868243676da5fc2b8e5d16adfb0c26e7214dd2"
           ],
-          "reason": "Exact fixed module loaded from the protected deployed application package."
+          "reason": "Exact fixed module loaded from the protected deployed application package. Rebound 2026-12-09 for PR #144: only the pg_dump compression changed (gzip:1 to zstd:1, as a named export); loadConfiguration, the only function this finding uses, is byte-identical."
         },
         {
           "path": "server-tools/linux/core-drive-recovery.sh",
