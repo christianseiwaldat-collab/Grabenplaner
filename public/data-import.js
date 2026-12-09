@@ -4,6 +4,7 @@
   const progressUI=typeof module==='object'&&module.exports?require('./data-import-progress'):globalThis.GrabenplanerImportProgress;
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const archiveErrorMessages={
+    IMPORT_SOURCE_ARTICLE_KEYS_RENUMBERED:'Diese Trade-Datei führt Artikel bereits unter der EAN statt der bisherigen Artikelnummer. Zum Schutz von Artikelkatalog und Historie wurde nichts eingelesen; der GP muss zuerst auf die neue Nummerierung umgestellt werden.',
     IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED:'Die für diesen Auftrag hinterlegte Wiederherstellungsdatei fehlt. Bitte dieselbe Access-Datei erneut hochladen und danach „Übernehmen“ wählen. Die bereits eingelesenen GP-Daten bleiben erhalten.',
     IMPORT_SOURCE_ARCHIVE_FULL:'Die Ablage für noch nicht übernommene Access-Dateien ist voll. Bitte einen nicht benötigten Import endgültig löschen oder einen geprüften Import übernehmen.',
     IMPORT_SOURCE_ARCHIVE_INVALID:'Die gespeicherte Wiederherstellungsdatei konnte nicht geprüft werden. Bitte die Verwaltung verständigen. Die bereits bestätigten GP-Daten bleiben erhalten.',
@@ -102,6 +103,23 @@
     if(!items.length)return '<p>Noch keine eigenen Datenbankimporte.</p>';
     return `<div class="data-import-scroll data-import-source-table" tabindex="0" role="region" aria-label="Datenquellen und Datenstand"><table><caption>Datenquellen · Details mit Klick auf den Namen</caption><thead><tr><th scope="col">Datenquelle</th><th scope="col">Datenstand</th></tr></thead><tbody>${items.map(s=>`<tr${s.id===selectedId?' class="is-selected"':''}><th scope="row"><button type="button" data-i-source="${escape(s.id)}"${s.id===selectedId?' aria-current="true"':''}>${escape(sourceFileName(s))}</button><small>${escape(sourceStateLabel(s))}${s.uploadFileAvailable?' · Access-Datei noch vorhanden':''}</small>${!s.fileName?'<small>Bei älteren Importen ohne Originalnamen wird der Dateityp angezeigt.</small>':''}</th><td>${contentDate(s)}</td></tr>`).join('')}</tbody></table></div>`;
   }
+  // A source can join a batch while it is still being read or reviewed.
+  const batchable=(source,context={})=>!!source&&!!context.batchEnabled&&!!context.projection?.apply&&!source.retirement&&!source.cashPublication?.active
+    &&!['applied','reverting','reverted','deleting'].includes(source.status)&&!(source.background?.phase==='applying'&&['queued','reading','reviewing','retrying'].includes(source.background.status));
+  const batchCodeText={IMPORT_DECISION_GATE:'braucht zuerst Ihre Entscheidung zur Quellenprüfung',IMPORT_ALREADY_APPLIED:'ist bereits übernommen',IMPORT_NOT_ACTIVATED:'ist für die Übernahme nicht freigegeben',
+    IMPORT_SOURCE_INCOMPLETE:'ist noch nicht vollständig eingelesen',IMPORT_STATE_CONFLICT:'lässt in diesem Status keine Übernahme zu',IMPORT_SOURCE_BUSY:'wird gerade anders bearbeitet'};
+  function batchMessage(result,catalog) {
+    const name=item=>catalog.find(def=>def.kind===item.kind)?.fileName||sourceLabel(item.kind);
+    const queued=result.items.filter(item=>item.queued),skipped=result.items.filter(item=>!item.queued);
+    return [queued.length?`Automatische Übernahme gestartet: ${queued.map(name).join(', ')}. Der Server arbeitet selbstständig weiter; Sie können den GP schließen.`:'Keine Datenbank konnte für die Übernahme eingeplant werden.',
+      ...skipped.map(item=>`${name(item)} ${batchCodeText[item.code]||'konnte nicht eingeplant werden ('+item.code+')'}.`)].join(' ');
+  }
+  // New tables and columns of the source system are reported, never read.
+  function renderSourceAdditions(source) {
+    const additions=source.sourceAdditions;if(!additions)return '';
+    const parts=[...(additions.tables?.length?[`neue Tabellen: ${additions.tables.map(escape).join(', ')}`]:[]),...(additions.columns||[]).map(entry=>`${escape(entry.table)}: ${entry.columns.map(escape).join(', ')}`)];
+    return parts.length?`<p class="data-import-note"><strong>Neu im Quellsystem, nicht übernommen:</strong> ${parts.join(' · ')}. Bekannte Tabellen und Spalten wurden unverändert geprüft.</p>`:'';
+  }
   const defaultCatalog=[['trade','Trade_Daten.accdb'],['cash','Kassen_Umsätze.accdb'],['bestell','Trade_DatenBestell.accdb']].map(([kind,fileName])=>({kind,fileName,purpose:sourceLabel(kind),group:'recommended',available:true}));
   const fileSelectionIssue=(name,kind,catalog=defaultCatalog)=>{
     const known=catalog.find(source=>typeof source.fileName==='string'&&source.fileName.toLowerCase()===name.toLowerCase());
@@ -116,10 +134,12 @@
       return `<div class="data-import-scroll data-import-catalog-table" tabindex="0" role="region" aria-label="${escape(caption)}"><table><caption>${escape(caption)}</caption><thead><tr><th scope="col">Datenbank</th><th scope="col">Datenstand</th><th scope="col">Hochgeladen am</th><th scope="col">Status</th><th scope="col">Aktion</th></tr></thead><tbody>${sources.map(def=>{
         const source=latest.get(def.kind),enabled=def.available&&context.available&&context.projection?.prepare;
         const status=source?sourceStateLabel(source):def.group==='local'?'Lokal behalten':!def.available?'Noch nicht angebunden':complete?'Noch nicht hochgeladen':'Ältere Importe noch ungeprüft';
-        return `<tr${source?.id===selectedId&&source?' class="is-selected"':''}><th scope="row">${source?`<button type="button" class="data-import-source-link" data-i-source="${escape(source.id)}"${source.id===selectedId?' aria-current="true"':''}>${escape(def.fileName)}</button>`:`<strong>${escape(def.fileName)}</strong>`}<small>${escape(def.purpose||'')}</small>${source?.fileName&&source.fileName!==def.fileName?`<small>Datei: ${escape(source.fileName)}</small>`:''}</th><td>${source?contentDate(source):'–'}</td><td>${source?`<time datetime="${escape(source.createdAt)}">${escape(dateTime(source.createdAt))}</time>`:'–'}</td><td><span class="data-import-state">${escape(status)}</span></td><td>${def.available?`<button type="button" data-i-upload="${escape(def.kind)}" aria-label="${escape(def.fileName)} hochladen" ${enabled?'':'disabled'}>Hochladen</button>${!context.projection?.prepare?'<small>Uploadrecht erforderlich</small>':!context.available?'<small>Import derzeit nicht verfügbar</small>':''}`:`<small>${def.group==='local'?'Kein Upload vorgesehen':def.group==='optional'?'Bei Bedarf ergänzen':'Anbindung vorgesehen'}</small>`}</td></tr>`;
+        return `<tr${source?.id===selectedId&&source?' class="is-selected"':''}><th scope="row">${source?`<button type="button" class="data-import-source-link" data-i-source="${escape(source.id)}"${source.id===selectedId?' aria-current="true"':''}>${escape(def.fileName)}</button>`:`<strong>${escape(def.fileName)}</strong>`}<small>${escape(def.purpose||'')}</small>${source?.fileName&&source.fileName!==def.fileName?`<small>Datei: ${escape(source.fileName)}</small>`:''}</th><td>${source?contentDate(source):'–'}</td><td>${source?`<time datetime="${escape(source.createdAt)}">${escape(dateTime(source.createdAt))}</time>`:'–'}</td><td><span class="data-import-state">${escape(status)}</span></td><td>${def.available?`<button type="button" data-i-upload="${escape(def.kind)}" aria-label="${escape(def.fileName)} hochladen" ${enabled?'':'disabled'}>Hochladen</button>${!context.projection?.prepare?'<small>Uploadrecht erforderlich</small>':!context.available?'<small>Import derzeit nicht verfügbar</small>':''}`:`<small>${def.group==='local'?'Kein Upload vorgesehen':def.group==='optional'?'Bei Bedarf ergänzen':'Anbindung vorgesehen'}</small>`}${batchable(source,context)?`<label><input type="checkbox" data-i-batch="${escape(def.kind)}"${context.batchSelection?.has(def.kind)?' checked':''}> Für gemeinsame Übernahme auswählen</label>`:''}</td></tr>`;
       }).join('')}</tbody></table></div>`;
     }
+    const chosen=catalog.filter(def=>context.batchSelection?.has(def.kind)&&batchable(latest.get(def.kind),context)).length;
     return table(catalog.filter(s=>s.group==='recommended'),'Datenbanken für den regelmäßigen Import')+
+      (context.batchEnabled&&context.projection?.apply?`<div class="data-import-actions" role="group" aria-label="Gemeinsame Übernahme"><button type="button" data-i-batch-start ${chosen?'':'disabled'}>Ausgewählte automatisch übernehmen${chosen?` (${number(chosen)})`:''}</button></div><p class="data-import-note">Die ausgewählten Datenbanken werden nacheinander übernommen, Stammdaten zuerst. Noch laufende Prüfungen werden abgewartet. Braucht eine Datenbank Ihre Entscheidung, laufen die übrigen weiter.</p>`:'')+
       (catalog.some(s=>s.group==='optional')?`<details class="data-import-other"><summary>Weitere Datenquellen bei Bedarf</summary>${table(catalog.filter(s=>s.group==='optional'),'Optionale Datenquellen')}</details>`:'')+
       (catalog.some(s=>s.group==='local')?`<details class="data-import-other"><summary>Lokal behalten · kein Import vorgesehen</summary><ul>${catalog.filter(s=>s.group==='local').map(s=>`<li><strong>${escape(s.fileName)}</strong><small>${escape(s.purpose)}</small></li>`).join('')}</ul></details>`:'')+
       (!complete?'<p class="data-import-note">Die Übersicht enthält die neuesten gefundenen Importe. Nicht gefundene Quellen können in älteren Importen liegen; bitte den Importverlauf prüfen.</p>':'');
@@ -157,6 +177,8 @@
         ${job.error?`<details><summary>Technischer Hinweis</summary><p>${escape(job.error)}</p></details>`:''}
         <div class="data-import-actions">${fileDeleted?'':['paused','failed'].includes(job.status)?`<button type="button" data-i-job="retry" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} fortsetzen</button>`:`<button type="button" data-i-job="pause" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} pausieren</button>`}</div>`
         :source.error?`<p role="status">Unterbrechung: ${escape(source.error)}. Bitte denselben Dateistand erneut auswählen; bereits geprüfte Pakete bleiben erhalten.</p>`:''}
+      ${source.background?.batch?`<p class="data-import-note" role="status">Teil einer gemeinsamen Übernahme${source.background.batch.autoApply?' · wird nach der Prüfung automatisch übernommen':''}${source.background.batch.notify?' · Verständigung per E-Mail':''}.</p>`:''}
+      ${renderSourceAdditions(source)}
       ${renderReviewSummary(source,projection.pendingAction,projection.uncertainApply)}
       ${renderIssues(source,projection)}
       ${renderSourceAdmission(source,projection)}
@@ -184,7 +206,7 @@
   function mount(root,{api,rawApi,confirmAction=message=>globalThis.confirm(message)}) {
     const body=root.querySelector('[data-import-body]');
     let disposed=false,generation=0,controller=null,timer=null,context=null,selected=null,cursor=null,sourcePage={},working=false,pendingAction=null,unconfirmedCashSource=null,logState=null,publicationView=null,uploadPolicySave=null;
-    const progressTracker=progressUI.createTracker();let issueView=null;
+    const progressTracker=progressUI.createTracker();let issueView=null,overviewItems=[];
     const el=name=>body.querySelector(`[data-i="${name}"]`);
     const containers=[];
     for(let node=root.parentElement;node;node=node.parentElement) if(node.matches?.('.view,.settings-section,details')) containers.push(node);
@@ -265,7 +287,10 @@
         if(overviewElement) {
           const opened=Array.from(overviewElement.querySelectorAll('details')).map(d=>d.open);
           const focused=globalThis.document?.activeElement,attribute=overviewElement.contains(focused)&&['data-i-upload','data-i-source'].find(a=>focused.hasAttribute(a)),value=attribute&&focused.getAttribute(attribute);
-          overviewElement.innerHTML=renderOverview(overview?.items||result.items,selected?.id,context,overview?.complete!==false);
+          overviewItems=overview?.items||result.items;
+          const kinds=new Set(overviewItems.filter(source=>batchable(source,context)).map(source=>source.kind));
+          for(const kind of [...context.batchSelection])if(!kinds.has(kind))context.batchSelection.delete(kind);
+          overviewElement.innerHTML=renderOverview(overviewItems,selected?.id,context,overview?.complete!==false);
           Array.from(overviewElement.querySelectorAll('details')).forEach((d,i)=>{d.open=!!opened[i];});
           if(attribute)Array.from(overviewElement.querySelectorAll('button')).find(b=>!b.disabled&&b.getAttribute(attribute)===value)?.focus({preventScroll:true});
         }
@@ -292,8 +317,8 @@
     async function load() {
       if(disposed||!visible())return;cancel();const ticket=generation;controller=new AbortController();body.textContent='Importanbindung wird geprüft …';
       try {
-        context=await request('/api/data-import/context');if(disposed||ticket!==generation)return;issueView=null;
-        body.innerHTML=`<div class="data-import-workspace"><div class="data-import-overview"><div class="data-import-overview-heading"><h3>Datenbanken und Aktualisierung</h3><button type="button" data-i-refresh>Aktualisieren</button></div><p class="data-import-note">Eigene Importstände · Datenstand: letztes fachliches Änderungs- oder Belegdatum in der Datei. Hochgeladen am: Eingang dieser Datei im GP. Der Status zeigt, ob die Daten bereits übernommen wurden.</p><div data-i="overview">${renderOverview([],null,context,false)}</div></div>
+        context=await request('/api/data-import/context');if(disposed||ticket!==generation)return;issueView=null;context.batchSelection=new Set();overviewItems=[];
+        body.innerHTML=`<div class="data-import-workspace"><div class="data-import-overview"><div class="data-import-overview-heading"><h3>Datenbanken und Aktualisierung</h3><button type="button" data-i-refresh>Aktualisieren</button></div><div class="data-import-actions" role="group" aria-label="Mehrere Dateien hochladen"><button type="button" data-i-multi ${!context.available||!context.projection.prepare?'disabled':''}>Mehrere Dateien auf einmal hochladen</button><input data-i="multi-file" type="file" accept=".accdb" multiple hidden>${context.batchEnabled&&context.projection.apply?'<label><input type="checkbox" data-i="multi-apply"> Nach der Prüfung automatisch übernehmen</label><label><input type="checkbox" data-i="batch-notify" checked> Per E-Mail verständigen</label>':''}</div><p class="data-import-note">Mehrfachauswahl: Die Dateien werden am Namen erkannt und nacheinander übertragen. Dateien mit Kennwort bitte einzeln über „Hochladen“ wählen.</p><p class="data-import-note">Eigene Importstände · Datenstand: letztes fachliches Änderungs- oder Belegdatum in der Datei. Hochgeladen am: Eingang dieser Datei im GP. Der Status zeigt, ob die Daten bereits übernommen wurden.</p><div data-i="overview">${renderOverview([],null,context,false)}</div></div>
           <section class="data-import-upload" data-i="upload" hidden aria-labelledby="dataImportUploadTitle"><h3 data-i="upload-title" id="dataImportUploadTitle">Datenbank hochladen</h3>
           <form data-i="form" class="data-import-form" autocomplete="off"><input type="hidden" data-i="kind" value="trade"><p class="data-import-note" data-i="kind-hint" id="dataImportSourceHint">${sourceLabel('trade')}</p>
           <label>ACCDB-Datei<input data-i="file" type="file" accept=".accdb" required aria-describedby="dataImportFileHint"><small id="dataImportFileHint">Maximal 512 MiB · alle Filialen und Zeiträume.</small></label><label>Dateikennwort (falls erforderlich)<input data-i="password" type="password" autocomplete="new-password" maxlength="256"></label>
@@ -412,6 +437,16 @@
           el('password').value='';el('file').value='';el('file-name').textContent='';el('upload').hidden=false;message('');
           el('upload').scrollIntoView?.({block:'nearest'});el('file').click();return;
         }
+        if(target.hasAttribute('data-i-multi')){if(working||!context.available||!context.projection?.prepare)return;el('multi-file').value='';el('multi-file').click();return;}
+        if(target.hasAttribute('data-i-batch-start')) {
+          const items=overviewItems.filter(source=>context.batchSelection.has(source.kind)&&batchable(source,context));
+          if(!items.length||working)return;
+          const names=items.map(source=>(context.sourceCatalog||defaultCatalog).find(def=>def.kind===source.kind)?.fileName||sourceFileName(source));
+          if(!confirmAction(`${names.join(', ')} jetzt gemeinsam übernehmen? Die Übernahme läuft auf dem Server selbstständig, Stammdaten zuerst. Offene Prüffälle einzelner Zeilen werden wie bei der Einzelübernahme zurückgestellt.`))return;
+          const result=await post('/api/data-import/batch',{sourceIds:items.map(source=>source.id),notify:el('batch-notify')?.checked!==false});
+          if(disposed||ticket!==generation)return;
+          context.batchSelection.clear();await refresh();message(batchMessage(result,context.sourceCatalog||defaultCatalog));return;
+        }
         if(target.hasAttribute('data-i-upload-cancel')) {
           const kind=el('kind').value;el('upload').hidden=true;el('file').value='';el('password').value='';el('file-name').textContent='';message('');
           body.querySelector(`[data-i-upload="${kind}"]`)?.focus();await refresh();return;
@@ -472,6 +507,36 @@
       }catch(error){if(!disposed&&ticket===generation){if(refreshErrors.has(error))showError(error);else message(error.status===408&&uploadStarted&&!uploadAccepted?'Die Dateiübertragung wurde wegen Zeitüberschreitung beendet (HTTP 408). Die Dateiauswahl bleibt erhalten. Bitte das Upload-Zeitlimit erhöhen und erneut hochladen.':error.message);}}
       finally{password='';if(!disposed&&ticket===generation){working=false;updateUploadTimeout();}}
     }
+    // Several files of one selection: recognized by name, sent one after
+    // another. The server starts reading only after the last one arrived.
+    async function uploadMany(files) {
+      if(working||!files.length)return;
+      const catalog=context.sourceCatalog||defaultCatalog,plan=[],problems=[];
+      for(const file of files) {
+        const known=catalog.find(def=>typeof def.fileName==='string'&&def.fileName.toLowerCase()===file.name.toLowerCase()),kind=known?.kind||kindForFile(file.name),def=catalog.find(entry=>entry.kind===kind&&entry.available);
+        if(!def)problems.push(`${file.name}: kein angebundener Import`);
+        else if(file.size<4096||file.size>context.maxBytes||!file.name.toLowerCase().endsWith('.accdb'))problems.push(`${file.name}: keine vollständige ACCDB-Datei bis 512 MiB`);
+        else if(plan.some(entry=>entry.def.kind===def.kind))problems.push(`${file.name}: ${def.fileName} ist doppelt ausgewählt`);
+        else plan.push({file,def});
+      }
+      if(problems.length||plan.length>catalog.filter(def=>def.available).length){message(`Nichts übertragen. ${problems.join(' · ')}`);return;}
+      plan.sort((a,b)=>catalog.indexOf(a.def)-catalog.indexOf(b.def));
+      const ticket=generation,autoApply=!!el('multi-apply')?.checked,notify=el('batch-notify')?.checked!==false,accepted=[];working=true;
+      try {
+        await saveUploadPolicy();if(disposed||ticket!==generation)return;
+        for(const [index,{file,def}] of plan.entries()) {
+          message(`Datei ${index+1} von ${plan.length}: ${def.fileName} wird geschützt übertragen …`);
+          const result=await request(`/api/data-import/upload/${def.kind}`,{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Import-Password':'','X-Import-File-Name':encodeURIComponent(file.name),...(index<plan.length-1?{'X-Import-More-Files':'1'}:{})},body:file});
+          if(disposed||ticket!==generation)return;accepted.push({id:result.id,kind:def.kind});
+        }
+        let text=`${plan.length} Dateien sicher angenommen. Der Server liest und prüft sie automatisch; Sie können den GP jetzt schließen.`;
+        if(autoApply){const result=await post('/api/data-import/batch',{sourceIds:accepted.map(entry=>entry.id),notify});if(disposed||ticket!==generation)return;text=`${plan.length} Dateien sicher angenommen. ${batchMessage(result,catalog)}`;}
+        working=false;sourcePage={};await refresh();message(text);
+      }catch(error){
+        if(!disposed&&ticket===generation){working=false;await refresh().catch(()=>{});
+          message(`${accepted.length} von ${plan.length} Dateien angenommen; diese werden weiter geprüft${autoApply&&accepted.length?', aber nicht automatisch übernommen':''}. Unterbrochen bei ${plan[accepted.length]?.def.fileName||'der gemeinsamen Übernahme'}: ${error.status===408?'Zeitüberschreitung bei der Übertragung (HTTP 408). Bitte das Upload-Zeitlimit erhöhen.':errorMessage(error)}`);}
+      }finally{if(!disposed&&ticket===generation){working=false;el('multi-file').value='';updateUploadTimeout();}}
+    }
     let wasVisible=false;
     const visibility=()=>{
       const next=visible();if(next===wasVisible)return;wasVisible=next;
@@ -484,6 +549,13 @@
         if(el('upload-timeout-status'))el('upload-timeout-status').textContent='';
         const ticket=generation;
         try{await saveUploadPolicy();}catch(error){if(!disposed&&ticket===generation)message(error.message);}
+        return;
+      }
+      if(event.target===el('multi-file')){cancel();controller=new AbortController();await uploadMany(Array.from(el('multi-file').files||[]));return;}
+      if(event.target.dataset?.iBatch) {
+        if(event.target.checked)context.batchSelection.add(event.target.dataset.iBatch);else context.batchSelection.delete(event.target.dataset.iBatch);
+        const start=body.querySelector('[data-i-batch-start]'),count=context.batchSelection.size;
+        if(start){start.disabled=!count;start.textContent=`Ausgewählte automatisch übernehmen${count?` (${number(count)})`:''}`;}
         return;
       }
       if(event.target===el('kind')) el('kind-hint').textContent=sourceLabel(el('kind').value);
@@ -507,5 +579,5 @@
     visibility();
     return {destroy(){disposed=true;cancel();publicationView?.destroy();observer?.disconnect();root.removeEventListener('toggle',visibility);body.removeEventListener('click',click);body.removeEventListener('submit',submit);body.removeEventListener('change',change);globalThis.document?.removeEventListener('visibilitychange',documentVisibility);body.replaceChildren();selected=null;logState=null;}};
   }
-  return {mount,renderSource,renderSources,renderOverview,contentDate,kindForFile,fileSelectionIssue,rowStatusText};
+  return {mount,renderSource,renderSources,renderOverview,contentDate,kindForFile,fileSelectionIssue,rowStatusText,batchable,batchMessage};
 }));

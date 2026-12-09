@@ -26480,6 +26480,25 @@ app.delete("/api/integrations/personnel-import/sessions/:id", (request, response
 
 // Source data is staged and reviewed before explicit, permission-checked apply.
 // Core mappings and cash publication remain distinct reviewed decisions.
+// Batch import outcome for the person who started it: only to their verified,
+// enabled personal address and only when the operator allowed this event.
+async function notifyDataImportOwner(event) {
+  let outcome = "delivered";
+  try {
+    if (!externalNotificationAdapter.canSendEvent("email", "data_import")) outcome = "event_unavailable";
+    else {
+      const target = await verifiedPersonalNotificationTarget(event.owner, "email", { requireEnabled: true });
+      if (!target) outcome = "verified_enabled_target_missing";
+      else await externalNotificationAdapter.sendDataImportNotice({ recipient: target.destination, event });
+    }
+  } catch (error) {
+    outcome = String(error?.code || "delivery_failed").slice(0, 120);
+  }
+  try {
+    (await auditPortal("system", "data-import.email", "data_import_batch", String(event?.batchId || ""),
+      JSON.stringify({ type: String(event?.type || ""), outcome })));
+  } catch {}
+}
 const dataImportLifecycle=require('./lib/data-import-lifecycle').createDataImportLifecycle({
   maintenanceActive:()=>serverModeActive&&require('./lib/backup-maintenance').ownsLifecycleBackup(databasePath),
 });
@@ -26489,6 +26508,7 @@ const dataImportJobs=require('./lib/data-import-jobs').createDataImportJobs({
   directory:path.join(dataRootDirectory,'import-jobs'),vault:integrationSecretVault,runtime:dataImportRuntime,cashPublications:cashPublicationRuntime,
   sourceArchive:integrationSecretVault?require('./lib/data-import-source-archive').createImportSourceArchive({directory:path.join(privateDataDirectory,'import-sources'),vault:integrationSecretVault}):null,
   lifecycle:dataImportLifecycle,resolvePrincipal:resolveSalesReportPrincipal,
+  notify:notifyDataImportOwner,
   onError:code=>console.warn('Datenbankimport-Auftrag:',code),
 });
 const dataImportRoutes=registerDataImportRoutes(app, {
