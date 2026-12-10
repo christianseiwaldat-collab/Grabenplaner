@@ -1,6 +1,12 @@
 # Versionsstatus
 
-## v0.92.110 Beta · Quellstand
+## v0.92.111 Beta · Quellstand
+
+Die nächtliche Serversicherung hat mehr Zeit und läuft schneller: Die Zeitlimits für Sicherung, Wartungsfenster und Wiederanlauf sind erhöht, und die Datenbanksicherung wird mit zstd statt gzip komprimiert. Bisher konnte die Sicherung bei großem Datenbestand am 22-Minuten-Limit abbrechen.
+
+Ein seltener Fehler beim Speichern ist behoben: Der Server las die Rechte und Bereiche einer Sitzung in wechselnder Reihenfolge und hielt eine unveränderte Berechtigung dann gelegentlich für geändert.
+
+Enthält den bisherigen Quellstand v0.92.110 Beta.
 
 Das Rechtemanagement in den Einstellungen zeigt seine Bereiche als normale Karten statt als verstreute Fenster. Alle Einstellungen haben einheitliche Schriftgrößen und Abstände; die Kopfzeile mit „Einstellungen speichern“ läuft beim Scrollen mit.
 
