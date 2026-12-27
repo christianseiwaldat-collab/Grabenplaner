@@ -7860,3 +7860,8 @@ html[data-active-page-theme="dark"] #settingsView #settingsSaveStatus:is([data-s
   #settingsView > .settings-tabs .settings-tab { height:42px; }
   #settingsView .settings-section .switch-row input[type="checkbox"] { min-width:22px; min-height:22px; }
 }
+/* The former article number stays readable beside the leading EAN. */
+/* The number looks the same everywhere; general span/small rules must not restyle it. */
+.gp-article-number.gp-article-number.gp-article-number { display:inline; margin:0; padding:0; color:inherit; font:inherit; font-variant-numeric:tabular-nums; letter-spacing:inherit; text-transform:none; }
+.gp-article-number.gp-article-number.gp-article-number small { display:inline-block; margin:0 0 0 .2em; color:inherit; font-size:.8em; font-weight:400; letter-spacing:0; opacity:.72; text-transform:none; white-space:nowrap; }
+.gp-used-goods.gp-used-goods.gp-used-goods { display:inline-block; margin:0 0 0 .35em; padding:0 .5em; border:1px solid currentColor; border-radius:999px; color:inherit; font-size:.75em; font-weight:600; line-height:1.5; letter-spacing:0; text-transform:none; vertical-align:middle; white-space:nowrap; }

@@ -204,7 +204,8 @@ test('Price label PDF contains trusted selected prices, marks unknown prices, ho
   assert.doesNotMatch(unknown.text, /0,00 €|88,88 €|6\.666,66 €|8\.888,88 €/);
   const withPhoto = await readPdf(await f.request('export.pdf', exportBody({ options: { showPhoto: true, showEan: false, showTax: false } })));
   assert.equal(withPhoto.images, 1); assert.equal(f.state.counts.images, 1);
-  assert.doesNotMatch(withPhoto.text, /SERVER-EAN|MwSt\./);
+  // Without its own line the EAN leads as article number.
+  assert.match(withPhoto.text, /Art\. SERVER-EAN-001234/); assert.doesNotMatch(withPhoto.text, /EAN SERVER-EAN|MwSt\./);
   const missingPhoto = await readPdf(await f.request('export.pdf', exportBody({ articleNumbers: ['001238'], options: { showPhoto: true } })));
   assert.equal(missingPhoto.images, 0); assert.equal(f.state.counts.images, 1);
 });

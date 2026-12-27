@@ -1,6 +1,7 @@
 (function(host,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(host)host.GrabenplanerSupplierInvoices=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
  const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
  const numberFormatter=new Intl.NumberFormat('de-AT',{maximumFractionDigits:4});
  const moneyFormatter=new Intl.NumberFormat('de-AT',{style:'currency',currency:'EUR',maximumFractionDigits:2});
  const number=v=>v==null?'–':numberFormatter.format(Number(v));
@@ -14,7 +15,7 @@
    const c=['quantity','priceMin','price','netNet'].includes(key)?Number(x)-Number(y):collator.compare(String(x),String(y));return (direction==='asc'?c:-c)||collator.compare(a.id,b.id);});
  }
  const price=row=>row.priceMin==null?'–':row.priceMin===row.priceMax?money(row.priceMin):money(row.priceMin)+' – '+money(row.priceMax);
- function copyText(article,row){return 'Artikel: '+article.number+' · '+article.label+'\nLieferant: '+row.supplier+' ('+row.supplierCode+')\nRechnungsnummer: '+row.number+'\nAnlegedatum: '+date(row.timestamps?.created?.dateTime||row.created)+'\nBuchdatum: '+date(row.timestamps?.booked?.dateTime||row.booked)+'\nMenge: '+number(row.quantity);}
+ function copyText(article,row){return 'Artikel: '+ArticleNumber.text({articleNumber:article.number,leadingNumber:article.leadingNumber})+' · '+article.label+'\nLieferant: '+row.supplier+' ('+row.supplierCode+')\nRechnungsnummer: '+row.number+'\nAnlegedatum: '+date(row.timestamps?.created?.dateTime||row.created)+'\nBuchdatum: '+date(row.timestamps?.booked?.dateTime||row.booked)+'\nMenge: '+number(row.quantity);}
  function mount(root,{api,tableLayout=null,onExport=null,today=()=>new Date().toISOString().slice(0,10)}={}){
   root.classList.add('supplier-invoices');
   root.innerHTML=`<header><h2>Lieferantenrechnungen</h2><p>Rechnungsnummern für Reparatur, Austausch oder Gutschrift finden – einschließlich der Belege aus dem Zentrallager.</p></header>
@@ -31,10 +32,10 @@
   const on=(node,type,fn)=>{node.addEventListener(type,fn);listeners.push(()=>node.removeEventListener(type,fn));};
   const period=globalThis.GrabenplanerTradePeriod.mount(root,filters,q('period'),{today});
   q('export').hidden=!onExport;
-  on(q('export'),'click',()=>{if(!data?.article)return;onExport?.({kind:'supplier-invoices',title:'Lieferantenrechnungen-'+data.article.number,query:{articleNumber:selected,dateFrom:filters.elements.dateFrom.value,dateTo:filters.elements.dateTo.value,dateField:filters.elements.dateField.value},sort:key,direction});});
+  on(q('export'),'click',()=>{if(!data?.article)return;onExport?.({kind:'supplier-invoices',title:'Lieferantenrechnungen-'+(data.article.leadingNumber||data.article.number),query:{articleNumber:selected,dateFrom:filters.elements.dateFrom.value,dateTo:filters.elements.dateTo.value,dateField:filters.elements.dateField.value},sort:key,direction});});
   function render(){
    const a=data?.article;q('selection').hidden=!a;if(!a)return;
-   q('article').innerHTML='<div><strong class="si-number">'+escape(a.number)+'</strong><h3>'+escape(a.label)+'</h3>'+(!a.current?'<small>Historischer Artikel · kein aktueller Artikelstamm</small>':'')+'</div><div class="si-prices"><span>VK brutto<strong>'+money(a.saleGross)+'</strong></span>'+(data.costs?'<span>Durchschnitts-EK netto<strong>'+money(a.averageNet)+'</strong></span>':'')+'</div>';
+   q('article').innerHTML='<div><strong class="si-number">'+ArticleNumber.html({articleNumber:a.number,leadingNumber:a.leadingNumber,usedGoods:a.usedGoods})+'</strong><h3>'+escape(a.label)+'</h3>'+(!a.current?'<small>Historischer Artikel · kein aktueller Artikelstamm</small>':'')+'</div><div class="si-prices"><span>VK brutto<strong>'+money(a.saleGross)+'</strong></span>'+(data.costs?'<span>Durchschnitts-EK netto<strong>'+money(a.averageNet)+'</strong></span>':'')+'</div>';
    q('summary').textContent=number(data.rows.length)+' Rechnungen · Importstand '+SourceTime.instantLabel(data.sourceDate)+(filters.elements.dateFrom.value?' · Zeitraum nach '+(filters.elements.dateField.value==='booked'?'Buchdatum':'Anlegedatum'):' · Gesamter Zeitraum');
    const cols=columns.filter(([k])=>k!=='priceMin'||data.costs);
    q('results').innerHTML=data.rows.length?'<table><thead><tr>'+cols.map(([k,label])=>'<th aria-sort="'+(key===k?(direction==='asc'?'ascending':'descending'):'none')+'"><button type="button" data-si-sort="'+k+'">'+label+' '+(key===k?(direction==='asc'?'↑':'↓'):'↕')+'</button></th>').join('')+'<th>Aktionen</th></tr></thead><tbody>'+sorted(data.rows,key,direction).map(r=>'<tr>'+cols.map(([k])=>'<td>'+(['created','booked'].includes(k)?date(r.timestamps?.[k]?.dateTime||r[k]):k==='priceMin'?price(r)+(r.priceMissing?'<small>Preis teilweise nicht hinterlegt</small>':''):k==='quantity'?number(r.quantity)+(r.negative?'<small>Enthält negative Mengen</small>':''):k==='number'?'<strong>'+escape(r.number)+'</strong>':escape(r[k]))+'</td>').join('')+'<td class="si-actions"><button type="button" data-si-copy="'+escape(r.id)+'">Kopieren</button><button type="button" data-si-detail="'+escape(r.id)+'">Positionen ('+r.positions.length+')</button></td></tr>').join('')+'</tbody></table>':'<p>Keine Rechnungen für diesen Artikel im gewählten Zeitraum.</p>';
@@ -50,8 +51,10 @@
    const ticket=++generation;selected='';data=null;q('selection').hidden=true;q('candidates').replaceChildren();q('status').textContent='Artikel werden gesucht …';q('duration').textContent='';
    try{const value=await api('supplier-invoices',{query});if(!active||ticket!==generation)return;q('duration').textContent='Abfragedauer: '+globalThis.GrabenplanerTradeResults.duration(value.durationMs);
     q('status').textContent=!value.available?'Noch keine Lieferantenrechnungen übernommen. Bitte TRADE_AusgangsRech.accdb unter Einstellungen → Datenbankimporte hochladen und übernehmen.':value.articles.length?(value.more?'Erste 30 Treffer. Bitte die Suche bei Bedarf eingrenzen.':'Artikel auswählen.'):'Keine passenden Artikel gefunden.';
-    q('candidates').innerHTML='<div class="si-candidates">'+value.articles.map(a=>'<button type="button" data-si-article="'+escape(a.number)+'"><strong>'+escape(a.number)+'</strong><span>'+escape(a.label)+'</span></button>').join('')+'</div>';
-    const exact=value.articles.find(a=>a.number===query);if(exact||value.articles.length===1){q('candidates').replaceChildren();await load((exact||value.articles[0]).number);}
+    q('candidates').innerHTML='<div class="si-candidates">'+value.articles.map(a=>'<button type="button" data-si-article="'+escape(a.number)+'"><strong>'+ArticleNumber.html({articleNumber:a.number,leadingNumber:a.leadingNumber,usedGoods:a.usedGoods})+'</strong><span>'+escape(a.label)+'</span></button>').join('')+'</div>';
+    // Six digits can be a former number and the end of another article's EAN.
+    const exact=value.articles.find(a=>a.number===query||a.leadingNumber===query),only=value.articles.length===1;
+    if(/^\d{6}$/.test(query)?only&&exact:exact||only){q('candidates').replaceChildren();await load((exact||value.articles[0]).number);}
    }catch(err){if(active&&ticket===generation&&err.name!=='AbortError')q('status').textContent=err.message;}
   });
   on(q('candidates'),'click',e=>{const b=e.target.closest('[data-si-article]');if(b){q('candidates').replaceChildren();void load(b.dataset.siArticle);}});

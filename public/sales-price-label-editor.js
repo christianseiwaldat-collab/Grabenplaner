@@ -7,11 +7,12 @@
   if (host) host.GrabenplanerPriceLabelEditor = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function(Design, Fonts) {
   'use strict';
+  const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
   const names = Object.freeze({headline:'Überschrift',brand:'Marke',description:'Bezeichnung',price:'Preis',articleNumber:'Artikelnummer',ean:'EAN',tax:'MwSt.-Hinweis',footer:'Fußtext'});
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function textValues(options, article, price) {
     return {headline:options.headline, brand:article?.brand || '', description:article?.description || 'Artikel auswählen und aktuellen Preis laden',
-      price:price === null ? 'Preis prüfen' : price + ' €', articleNumber:'Art. ' + (article?.articleNumber || '-'),
+      price:price === null ? 'Preis prüfen' : price + ' €', articleNumber:article?.articleNumber ? ArticleNumber.label(article, Boolean(options.showEan && article.ean)) : 'Art. -',
       ean:'EAN ' + (article?.ean || '- nicht hinterlegt'), tax:Design.taxText(article?.taxRate), footer:options.footer};
   }
   function mount({preview, toolbar, images, live, read, write, upload, commitUpload, canEdit, context, onUploadState = () => {}}) {

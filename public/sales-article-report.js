@@ -1,5 +1,6 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GrabenplanerArticleReport=api;})(typeof window==='object'?window:globalThis,function(){
   'use strict';
+  const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
   const BASE='/api/sales/article-report', PAGE_SIZE=50;
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const clone=value=>JSON.parse(JSON.stringify(value));
@@ -36,7 +37,7 @@
     function render(){
       const cols=selected();if(!context||!prefs)return;
       q('thead').innerHTML='<tr>'+cols.map(c=>'<th aria-sort="'+(prefs.sort===c.id?(prefs.direction==='asc'?'ascending':'descending'):'none')+'"><button type="button" data-report-sort="'+escape(c.id)+'">'+escape(c.label)+(prefs.sort===c.id?(prefs.direction==='asc'?' ↑':' ↓'):'')+'</button><button type="button" role="slider" aria-label="'+escape(c.label)+' Spaltenbreite" aria-valuemin="80" aria-valuemax="800" data-gp-column-resize="'+escape(c.id)+'"></button></th>').join('')+'</tr>';
-      q('tbody').innerHTML=rows.length?rows.map(row=>'<tr>'+cols.map(c=>'<td '+(['quantity','ordered','retailGross','internetGross','averageCost','marginPercent','stockValue'].includes(c.id)?'class="is-number"':'')+'>'+(c.id==='articleNumber'?'<button type="button" class="article-report-article-link" data-report-article="'+escape(row.articleNumber)+'">'+escape(format(row[c.id],c))+'</button>':escape(format(row[c.id],c)))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="article-report-empty">'+(applied?'Keine Artikel für diese Auswahl.':'Sortiment und Filialen wählen und „Auswerten“ anklicken.')+'</td></tr>';
+      q('tbody').innerHTML=rows.length?rows.map(row=>'<tr>'+cols.map(c=>'<td '+(['quantity','ordered','retailGross','internetGross','averageCost','marginPercent','stockValue'].includes(c.id)?'class="is-number"':'')+'>'+(c.id==='articleNumber'?'<button type="button" class="article-report-article-link" data-report-article="'+escape(row.articleNumber)+'">'+ArticleNumber.html(row)+'</button>':escape(format(row[c.id],c)))+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+cols.length+'" class="article-report-empty">'+(applied?'Keine Artikel für diese Auswahl.':'Sortiment und Filialen wählen und „Auswerten“ anklicken.')+'</td></tr>';
       q('[data-report-result-count]').textContent=applied?`${total.toLocaleString('de-AT')} Artikel-Filial-Zeilen${dirty?' · Filter geändert':''}`:'Noch keine Auswertung';
       q('[data-report-prev]').disabled=!valid()||Boolean(loading)||offset===0;q('[data-report-next]').disabled=!valid()||Boolean(loading)||offset+rows.length>=total;
       q('[data-report-page]').textContent=rows.length?`${offset+1}–${offset+rows.length} von ${total}`:'';

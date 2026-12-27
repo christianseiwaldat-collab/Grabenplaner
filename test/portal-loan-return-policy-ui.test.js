@@ -20,6 +20,7 @@ async function openReturnForPolicy(requiresWitness, locationManage = false) {
       loanTeamMembers: [{ employeeNumber: "17", name: "BEISPIEL Anna" }, { employeeNumber: "21", name: "BEISPIEL Ben" }],
     },
     loadLoanTeamMembers: async () => {}, portalUser: () => ({ employeeNumber: "17" }),
+    GrabenplanerArticleNumber: require("../public/article-number"),
     esc: (value) => String(value || ""), loanConditionOptions: () => '<option value="good">Gut</option>', setLoanPhotoFiles: () => {}, message: () => {},
   };
   vm.runInNewContext(`${openReturn}\nglobalThis.openReturn = openLoanReturn;`, context);

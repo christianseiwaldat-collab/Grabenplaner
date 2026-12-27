@@ -144,7 +144,7 @@ test('signed discounts are adjustments across source flag variants and never aut
 });
 test('effective cash rules preserve the sealed source contract and unrelated policies', () => {
   const old = original(), before = C.canonical(old), current = resolveCashSalesPolicy(old);
-  assert.equal(C.canonical(old), before); assert.equal(old.version, 1); assert.equal(current.version, 20);
+  assert.equal(C.canonical(old), before); assert.equal(old.version, 1); assert.equal(current.version, 21);
   assert.equal(current.id, 'cash-confirmed-20260911');
   assert.notEqual(current.fingerprint, old.fingerprint);
   assert.equal(resolveCashSalesPolicy(current), current);
@@ -651,6 +651,20 @@ test('confirmed used goods use zero stored VAT and exact signed historical cash 
     assert.equal(reconcile(h, rows, { coverage: null }).canAggregate, false);
     assert.equal(reconcile(head('1'), rows).canAggregate, false);
   }
+});
+
+test('the renamed used-goods group keeps every rule of the one confirmed article and no other', () => {
+  for (const [flags, quantity, status] of [[{ AStorno: true }, '1', 'sale'], [{ AStorno: false }, '1', 'sale'],
+    [{ AStorno: true }, '-1', 'return'], [{ AStorno: false }, '-1', 'return']]) {
+    const results = [130101, 130001].map(Sortiment => {
+      const rows = [line(1, { EAN: '0000000069877', Sortiment, MWST: '0', SonderartikelS: true, VK_Preis: '149', VKMenge: quantity, RohertragDM: '39.485', ...flags })];
+      return reconcile(head(quantity === '1' ? '149' : '-149'), rows);
+    });
+    for (const result of results) { assert.equal(result.canAggregate, true, JSON.stringify(result.issues)); assert.equal(result.positions[0].status, status); }
+    assert.deepEqual(results[0].totals, results[1].totals);
+  }
+  const other = line(1, { EAN: '0000000069878', Sortiment: 130001, MWST: '0', AStorno: true, SonderartikelS: true, VK_Preis: '149' });
+  assert.equal(reconcile(head('149'), [other]).canAggregate, false);
 });
 
 test('the used-goods zero-VAT exception requires every confirmed source field and keeps tax/status gates', () => {

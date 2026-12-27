@@ -177,7 +177,7 @@ test("Vorschau rendert nur normalisierte Zähler und maskierte Texte, niemals Pr
   );
   assert.match(renderer, /salesArticleImportValidCount\.textContent = String\(summary\.create \+ summary\.update\)/);
   assert.match(renderer, /salesArticleImportConflictCount\.textContent = String\(summary\.blocked\)/);
-  assert.match(renderer, /escapeHtml\(row\.articleNumber/);
+  assert.match(renderer, /GrabenplanerArticleNumber\.html\(row\)/);
   assert.match(renderer, /escapeHtml\(row\.description/);
   assert.match(renderer, /escapeHtmlAttribute\(row\.action\)/);
   assert.match(renderer, /Preisfelder ohne Betragsvorschau/);

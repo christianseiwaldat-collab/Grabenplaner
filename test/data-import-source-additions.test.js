@@ -32,25 +32,3 @@ test('a worker report is accepted only in its exact bounded shape',()=>{
     {tables:Array.from({length:65},(_,i)=>'t'+i),columns:[]},{tables:['x'.repeat(129)],columns:[]}])
     assert.throws(()=>normalizeSourceAdditions(invalid),error=>/^IMPORT_/.test(error?.code||''));
 });
-
-test('a Trade file with renumbered article keys is stopped before anything is sent for storage',async()=>{
-  const {readTradeFotoFullSource,definitions}=require('../lib/tradefoto-full-import-source');
-  const defs=definitions('trade'),buffer=Buffer.alloc(4096);buffer.write('Standard ACE DB',4);buffer[0x14]=3;
-  const reader=keys=>()=>({getTableNames:()=>defs.map(d=>d.name),getTable:name=>{
-    const def=defs.find(d=>d.name===name),rows=name==='ARTIKEL_STAMM'?keys.map(EAN=>({EAN})):[];
-    return {rowCount:rows.length,getColumns:()=>def.columns.map(c=>({name:c.name,type:c.type})),
-      getData:({columns,rowOffset=0,rowLimit=Infinity})=>rows.slice(rowOffset,rowOffset+rowLimit).map(row=>Object.fromEntries(columns.map(key=>[key,row[key]??null])))};
-  }});
-  const sequential=Array.from({length:6000},(_,i)=>String(i+1).padStart(13,'0'));
-  const read=async keys=>{const messages=[];await readTradeFotoFullSource({buffer,kind:'trade',readerFactory:reader(keys),send:async message=>{messages.push(message.type);}});return messages;};
-  // A few EAN-keyed trial articles do not stop the import: 1 % of 6000 is 60.
-  const trial=[...sequential.slice(0,5940),...Array.from({length:60},(_,i)=>String(4548736173811+i))];
-  assert.equal((await read(trial))[0],'manifest');
-  const switched=[...sequential.slice(0,5939),...Array.from({length:61},(_,i)=>String(4548736173811+i))];
-  const sent=[];
-  await assert.rejects(readTradeFotoFullSource({buffer,kind:'trade',readerFactory:reader(switched),send:async message=>{sent.push(message);}}),{code:'IMPORT_SOURCE_ARTICLE_KEYS_RENUMBERED'});
-  assert.deepEqual(sent,[]);
-  // Small files keep an absolute allowance of 50 keys.
-  assert.equal((await read(Array.from({length:50},(_,i)=>String(4548736173811+i))))[0],'manifest');
-  await assert.rejects(read(Array.from({length:51},(_,i)=>String(4548736173811+i))),{code:'IMPORT_SOURCE_ARTICLE_KEYS_RENUMBERED'});
-});

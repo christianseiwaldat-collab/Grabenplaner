@@ -1,5 +1,6 @@
 (function attachTradeInsights(host,factory){
  'use strict';
+ const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
  const api=factory();
  if(typeof module==='object'&&module.exports)module.exports=api;
  if(host)host.GrabenplanerTradeInsights=api;
@@ -112,7 +113,7 @@
   else if(kind==='stocktakes')results.innerHTML=stocktakesModule.table(sorted,columns,sortKey,sortDirection,model,resultMeta);
   else if(kind==='suggestions')results.innerHTML=suggestionsModule.table(sorted,columns,sortKey,sortDirection,model);
   else results.innerHTML=rows.length?'<div class="table-scroll" tabindex="0" aria-label="Sortierbare Suchergebnisse"><table><thead><tr>'+columns.map(c=>'<th aria-sort="'+(sortKey===c.key?(sortDirection==='asc'?'ascending':'descending'):'none')+'"><button type="button" data-sort="'+e(c.key)+'">'+e(c.label)+' <span aria-hidden="true">'+(sortKey===c.key?(sortDirection==='asc'?'↑':'↓'):'↕')+'</span></button></th>').join('')+'</tr></thead><tbody>'+sorted.map(r=>'<tr>'+columns.map((c,i)=>'<td class="'+(['number','money'].includes(c.type)?'numeric':'')+'">'+(i===0&&r.kind==='repair'?'<button type="button" data-repair="'+e(r.id)+'">Aktuelle Reparatur öffnen</button>':e(model.format(c.value(r),c.type)))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<p>Keine Treffer für diese Auswahl.</p>';
-  if(['purchasing','transfers'].includes(kind)&&context.projection.purchasing&&rows.length)results.insertAdjacentHTML('beforeend','<div class="movement-links">'+model.relatedArticles(rows).map(r=>'<button type="button" data-related-movements="'+e(r.articleNumber)+'">Warenbewegungen · '+e(r.articleNumber)+'</button>').join('')+'</div>');
+  if(['purchasing','transfers'].includes(kind)&&context.projection.purchasing&&rows.length)results.insertAdjacentHTML('beforeend','<div class="movement-links">'+model.relatedArticles(rows).map(r=>'<button type="button" data-related-movements="'+e(r.articleNumber)+'">Warenbewegungen · '+e(ArticleNumber.text(r))+'</button>').join('')+'</div>');
   if(kind==='stock-summary'&&summary){
    const card=(label,value)=>'<div><small>'+e(label)+'</small><strong>'+e(value)+'</strong></div>';
    results.insertAdjacentHTML('afterbegin','<section class="trade-stock-summary" aria-label="Gesamtbestand"><div class="facts">'+card('Positionen mit positivem Bestand',number(summary.positivePositions))+card('Erfasster Bestand (vorläufig)',number(summary.positiveQuantity))+(context.projection.costs?card('Warenwert netto (vorläufig)',money(summary.provisionalNet))+card('Davon bestätigte Lagerware',money(summary.confirmedNet)):'')+'</div></section>'+DataQuality.render(DataQuality.stock({...resultMeta,totals:summary},context.projection)));
@@ -339,7 +340,7 @@
  on(results,'click',event=>{
   const back=event.target.closest('[data-stocktake-back]');if(back){void openRelated('stocktakes',{});return;}
   const open=event.target.closest('[data-stocktake]');if(open){const r=rows.find(r=>r.id===open.dataset.stocktake);if(r)void openRelated('stocktakes',{stocktakeId:r.id,stocktakeVersion:String(r.revision),stocktakeSource:r.sourceHash});return;}
-  const article=event.target.closest('[data-stocktake-article]');if(article){const r=rows.find(r=>r.id===article.dataset.stocktakeArticle);if(!r)return;q('movement-content').innerHTML='<h2 id="movementDetailTitle">Artikelreferenz</h2><p>'+e(r.articleNumber)+' · '+e(r.label)+'</p><p>'+e(historyModule.labels[r.articleReference.status])+'</p>'+historyModule.provenance(r.articleReference);globalThis.GpWindow?.prepare?.(q('movement-dialog'));q('movement-dialog').showModal();}
+  const article=event.target.closest('[data-stocktake-article]');if(article){const r=rows.find(r=>r.id===article.dataset.stocktakeArticle);if(!r)return;q('movement-content').innerHTML='<h2 id="movementDetailTitle">Artikelreferenz</h2><p>'+ArticleNumber.html(r)+' · '+e(r.label)+'</p><p>'+e(historyModule.labels[r.articleReference.status])+'</p>'+historyModule.provenance(r.articleReference);globalThis.GpWindow?.prepare?.(q('movement-dialog'));q('movement-dialog').showModal();}
  });
  on(results,'click',event=>{const button=event.target.closest('[data-suggestion]');if(!button)return;const r=rows.find(r=>r.id===button.dataset.suggestion);if(!r)return;q('movement-content').innerHTML=suggestionsModule.detail(r,model,context.projection);globalThis.GpWindow?.prepare?.(q('movement-dialog'));q('movement-dialog').showModal();});
  on(q('movement-content'),'click',event=>{const b=event.target.closest('[data-suggestion-related]');if(!b)return;q('movement-dialog').close();void openRelated(b.dataset.suggestionRelated,b.dataset.suggestionRelated==='movements'?{articleNumber:b.dataset.article}:{query:b.dataset.article});});

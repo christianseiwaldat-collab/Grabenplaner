@@ -4,7 +4,7 @@
   const progressUI=typeof module==='object'&&module.exports?require('./data-import-progress'):globalThis.GrabenplanerImportProgress;
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const archiveErrorMessages={
-    IMPORT_SOURCE_ARTICLE_KEYS_RENUMBERED:'Diese Trade-Datei führt Artikel bereits unter der EAN statt der bisherigen Artikelnummer. Zum Schutz von Artikelkatalog und Historie wurde nichts eingelesen; der GP muss zuerst auf die neue Nummerierung umgestellt werden.',
+    IMPORT_SOURCE_ARTICLE_KEYS_RENUMBERED:'Diese Datei führt Artikel unter Nummern, die GP noch nicht zuordnen kann. Zum Schutz von Artikelkatalog und Historie wurde nichts eingelesen. Bitte zuerst Trade_Daten.accdb vom selben Tag hochladen und danach diese Datei erneut einlesen.',
     IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED:'Die für diesen Auftrag hinterlegte Wiederherstellungsdatei fehlt. Bitte dieselbe Access-Datei erneut hochladen und danach „Übernehmen“ wählen. Die bereits eingelesenen GP-Daten bleiben erhalten.',
     IMPORT_SOURCE_ARCHIVE_FULL:'Die Ablage für noch nicht übernommene Access-Dateien ist voll. Bitte einen nicht benötigten Import endgültig löschen oder einen geprüften Import übernehmen.',
     IMPORT_SOURCE_ARCHIVE_INVALID:'Die gespeicherte Wiederherstellungsdatei konnte nicht geprüft werden. Bitte die Verwaltung verständigen. Die bereits bestätigten GP-Daten bleiben erhalten.',
@@ -120,6 +120,21 @@
     const parts=[...(additions.tables?.length?[`neue Tabellen: ${additions.tables.map(escape).join(', ')}`]:[]),...(additions.columns||[]).map(entry=>`${escape(entry.table)}: ${entry.columns.map(escape).join(', ')}`)];
     return parts.length?`<p class="data-import-note"><strong>Neu im Quellsystem, nicht übernommen:</strong> ${parts.join(' · ')}. Bekannte Tabellen und Spalten wurden unverändert geprüft.</p>`:'';
   }
+  // Renumbered articles stay the same GP articles; anything open is named here.
+  function renderArticleKeys(source) {
+    const keys=source.articleKeys;if(!keys)return '';
+    const parts=[...(keys.translated?[`${number(keys.translated)} umgestellte Artikelnummern wurden den bisherigen GP-Artikeln zugeordnet`]:[]),
+      ...(keys.unresolved?[`${number(keys.unresolved)} Artikelnummern sind im GP nicht bekannt`]:[]),
+      ...(keys.conflicts?[`${number(keys.conflicts)} Artikel haben eine widersprüchliche alte Nummer und blieben unverändert`]:[]),
+      ...(keys.withoutNumber||[]).map(entry=>`${escape(entry.table)}: ${number(entry.rows)} ${entry.rows===1?'Zeile':'Zeilen'} ohne Artikelnummer`)];
+    return parts.length?`<p class="data-import-note"><strong>Artikelnummern:</strong> ${parts.join(' · ')}.</p>`:'';
+  }
+  function renderUsedGoods(source) {
+    const used=source.usedGoods;if(!used)return '';
+    const parts=Object.hasOwn(used,'groups')?[`${number(used.groups)} Gebraucht-Sortimente`,...(Object.hasOwn(used,'articles')?[`${number(used.articles)} gekennzeichnete Artikel`]:[])]
+      :[`${number(used.lines)} Kassenzeilen als Gelegenheit verkauft`,...(used.unchecked?[`${number(used.unchecked)} Zeilen im Quellprogramm noch nicht geprüft`]:[])];
+    return `<p class="data-import-note"><strong>Gebrauchtware:</strong> ${parts.join(' · ')}.</p>`;
+  }
   const defaultCatalog=[['trade','Trade_Daten.accdb'],['cash','Kassen_Umsätze.accdb'],['bestell','Trade_DatenBestell.accdb']].map(([kind,fileName])=>({kind,fileName,purpose:sourceLabel(kind),group:'recommended',available:true}));
   const fileSelectionIssue=(name,kind,catalog=defaultCatalog)=>{
     const known=catalog.find(source=>typeof source.fileName==='string'&&source.fileName.toLowerCase()===name.toLowerCase());
@@ -178,6 +193,8 @@
         <div class="data-import-actions">${fileDeleted?'':['paused','failed'].includes(job.status)?`<button type="button" data-i-job="retry" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} fortsetzen</button>`:`<button type="button" data-i-job="pause" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} pausieren</button>`}</div>`
         :source.error?`<p role="status">Unterbrechung: ${escape(source.error)}. Bitte denselben Dateistand erneut auswählen; bereits geprüfte Pakete bleiben erhalten.</p>`:''}
       ${source.background?.batch?`<p class="data-import-note" role="status">Teil einer gemeinsamen Übernahme${source.background.batch.autoApply?' · wird nach der Prüfung automatisch übernommen':''}${source.background.batch.notify?' · Verständigung per E-Mail':''}.</p>`:''}
+      ${renderArticleKeys(source)}
+      ${renderUsedGoods(source)}
       ${renderSourceAdditions(source)}
       ${renderReviewSummary(source,projection.pendingAction,projection.uncertainApply)}
       ${renderIssues(source,projection)}

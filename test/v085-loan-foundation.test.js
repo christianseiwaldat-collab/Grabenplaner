@@ -301,8 +301,9 @@ test.after(async () => {
   fs.rmSync(testRoot, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
 });
 
-test("v0.85 Artikelnummern sind exakt sechsstellig und bleiben als Text erhalten", () => {
+test("Artikelnummern sind die bisherigen sechs Ziffern oder eine vollständige EAN und bleiben als Text erhalten", () => {
   assert.equal(normalizeArticleNumber("089319"), "089319");
+  assert.equal(normalizeArticleNumber("5025232978748"), "5025232978748");
   assert.throws(() => normalizeArticleNumber("89319"), { code: "ARTICLE_NUMBER_INVALID" });
   assert.throws(() => normalizeArticleNumber("08A319"), { code: "ARTICLE_NUMBER_INVALID" });
   assert.equal(
