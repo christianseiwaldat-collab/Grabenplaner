@@ -2,7 +2,7 @@
 // Isolated local preview: real GP components/renderers, synthetic data only.
 const fs=require('node:fs'),path=require('node:path'),express=require('express');
 const repo=path.resolve(__dirname,'..'),M=require('../lib/sales-report-model'),Sheet=require('../public/sales-article-sheet-options');
-const locations=[{id:'5',label:'05 · Mitterweg'},{id:'11',label:'11 · Boznerplatz'},{id:'18',label:'18 · Grabenweg'}];
+const locations=[{id:'5',label:'05 · Mühlweg'},{id:'11',label:'11 · Bachplatz'},{id:'18',label:'18 · Gartenweg'}];
 const context={today:'2026-11-04',projection:{read:true,margin:true,sellers:false,customers:false},marginStatus:'confirmed',locations,
   source:{label:'Beispieldaten · lokale Vorschau',coverageLabel:'Keine produktiven Verkaufszahlen'},sourceQuality:{sourceId:'compact-cash',uploadedAt:'2026-11-04T09:00:00Z'},
   metrics:M.METRICS.filter(m=>!m.permission||m.permission==='margin'),dimensions:M.DIMENSIONS.filter(d=>d.id!=='seller'),productGroups:[{id:'10102',label:'10102 · Systemkameras'}],merchandiseGroups:[{id:'101',label:'101 · Kameras'}],manufacturers:[],sellers:[]};
@@ -23,7 +23,7 @@ function articleFixture(){return {generatedAt:'2026-11-04T09:00:00.000Z',article
   sourceSections:[{id:'master',title:'Artikelangaben',fields:[{id:'Marke',label:'Marke',value:'Beispiel Foto'},{id:'Sortiment',label:'Sortiment',value:'10102 · Systemkameras'},{id:'Einheit',label:'Einheit',value:'Stück'},{id:'ArtikelBezInternet',label:'Internetbezeichnung',value:'Kompakte Systemkamera mit Wechselobjektiv'}]},
     {id:'supplier',title:'Lieferant & Bestellung',fields:[{id:'Suchname',label:'Lieferant',value:'FOTO',title:'Beispiel Foto GmbH'},{id:'Bestellnummer',label:'Bestellnummer',value:'16828284'},{id:'Kondition',label:'Kondition',value:'Standard'}]},
     {id:'description',title:'Beschreibung & Lieferumfang',fields:[{id:'AKurzbeschreibung',label:'Kurzbeschreibung',value:'Kompakte Systemkamera mit 40 Megapixeln, integriertem Bildstabilisator und hochauflösendem Sucher.'},{id:'ALieferumfang',label:'Lieferumfang',value:'Kameragehäuse, Akku, Trageriemen und Gehäusedeckel.'}]}],
-  branchStock:{sourceAt:'2026-11-04T03:00:00Z',rows:[{id:'5',name:'Mitterweg',quantity:'4'},{id:'11',name:'Boznerplatz',quantity:'2'},{id:'18',name:'Grabenweg',quantity:'3'}]},
+  branchStock:{sourceAt:'2026-11-04T03:00:00Z',rows:[{id:'5',name:'Mühlweg',quantity:'4'},{id:'11',name:'Bachplatz',quantity:'2'},{id:'18',name:'Gartenweg',quantity:'3'}]},
   priceMatrix:{costsRead:true,vatPercent:20,purchaseDate:'2026-11-01',futurePurchaseDate:'2026-12-01',wkz:'0',purchase:[{id:'average_purchase',label:'Ø EK',current:{amount:'1234.50'},future:{amount:'1200.00'}}],
     sales:[{id:'sales',label:'EH',gross:{amount:'1599.00'},net:{amount:'1332.50'},margin:{amount:'98.00'},marginPercent:'7.35',discountPercent:'0',date:'2026-11-01',person:'42'},
       {id:'internet_1',label:'Internet',gross:{amount:'1549.00'},net:{amount:'1290.83'},margin:{amount:'56.33'},marginPercent:'4.36',discountPercent:'3.13',date:'2026-11-01',person:'42'}]},notes:{items:[],available:true}},localNotes:{items:[]},revisions:[],sales:{available:true,complete:true,rows:[]},movements:{available:true,rows:[]}};}

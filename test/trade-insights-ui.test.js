@@ -121,7 +121,7 @@ test('Legacy URLs retain only known tabs and never redirect outside GP', () => {
 test('Logistics uses authorized imported receiving choices while other views retain their branch list',async()=>{
  const f=fixture();f.workspace.setArea('logistics');
  const pending=f.workspace.activate('purchasing');
- f.requests[0].resolve({...context,purchasingLocations:[{id:'trade-source:0',label:'0 · Zentrallager'},{id:'3',label:'3 · Großhandel'},{id:'99',label:'99 · United Camera Wien'}]});
+ f.requests[0].resolve({...context,purchasingLocations:[{id:'trade-source:0',label:'0 · Zentrallager'},{id:'3',label:'3 · Großhandel'},{id:'99',label:'99 · Muster Kamera Wien'}]});
  await pending;
  const form=f.node('filters');
  assert.deepEqual(form.elements.locationId.children.map(n=>n.value),['','trade-source:0','3','99']);

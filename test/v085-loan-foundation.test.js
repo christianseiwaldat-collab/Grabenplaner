@@ -502,14 +502,14 @@ test("v0.85 PL-plus konfiguriert den Standort, Mitarbeitende dürfen die Einstel
       articleLookup: {
         enabled: true,
         provider: "shopware_storefront",
-        baseUrl: "https://shop.lamprechter.com",
+        baseUrl: "https://shop.example.com",
       },
       documentRecipientEmployeeNumber: ADMIN,
     },
   });
   assert.equal(configured.response.status, 200, JSON.stringify(configured.payload));
   assert.equal(configured.payload.location.enabled, true);
-  assert.equal(configured.payload.location.articleLookup.baseUrl, "https://shop.lamprechter.com");
+  assert.equal(configured.payload.location.articleLookup.baseUrl, "https://shop.example.com");
   assert.equal(configured.payload.location.documentRecipient.employeeNumber, ADMIN);
   assert.equal(configured.payload.location.emailDelivery.enabled, false);
   assert.equal(configured.payload.location.emailDelivery.recipient, "");

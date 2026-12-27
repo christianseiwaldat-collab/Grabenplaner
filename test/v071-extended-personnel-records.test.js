@@ -195,7 +195,7 @@ function fullPersonnelRecord(marker) {
         street: `Geheimweg ${marker} 17`,
         supplement: `Stiege ${marker}`,
         postalCode: "6020",
-        city: `Innsbruck-${marker}`,
+        city: `Musterstadt-${marker}`,
         state: "Tirol",
         country: "Österreich",
       },
@@ -273,7 +273,7 @@ test("v0.71 Block 4: Schema, Migration und alte verschlüsselte Personalakte ble
     iban: "",
     bic: "",
     accountHolder: "",
-    address: { street: "Altweg 7", postalCode: "6020", city: "Innsbruck", country: "Österreich" },
+    address: { street: "Altweg 7", postalCode: "6020", city: "Musterstadt", country: "Österreich" },
     phone: "+43 512 5557000",
   };
   const context = {

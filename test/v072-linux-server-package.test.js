@@ -37,7 +37,7 @@ test("v0.72 Linux package: only neutral tracked source files can enter the archi
   assert.match(builder, /\.env\(\$\|\\\.\)/);
   assert.match(builder, /db\|sqlite\|sqlite3\|amu\|pfx\|p12\|pem\|key\|crt/);
   assert.match(builder, /branding-kits\?/);
-  assert.match(builder, /lamprechter\|photo-\?straub\|foto-\?straub\|united-\?camera/);
+  assert.match(builder, /\$reservedNames -ccontains \$digest/);
   assert.match(builder, /StartsWith\('lib\/'\)/);
   assert.match(builder, /StartsWith\('public\/'\)/);
   assert.match(builder, /StartsWith\('server-tools\/'\)/);

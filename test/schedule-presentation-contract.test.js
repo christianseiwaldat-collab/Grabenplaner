@@ -32,11 +32,11 @@ test("Duty badge foreground maximizes black/white contrast for arbitrary RGB col
 
 test("Personnel initials have one canonical given/family order in timeline and profile", () => {
   for (const employee of [
-    { full_name: "Christian Seiwald", nickname: "Christian" },
-    { full_name: "Seiwald Christian", nickname: "Christian" },
-    { full_name: "Seiwald, Christian" },
-    { first_name: "Christian", last_name: "Seiwald", full_name: "Seiwald Christian" },
-  ]) assert.equal(scheduleEmployeeInitials(employee), "CS");
+    { full_name: "Christian Mustermann", nickname: "Christian" },
+    { full_name: "Mustermann Christian", nickname: "Christian" },
+    { full_name: "Mustermann, Christian" },
+    { first_name: "Christian", last_name: "Mustermann", full_name: "Mustermann Christian" },
+  ]) assert.equal(scheduleEmployeeInitials(employee), "CM");
   assert.equal(scheduleEmployeeInitials({ full_name: "Änne Überall" }), "ÄÜ");
   assert.equal(scheduleEmployeeInitials({ full_name: "Alex" }), "A");
   assert.equal(scheduleEmployeeInitials(null), "?");

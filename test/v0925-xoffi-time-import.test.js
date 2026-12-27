@@ -38,9 +38,9 @@ test("v0.92.5: xoffi-OCR erkennt KW, Standort, Teamzeilen, Wochenwerte und Tages
   const lines = [
     recognitionLine("Kalenderwoche: 4? [32] &", 10, 20, 180),
     recognitionLine("2026", 300, 20, 50),
-    recognitionLine("Abteilung: Kst. 18 Grabenweg MA:", 500, 20, 300),
-    recognitionLine("1 Seiwald Christian", 10, 300, 150),
-    recognitionLine("2 Usel Brigitte", 10, 600, 130),
+    recognitionLine("Abteilung: Kst. 18 Gartenweg MA:", 500, 20, 300),
+    recognitionLine("1 Mustermann Christian", 10, 300, 150),
+    recognitionLine("2 Beispiel Brigitte", 10, 600, 130),
   ];
   for (const center of centers) {
     lines.push(recognitionLine("Gesamt: 0.00", center - 35, 180, 70));
@@ -72,14 +72,14 @@ test("v0.92.5: xoffi-OCR erkennt KW, Standort, Teamzeilen, Wochenwerte und Tages
     headerDates: KW_32_DATES,
     selectedWeekStart: "2026-08-03",
     employees: [
-      { personnel_number: "252", full_name: "Christian Seiwald", nickname: "Chris" },
-      { personnel_number: "5", full_name: "Brigitte Usel", nickname: "Brigitte" },
+      { personnel_number: "252", full_name: "Christian Mustermann", nickname: "Chris" },
+      { personnel_number: "5", full_name: "Brigitte Beispiel", nickname: "Brigitte" },
     ],
   });
 
   assert.equal(parsed.weekStart, "2026-08-03");
   assert.equal(parsed.weekEnd, "2026-08-09");
-  assert.deepEqual({ code: parsed.locationCode, name: parsed.locationName }, { code: "18", name: "Grabenweg" });
+  assert.deepEqual({ code: parsed.locationCode, name: parsed.locationName }, { code: "18", name: "Gartenweg" });
   assert.equal(parsed.employees.length, 2);
   assert.equal(parsed.employees[0].employeeNumber, "252");
   assert.equal(parsed.employees[0].weeklyActualMinutes, 360);
@@ -97,9 +97,9 @@ test("v0.92.5: sieben Spaltendaten bestimmen die KW auch bei einer abweichenden 
   const lines = [
     recognitionLine("Kalenderwoche: [33]", 10, 20, 190),
     recognitionLine("2026", 300, 20, 50),
-    recognitionLine("Abteilung: Kst. 18 Grabenweg MA:", 500, 20, 300),
-    recognitionLine("1 Seiwald Christian", 10, 300, 150),
-    recognitionLine("2 Usel Brigitte", 10, 600, 130),
+    recognitionLine("Abteilung: Kst. 18 Gartenweg MA:", 500, 20, 300),
+    recognitionLine("1 Mustermann Christian", 10, 300, 150),
+    recognitionLine("2 Beispiel Brigitte", 10, 600, 130),
   ];
   for (const center of centers) {
     lines.push(recognitionLine("Gesamt: 0.00", center - 35, 180, 70));
@@ -117,8 +117,8 @@ test("v0.92.5: sieben Spaltendaten bestimmen die KW auch bei einer abweichenden 
     }),
     selectedWeekStart: "2026-08-03",
     employees: [
-      { personnel_number: "252", full_name: "Christian Seiwald", nickname: "Chris" },
-      { personnel_number: "5", full_name: "Brigitte Usel", nickname: "Brigitte" },
+      { personnel_number: "252", full_name: "Christian Mustermann", nickname: "Chris" },
+      { personnel_number: "5", full_name: "Brigitte Beispiel", nickname: "Brigitte" },
     ],
   });
 
@@ -131,8 +131,8 @@ test("v0.92.5: Urlaubstage und Urlaubsguthaben werden vollständig ignoriert", (
   const lines = [
     recognitionLine("Kalenderwoche: [32]", 10, 20, 180),
     recognitionLine("2026", 300, 20, 50),
-    recognitionLine("Abteilung: Kst. 18 Grabenweg MA:", 500, 20, 300),
-    recognitionLine("1 Usel Brigitte", 10, 300, 150),
+    recognitionLine("Abteilung: Kst. 18 Gartenweg MA:", 500, 20, 300),
+    recognitionLine("1 Beispiel Brigitte", 10, 300, 150),
     recognitionLine("2 Testperson Zwei", 10, 600, 150),
   ];
   for (const [index, center] of centers.entries()) {
@@ -162,7 +162,7 @@ test("v0.92.5: Urlaubstage und Urlaubsguthaben werden vollständig ignoriert", (
     headerDates: KW_32_DATES,
     selectedWeekStart: "2026-08-03",
     employees: [
-      { personnel_number: "5", full_name: "Brigitte Usel", nickname: "Brigitte" },
+      { personnel_number: "5", full_name: "Brigitte Beispiel", nickname: "Brigitte" },
       { personnel_number: "6", full_name: "Testperson Zwei", nickname: "Testperson" },
     ],
   });
@@ -196,7 +196,7 @@ test("xoffi: KSt- und Eintrittszahlen sind niemals Wochenbelege", () => {
   const centers = [150, 300, 450, 600, 750, 900, 1050];
   const lines = [
     recognitionLine("Kalenderwoche: Kst. (18)", 10, 20, 180),
-    recognitionLine("Abteilung: Kst. 18 Grabenweg MA:", 500, 20, 300),
+    recognitionLine("Abteilung: Kst. 18 Gartenweg MA:", 500, 20, 300),
     recognitionLine("1 Testperson Eins", 10, 300, 150),
     recognitionLine("Eintritt: 03.06.2019", 10, 320, 150),
   ];

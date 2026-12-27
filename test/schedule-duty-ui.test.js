@@ -222,14 +222,14 @@ test("manual planning permits closed weekdays and Sunday within shared 07–23 b
 
 test("timeline initials, full-name accessibility and company palette use the canonical shared helpers", () => {
   const f = fixture();
-  Object.assign(f.employees[0], { full_name: "Seiwald Christian", nickname: "Christian", position_name: "Teamleitung" });
+  Object.assign(f.employees[0], { full_name: "Mustermann Christian", nickname: "Christian", position_name: "Teamleitung" });
   f.state.data.settings.schedule_duty_colors = JSON.stringify({ FL: "#FFFF00", HW: "#000000", FO: "#FF00FF", AG: "#FFFFFF" });
   f.state.data.shifts = [{ id: 1, employee_number: "100", shift_date: "2026-09-07", start_time: "07:00", end_time: "08:00", duty_code: "branch_supervision" }];
   f.renderTimeline();
   const result = f.elements.timeline.innerHTML;
-  assert.match(result, /<strong>CS<\/strong><small>100<\/small>/);
+  assert.match(result, /<strong>CM<\/strong><small>100<\/small>/);
   assert.doesNotMatch(result, /<strong>Christian<\/strong>/);
-  assert.match(result, /title="Seiwald Christian · 100 · Teamleitung" aria-label="Seiwald Christian · 100 · Teamleitung" tabindex="0"/);
+  assert.match(result, /title="Mustermann Christian · 100 · Teamleitung" aria-label="Mustermann Christian · 100 · Teamleitung" tabindex="0"/);
   assert.match(result, /--duty-color:#FFFF00;--duty-contrast:#000000/);
-  assert.match(result, /aria-label="Seiwald Christian · 100 · Teamleitung · 2026-09-07"/);
+  assert.match(result, /aria-label="Mustermann Christian · 100 · Teamleitung · 2026-09-07"/);
 });

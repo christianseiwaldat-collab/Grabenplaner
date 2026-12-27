@@ -24,7 +24,7 @@ function customerInput(overrides = {}) {
     street: "Testgasse 1",
     addressSupplement: "",
     postalCode: "6020",
-    city: "Innsbruck",
+    city: "Musterstadt",
     country: "Österreich",
     phone: "+43 512 123",
     email: "ada@example.test",

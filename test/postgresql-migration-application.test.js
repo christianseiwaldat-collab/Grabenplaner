@@ -159,7 +159,7 @@ test('Live workflows preserve revisions, idempotent steps and multi-table rollba
 test('Live CRM preserves customer numbers, Unicode/wildcard search and optimistic revisions',live,async()=>withCoreFixture(async f=>{
   const repos=f.postgresRepositories;
   const crm=repos.crmCustomers;
-  const customer={customerNumber:'000042',customerType:'private',firstName:'MÜLLER',lastName:'100%_Foto\\West',companyName:'',street:'Testgasse 1',postalCode:'6020',city:'Innsbruck',country:'Österreich',customFields:[]};
+  const customer={customerNumber:'000042',customerType:'private',firstName:'MÜLLER',lastName:'100%_Foto\\West',companyName:'',street:'Testgasse 1',postalCode:'6020',city:'Musterstadt',country:'Österreich',customFields:[]};
   const created=await crm.create({customer,actor:'00001',timestamp:'2020-02-29T10:00:00.000Z'});
   assert.equal(created.customerNumber,'000042');assert.equal(created.revision,1);
   for(const query of ['muller','100%_Foto','West']){const found=await crm.search({query,limit:10,offset:0});assert.equal(found.total,1,query);assert.equal(found.items[0].id,created.id);}

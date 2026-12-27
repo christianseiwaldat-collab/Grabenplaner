@@ -29,11 +29,11 @@ function isolated(readFileSync = fs.readFileSync) {
   return { fixture: entry.exports, loaded };
 }
 
-test("all twelve frozen historical blobs retain their original identities despite current runtime additions", () => {
+test("all fifteen frozen historical blobs retain their original identities despite current runtime additions", () => {
   assert.equal(frozen.sourceCommit, original.sourceCommit);
-  assert.equal(frozen.files.length, 12);
+  assert.equal(frozen.files.length, 15);
   assert.equal(sha(JSON.stringify(original.sharedDependencies)), frozen.sharedDependenciesSha256);
-  assert.equal(frozen.files.reduce((count, file) => count + file.bytes, 0), 117505);
+  assert.equal(frozen.files.reduce((count, file) => count + file.bytes, 0), 132873);
   for (const file of frozen.files) {
     const bytes = Buffer.from(file.sourceBase64, "base64");
     assert.equal(bytes.length, file.bytes);
@@ -52,6 +52,8 @@ test("the original closure executes frozen bytes instead of the already loaded c
   // Exercise the original recorded compiler dependency through this same
   // isolated resolver; it imports the original catalogs, statements and contract.
   loaded.get(original.inspector.path).instance.require("../core/catalog");
+  // The original import source loads its supplement reader only on demand.
+  loaded.get("lib/tradefoto-full-import-source.js").instance.require("./tradefoto-supplement-reader");
   for (const file of frozen.files) {
     assert.equal(loaded.get(file.path)?.sha256, file.gitLfSha256, file.path);
     assert.notStrictEqual(loaded.get(file.path).instance.exports, require(path.join(root, file.path)));

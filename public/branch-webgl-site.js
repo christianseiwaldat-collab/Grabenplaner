@@ -30,7 +30,7 @@
     storefront: Object.freeze([4.85, 9.3]), portal: Object.freeze([4.4, 9.55]), recess: .25,
     source: 'owner-street-photographs-20261205, owner-floor-plan-sketch-20261206',
   });
-  // The owner's marked bay is the recessed 4.20 m face beside the Lamprechter sign.
+  // The owner's marked bay is the recessed 4.20 m face beside the shop sign.
   const staffEntrance = Object.freeze({ center: Object.freeze([14.65, 2.04]), width: 1.30, height: 2.18 });
 
   // Express the surrounding OSM features in the same locally calibrated axes.
@@ -95,7 +95,7 @@
   }
 
   const roadWidths = { primary: 8.25, primary_link: 7.1, secondary: 6.8, residential: 7.0 };
-  const roadNames = new Set(['Grabenweg', 'Amraser-See-Straße', 'Andechsstraße', 'Dr.-Ferdinand-Kogler-Straße']);
+  const roadNames = new Set(['Filialstraße', 'Amraser-See-Straße', 'Andechsstraße', 'Dr.-Ferdinand-Kogler-Straße']);
   const roads = MapData.roads.filter(road => roadNames.has(road.name) && roadWidths[road.type])
     .map(road => ({ ...road, width: roadWidths[road.type], line: road.points.map(local) }))
     .filter(road => road.line.some(([x, z]) => Math.hypot(x - 25, z - 30) < 155));
@@ -112,7 +112,7 @@
   const entryEast = hervisEntry.point(roadWidths.residential / 2, entryHalfWidth)[0];
   // Each pair is the inner (low) and outer (street-height) black line in the
   // owner's overhead, registered to the 62 × 40 m roof. The two traces have
-  // different radii at the junction and almost meet along the Grabenweg.
+  // different radii at the junction and almost meet along the street.
   const vergeSections = [
     [[59.6, 71.1], southJoin], [[54, 71.3], [54, 82.1]], [[26, 72.15], [26, 82.75]],
     [[20, 72.34], [20, 82.05]], [[14, 72.55], [14, 80.26]], [[10, 72], [10, 78.41]],
@@ -267,7 +267,7 @@
       for (const side of [-1, 1]) {
         if (side === frontageSide) continue;
         const near = half + .055, far = half + .24;
-        const buildingSide = street.name === 'Grabenweg' && side * normal(street.line[0], street.line.at(-1))[1] > 0;
+        const buildingSide = street.name === 'Filialstraße' && side * normal(street.line[0], street.line.at(-1))[1] > 0;
         for (let d = 1.8; d + .45 < path.length - 1.4; d += 1.15) {
           const p = path.point(d, side * near), q = path.point(Math.min(path.length - 1.4, d + 1.13), side * near);
           if (intersectsStreet(between(p, q, .5))) continue;
@@ -381,7 +381,7 @@
       if (polygon.length < 3) continue;
       const center = polygon.reduce(([x, z], point) => [x + point[0] / polygon.length, z + point[1] / polygon.length], [0, 0]);
       if (center[0] < -110 || center[0] > 172 || center[1] < -142 || center[1] > 131) continue;
-      const height = neighbor.name === 'Ust. Grabenweg' ? 3.42 : 5.8 + (Number(neighbor.id) % 5) * 1.25;
+      const height = neighbor.name === 'Umspannstation' ? 3.42 : 5.8 + (Number(neighbor.id) % 5) * 1.25;
       block(polygon, height, [.51, .529, .544], 'light-roof');
     }
     for (const [x, z] of [[61.2, 10.1], [60, 37], [60.8, 54.6], [36.7, -22.85], [63.2, -26.56], [94, -30.7]]) {
@@ -396,7 +396,7 @@
       box(x - .77, base + 5.315, z - .112, .37, .02, .224, [.90, .895, .85]);
     }
 
-    // Brown marks in the owner's plan: one crown at the Grabenweg entrance
+    // Brown marks in the owner's plan: one crown at the street entrance
     // and a row along the eastern part of the Amraser-See-Straße verge.
     for (const [x, z, height, spread] of [
       [54.7, -8.19, 8.95, 3.22], [21.8, 76.38, 8.85, 3.61], [28.1, 74.94, 9.0, 3.34],

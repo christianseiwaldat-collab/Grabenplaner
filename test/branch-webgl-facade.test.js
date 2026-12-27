@@ -22,7 +22,7 @@ function plasterFaces(scene) {
   });
 }
 
-test('solid exterior walls enclose Foto Lamprechter except at the two door openings', () => {
+test('solid exterior walls enclose the shop except at the two door openings', () => {
   const scene = Scene.create(), plaster = plasterFaces(scene);
   const front = scene.entrance, rear = Site.staffEntrance;
   const [portalLow, portalHigh] = front.portal;
@@ -84,7 +84,7 @@ test('the marked staff door swings onto the service apron, blocks the real leaf 
   assert.ok(Scene.blocked(scene, x, z));
 });
 
-test('the photographed shop front: entrance beside Orion, banners towards the corner and along the Grabenweg', () => {
+test('the photographed shop front: entrance beside Orion, banners towards the corner and along the street', () => {
   const Materials = require('../public/branch-webgl-materials');
   const scene = Scene.create(), front = scene.entrance;
   const [glassLow, glassHigh] = front.storefront;
@@ -98,12 +98,12 @@ test('the photographed shop front: entrance beside Orion, banners towards the co
   const themes = scene.labels.map(label => label.theme);
   const count = theme => themes.filter(value => value === theme).length;
   assert.equal(count('sign-fotowelt'), 1);
-  assert.equal(count('banner-lamprechter'), 5);
+  assert.equal(count('banner-brand'), 5);
   for (const theme of ['banner-fujifilm', 'banner-leica', 'banner-tamron', 'banner-druck', 'banner-fotobook', 'opening-hours']) {
     assert.equal(count(theme), 1, theme);
   }
   const north = scene.labels.filter(label => label.points.every(point => point[2] < 0 && point[2] > -.4));
-  assert.equal(north.length, 8, 'banner wall along the Grabenweg');
+  assert.equal(north.length, 8, 'banner wall along the street');
   // Repeating patterns and product prints are allowed to stretch over differently sized surfaces.
   for (const label of scene.labels.filter(item => Materials.facadeArt[item.theme] && !Materials.facadeArt[item.theme].stretch)) {
     const [width, height] = Materials.facadeArt[label.theme].metres, [a, b, , d] = label.points;

@@ -19,7 +19,7 @@ const {
   personnelLifecycleCaseAccessForSession,
 } = require("../lib/personnel-lifecycle-case-access");
 
-const LOCATION_A = "innsbruck";
+const LOCATION_A = "musterstadt";
 const LOCATION_B = "hall";
 const DEPARTMENT_A = 17;
 const DEPARTMENT_B = 18;

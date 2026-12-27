@@ -14,7 +14,7 @@
   const assumptions = Object.freeze({
     status: 'owner_exterior_dimensions', scaleVerified: true, interiorLayoutVerified: false, heightVerified: false,
     provisionalHeight: dimensions.height, clearCeilingHeight: dimensions.ceiling,
-    location: 'Grabenweg 2, Innsbruck', branch: '18', tenancySource: tenancy.source,
+    branch: '18', tenancySource: tenancy.source,
   });
   const colors = {
     base: [.57, .569, .541], plaster: [.77, .776, .751], trim: [.69, .709, .710], dark: [.233, .253, .257],
@@ -618,7 +618,7 @@
       customerStand('customer-stand-canon', 40.95, glassHigh - .3, .32, 'poster-camera');
       customerStand('customer-stand-calendar', 40.9, glassLow + .5, 1.18, 'poster-calendar');
     }
-    const east = z => [40, z], banner = Materials.facadeArt['banner-lamprechter'].metres;
+    const east = z => [40, z], banner = Materials.facadeArt['banner-brand'].metres;
     for (let i = 0; i < buildingFootprint.length; i++) {
       const a = buildingFootprint[i], b = buildingFootprint[(i + 1) % buildingFootprint.length];
       const outward = edgeNormal(a, b);
@@ -627,9 +627,9 @@
         solidFacade(a, east(entrance.storefront[0]), outward, colors.plaster, 'plaster');
         solidFacade(east(entrance.storefront[1]), east(tenancy.shopEnd), outward, colors.plaster, 'plaster');
         storefront(outward);
-        // Lamprechter and Fujifilm banners on the closed wall between the entrance and the corner,
+        // Shop and Fujifilm banners on the closed wall between the entrance and the corner,
         // edge to edge since the entrance moved north.
-        for (const [z, theme] of [[3.69, 'banner-lamprechter'], [2.47, 'banner-fujifilm']]) {
+        for (const [z, theme] of [[3.69, 'banner-brand'], [2.47, 'banner-fujifilm']]) {
           panel(east(z), outward, banner[0], .65, .65 + banner[1], theme);
           bannerMount(east(z), outward, .65, .65 + banner[1]);
         }
@@ -654,10 +654,10 @@
         continue;
       }
       if (a[1] === 0 && b[1] === 0) {
-        // The banner wall along the Grabenweg, lit by floodlights on outriggers from the roof.
+        // The banner wall along the street, lit by floodlights on outriggers from the roof.
         solidFacade(a, b, outward, colors.plaster, 'plaster');
-        for (const [x, theme] of [[36.5, 'banner-leica'], [34.7, 'banner-lamprechter'], [33.0, 'banner-tamron'],
-          [31.3, 'banner-lamprechter'], [29.6, 'banner-druck'], [27.9, 'banner-lamprechter']]) {
+        for (const [x, theme] of [[36.5, 'banner-leica'], [34.7, 'banner-brand'], [33.0, 'banner-tamron'],
+          [31.3, 'banner-brand'], [29.6, 'banner-druck'], [27.9, 'banner-brand']]) {
           panel([x, 0], outward, banner[0], .65, .65 + banner[1], theme);
           bannerMount([x, 0], outward, .65, .65 + banner[1]);
           floodlight([x, 0], outward, .65 + banner[1]);
@@ -677,10 +677,10 @@
         continue;
       }
       if (a[0] === 37.57 && b[1] === 1.86) {
-        // The chamfered corner carries the Lamprechter banner that faces both approaches.
+        // The chamfered corner carries the shop banner that faces both approaches.
         solidFacade(a, b, outward, colors.plaster, 'plaster');
         const middle = mix(a, b, .5);
-        panel(middle, outward, banner[0], .65, .65 + banner[1], 'banner-lamprechter');
+        panel(middle, outward, banner[0], .65, .65 + banner[1], 'banner-brand');
         bannerMount(middle, outward, .65, .65 + banner[1]);
         floodlight(middle, outward, .65 + banner[1]);
         continue;

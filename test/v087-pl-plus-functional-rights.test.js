@@ -275,7 +275,7 @@ test.before(async () => {
   localFixture = fixtureForLocation(locations[0]);
   remoteFixture = fixtureForLocation(locations[1]);
 
-  ensureEmployee(PLANNER, "Marie-Theres Schmidt", localFixture, "A");
+  ensureEmployee(PLANNER, "Marie-Luise Schmidt", localFixture, "A");
   ensureEmployee(HR, "Helena Personalleitung", localFixture, "A");
   ensureEmployee(LOCAL_TARGET, "Lokale Testperson", localFixture);
   ensureEmployee(REMOTE_TARGET, "Fremde Testperson", remoteFixture);

@@ -321,7 +321,7 @@ test("v0.63: CSV- und XLSX-Verarbeitung bewahrt Text-IDs und neutralisiert Tabel
 });
 
 test("v0.63: Namensspalten für Position und Standort werden nicht von Standard-IDs überschrieben", () => {
-  const cells = ["990", "Test Person", "Teamleitung", "Grabenweg"].map((text) => ({ text, formula: false, error: false }));
+  const cells = ["990", "Test Person", "Teamleitung", "Gartenweg"].map((text) => ({ text, formula: false, error: false }));
   const mapped = mappedPersonnelRow(cells, {
     personnelNumber: { columnIndex: 0 },
     fullName: { columnIndex: 1 },
@@ -331,7 +331,7 @@ test("v0.63: Namensspalten für Position und Standort werden nicht von Standard-
   assert.equal(mapped.positionId, "");
   assert.equal(mapped.positionName, "Teamleitung");
   assert.equal(mapped.homeLocationId, "");
-  assert.equal(mapped.homeLocationName, "Grabenweg");
+  assert.equal(mapped.homeLocationName, "Gartenweg");
 });
 
 test("v0.63: temporäre Importvorschauen sind zeitlich und an den Akteur gebunden", () => {

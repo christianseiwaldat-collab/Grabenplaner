@@ -21,7 +21,7 @@ function verifierPolicy(sourceRoot = root) {
     const definition = source.match(new RegExp(`^function ${name}\\([^]*?^\\}`, "m"))?.[0];
     assert.ok(definition, name); definitions.push(definition);
   }
-  return vm.runInNewContext(`${definitions.join("\n")}\n({ accepts: p => isAllowedRuntimePath(p) && !isForbiddenRuntimePath(p) });`);
+  return vm.runInNewContext(`${definitions.join("\n")}\n({ accepts: p => isAllowedRuntimePath(p) && !isForbiddenRuntimePath(p) });`, { crypto: require("node:crypto") });
 }
 test("server verifier permits the exact backup entrypoints and still rejects other scripts and data", () => {
   const policy = verifierPolicy();

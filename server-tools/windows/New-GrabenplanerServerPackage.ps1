@@ -37,7 +37,19 @@ function Test-ExcludedRelativePath([string]$RelativePath) {
     if ($normalized -match '(^|/)(\.env($|\.)|\.npmrc$|\.pnpm-store($|/)|__pycache__($|/))') { return $true }
     if ($normalized -match '\.(db|sqlite|sqlite3|amu|pfx|p12|pem|key)$') { return $true }
     if ($normalized -match '(^|/)(branding-kits?|customer-branding|kundenbranding)(/|$)') { return $true }
-    if ($normalized -match '(lamprechter|photo-?straub|foto-?straub|united-?camera)') { return $true }
+    # Names of the operating company must not enter a neutral package. Only their
+    # digests are kept here; separators inside a name do not matter.
+    $reservedNames = @('bebecc90cfe124c8a7d8c7fe57b5e594413f59eb6890d6252747ce1eb70efd53', '78cac6444162750fafdb433da107b55cf9897979cc946ce911cc6a5ed7470db4', '013c12c626a30b84bf5edba55cf7b53d541ceb62947b216b45b0cbaab35e1279', 'e33282f9c321de106f521b0da421904fa9b9941528c9a00143d5f4ca2f26213f')
+    $letters = $normalized.ToLowerInvariant() -creplace '[^a-z]', ''
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($size in @(10, 11, 12)) {
+            for ($start = 0; $start + $size -le $letters.Length; $start++) {
+                $digest = [System.BitConverter]::ToString($sha256.ComputeHash([System.Text.Encoding]::ASCII.GetBytes($letters.Substring($start, $size)))).Replace('-', '').ToLowerInvariant()
+                if ($reservedNames -ccontains $digest) { return $true }
+            }
+        }
+    } finally { $sha256.Dispose() }
     return $false
 }
 

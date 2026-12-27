@@ -2107,8 +2107,13 @@ function canOpenTeamWorkspace() {
   return canAccessTeamManagement() || Boolean(locationFunctionAccess().locationSettings?.length);
 }
 
+// The 3D model shows branch 18; its name and the company come from the settings.
+function branchWebglLocation() {
+  return activeLocations().find(location => /^0*18$/.test(String(location.id ?? "")));
+}
+
 function canOpenBranchWebgl() {
-  return canAccessTeamManagement() && activeLocations().some(location => /grabenweg/i.test(location.name || ""));
+  return canAccessTeamManagement() && Boolean(branchWebglLocation());
 }
 
 let branchWebglWorkspace = null;
@@ -2117,7 +2122,11 @@ function activateBranchWebgl() {
     branchWebglWorkspace?.suspend();
     return;
   }
-  branchWebglWorkspace ||= window.GrabenplanerBranchWebgl.mount(document.getElementById("branchWebglWorkspace"));
+  const street = String(branchWebglLocation().name || "").trim();
+  if (street) document.getElementById("branchWebglTitle").textContent = `${street} in 3D`;
+  branchWebglWorkspace ||= window.GrabenplanerBranchWebgl.mount(document.getElementById("branchWebglWorkspace"), {
+    street, company: brandingFromSettings(state.data?.settings).companyName,
+  });
   branchWebglWorkspace.activate();
 }
 
@@ -23156,7 +23165,7 @@ function normalizePersonnelDashboardLayout(value) {
 function filialDashboardCatalog() {
   const features = state.portalStatus?.installationFeatures || {};
   return [
-    { id: "webgl", symbol: "⬡", eyebrow: "Räumliche Planung", label: "WebGL · Grabenweg", description: "Die Grundlage für Grundriss, Raumhöhe und Geschäftsausstattung öffnen.", view: "branchWebgl", available: canOpenBranchWebgl() },
+    { id: "webgl", symbol: "⬡", eyebrow: "Räumliche Planung", label: `WebGL · ${branchWebglLocation()?.name || "Filiale 18"}`, description: "Die Grundlage für Grundriss, Raumhöhe und Geschäftsausstattung öffnen.", view: "branchWebgl", available: canOpenBranchWebgl() },
     { id: "team", symbol: "◎", eyebrow: "Organisation", label: "Teams & Standorte", description: "Team, Farben, Spitznamen und operative Filialdaten verwalten.", view: "personnel", available: canAccessTeamManagement() },
     { id: "loans", symbol: "▣", eyebrow: "Leihe", label: "Leihverwaltung", description: "Leihvorgänge und Rücknahmen im freigegebenen Bereich bearbeiten.", view: "loans", available: canReadLoanManagement() },
     { id: "branchOrders", symbol: "▤", eyebrow: "Beschaffung", label: "Filialbestellungen", description: "Bestellgruppen, Ziele und Nachweise im erlaubten Bereich verwalten.", view: "branchOrders", available: canManageBranchOrders() },

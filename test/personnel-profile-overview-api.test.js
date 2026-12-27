@@ -714,7 +714,7 @@ test("M7 Mitarbeiterprofil: tabweise positive Projektionen und bestehende Objekt
       phone: "+43 512 5557001",
       sensitive: {
         identity: { firstName: "Mara", lastName: "Profil", birthDate: "1990-04-18" },
-        address: { street: "Vertraulicher Weg 7", postalCode: "6020", city: "Innsbruck" },
+        address: { street: "Vertraulicher Weg 7", postalCode: "6020", city: "Musterstadt" },
         privateEmail: "mara.profil@example.test",
         employment: {
           startDate: "2024-02-01",

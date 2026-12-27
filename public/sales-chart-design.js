@@ -1,7 +1,7 @@
 (function(root){'use strict';
   const O=root.SalesChartOptions,esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function basePreview(value){
-    const d=O.normalize(value),rows=[['Mitterweg',45000,50000,15000,18000],['Boznerplatz',33200,30000,11620,9600],['Grabenweg',40000,36000,12800,11520]],max=56000;
+    const d=O.normalize(value),rows=[['Filiale 1',45000,50000,15000,18000],['Filiale 2',33200,30000,11620,9600],['Filiale 3',40000,36000,12800,11520]],max=56000;
     const rowHeight=81+Math.max(0,d.annotations.length-1)*13,height=110+rows.length*rowHeight;
     return '<svg viewBox="0 0 650 '+height+'" role="img" aria-label="Gestaltungsvorschau mit Beispielwerten"><rect width="650" height="'+height+'" rx="10" fill="'+d.backgroundColor+'"/><text x="24" y="31" fill="#203b34" font-size="16" font-weight="700">Umsatz netto im Vergleich</text><text x="24" y="51" fill="#687d78" font-size="11">Beispielwerte · Aktuell und Vorjahr</text>'+[0,1,2,3,4].map(i=>'<path d="M'+(170+i*105)+' 77v'+(height-135)+'" stroke="#e4ebe8"/>').join('')+rows.map(([name,a,b,re,pre],i)=>{
       const y=87+i*rowHeight,c=O.color(d,i),f=v=>esc(O.formatted(v,'EUR',d)),parts=[];

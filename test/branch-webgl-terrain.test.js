@@ -126,7 +126,7 @@ test('the tree at the entrance and the southern row are rooted in the marked gra
   }
 });
 
-test('walking down the paved driveway keeps eye height from the Grabenweg to the forecourt', () => {
+test('walking down the paved driveway keeps eye height from the street to the forecourt', () => {
   let player = { x: 60.2, z: -16.7, yaw: Math.PI, pitch: 0 }, previous = 1;
   while (player.z < 6.15) {
     const { x, z } = player;
