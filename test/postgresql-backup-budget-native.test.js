@@ -36,7 +36,7 @@ async function withPair(t,mode){
   const budget=mode==='deadline'?B.createBackupBudget({now:()=>now,milliseconds:1000}):B.createBackupBudget();
   const work=createPairedSnapshot({backupDirectory:root,domains,budget,withQuiescedWrites:f=>f({active:true,pendingMutations:0}),
    async readCheckpoint({client}){
-    assert.equal((await client.query('SHOW idle_in_transaction_session_timeout')).rows[0].idle_in_transaction_session_timeout,'25min');
+    assert.equal((await client.query('SHOW idle_in_transaction_session_timeout')).rows[0].idle_in_transaction_session_timeout,'40min');
     assert.equal((await client.query('SHOW lock_timeout')).rows[0].lock_timeout,'5s');
     if(mode!=='deadline')assert.equal((await client.query('SHOW statement_timeout')).rows[0].statement_timeout,'5min');
     pids.push((await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);return {synthetic:true};
