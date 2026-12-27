@@ -3,7 +3,7 @@
 Die aktuelle Server-Beta erhält geprüfte Sicherheitskorrekturen.
 Legacy v0.87.0-beta.legacy.1 ist eingefroren; ältere Versionen werden nicht unterstützt.
 
-Sicherheitsprobleme vertraulich an `christian.seiwald.at@gmail.com` melden.
+Sicherheitsprobleme vertraulich über „Report a vulnerability“ im Reiter „Security“ dieses Repositorys melden.
 Bitte betroffene Version, Auswirkung und ein minimiertes synthetisches Beispiel nennen.
 Keine realen Personal-, Gesundheits-, Zugangs- oder Produktivdaten in Meldungen verwenden.
 Repository-Administratoren können private Security Advisories für die Bearbeitung nutzen.

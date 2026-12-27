@@ -3758,6 +3758,11 @@ function applyBranding(settings = state.data?.settings || {}) {
     elements.adminContactLink.href = branding.adminEmail ? `mailto:${branding.adminEmail}` : "#";
     elements.adminContactLink.textContent = branding.adminEmail ? `Admin: ${branding.adminEmail}` : "Admin";
   }
+  // The contact belongs to the installation and is kept in its settings only.
+  document.querySelectorAll(".sidebar-developer-text").forEach((contact) => {
+    contact.classList.toggle("hidden", !branding.adminEmail);
+    contact.textContent = branding.adminEmail ? `Developer-Kontakt · ${branding.adminEmail}` : "";
+  });
   return branding;
 }
 

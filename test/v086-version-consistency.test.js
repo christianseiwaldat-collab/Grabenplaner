@@ -59,7 +59,8 @@ test("v0.92.111: Serverpaket, UI und aktuelle Dokumentation bleiben konsistent",
   assert.match(readme, /v0\.87\.0-beta\.legacy\.1/);
   assert.doesNotMatch(readme, /Grabenplaner, drei Betriebsmodelle/);
   assert.doesNotMatch(readme, /Schnellstart unter Windows/);
-  assert.match(securityPolicy, /christian\.seiwald\.at@gmail\.com/);
+  assert.match(securityPolicy, /Report a vulnerability/);
+  assert.doesNotMatch(securityPolicy, /@/);
   assert.doesNotMatch(securityPolicy, /Private Vulnerability Reporting/);
   assert.match(securityPolicy, /Legacy/i);
   assert.match(codespacesDocs, /Repository ist öffentlich/i);
