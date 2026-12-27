@@ -1,12 +1,18 @@
 name: Grabenplaner security
 
 on:
+  # A pull request must be up to date before it is merged, so main has the tree
+  # that was just checked. Only a release commit needs its own evidence; it
+  # always changes the version. Start any other commit by hand if required.
   push:
     branches: [main]
+    paths: [package.json]
   pull_request:
   workflow_dispatch:
+  # New advisories arrive as Dependabot alerts at any time. The weekly run also
+  # reports review approvals that have expired.
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 5 * * 1'
 
 permissions:
   contents: read
@@ -88,6 +94,9 @@ jobs:
         run: python scripts/security/prepare_upload.py --uploaded-receipt
 
   security-sast:
+    # The full scan takes over half an hour. When a check of a few minutes has
+    # already failed, it is skipped and security-gates fails all the same.
+    needs: [security-sca, security-secrets]
     permissions:
       contents: read
       actions: read
@@ -128,6 +137,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12.14'
+      - name: Refuse outdated review approvals before the expensive scan
+        run: python scripts/security/check_disposition_sources.py --root .
       - name: Install hash-locked Semgrep and immutable upstream rules
         run: |
           python -m venv "$RUNNER_TEMP/semgrep-source-venv"
