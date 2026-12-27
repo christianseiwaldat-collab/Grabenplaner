@@ -3673,7 +3673,9 @@ app.use("/vendor/pdfjs-v6.2.108/iccs", express.static(path.join(pdfjsPackageDire
 app.get("/trade-insights.html", (req, res) => {
   res.redirect(302, require("./public/trade-insights").legacyUrl(new URL(req.originalUrl, "http://localhost").search));
 });
-app.use(express.static(path.join(__dirname, "public")));
+const publicAssetVersions = require("./lib/static-asset-versions").createStaticAssetVersions(path.join(__dirname, "public"));
+app.use(publicAssetVersions.pages);
+app.use(express.static(path.join(__dirname, "public"), { setHeaders: publicAssetVersions.setHeaders }));
 app.use("/api", enforceAdminApiAccess);
 app.use("/api", enforceInstallationFeatures);
 // The EAN leads every article; the former GP number stays the stable key.
