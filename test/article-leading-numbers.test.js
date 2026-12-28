@@ -11,7 +11,7 @@ test('the EAN leads and the former number stays visible beside it',()=>{
   assert.equal(V.text({articleNumber:'0000000000042',primaryIdentifier:'4548736173811'}),'4548736173811 (alt 000042)');
   assert.equal(V.text({articleNumber:'000043'}),'000043');assert.equal(V.text({articleNumber:'4960759149176',leadingNumber:'4960759149176'}),'4960759149176');
   assert.equal(V.text({}),'');assert.equal(V.gpNumber('0000000000000'),'0000000000000');
-  assert.equal(V.html({articleNumber:'<a>',leadingNumber:'"1"'}),'<span class="gp-article-number">&quot;1&quot; <small>alt &lt;a&gt;</small></span>');
+  assert.equal(V.view({articleNumber:'<a>',leadingNumber:'"1"'}),'<span class="gp-article-number">&quot;1&quot; <small>alt &lt;a&gt;</small></span>');
 });
 
 test('responses receive the leading number at every depth without changing any existing value',async()=>{

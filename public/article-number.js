@@ -13,11 +13,11 @@
   // which also covers demo and B stock.
   const usedGoods=item=>item?.usedGoods==='used'?'Gebraucht':item?.usedGoods==='flagged'?'Gelegenheit':'';
   const marked=(label,item)=>{const mark=usedGoods(item);return String(label??'')+(mark?' ('+mark+')':'');};
-  const html=item=>{const old=former(item),mark=usedGoods(item);return '<span class="gp-article-number">'+escape(leading(item))+(old?' <small>alt '+escape(old)+'</small>':'')+'</span>'+(mark?' <span class="gp-used-goods">'+mark+'</span>':'');};
+  const view=item=>{const old=former(item),mark=usedGoods(item);return '<span class="gp-article-number">'+escape(leading(item))+(old?' <small>alt '+escape(old)+'</small>':'')+'</span>'+(mark?' <span class="gp-used-goods">'+mark+'</span>':'');};
   // A receipt line knows its own mark; the article may carry another one.
   const receiptLine=line=>{const marks=[line?.usedGoods,line?.articleDisplay?.usedGoods];
     return {articleNumber:line?.article,leadingNumber:line?.articleDisplay?.leadingNumber,usedGoods:marks.includes('used')?'used':marks.find(Boolean)};};
   // A label has little room: the EAN leads unless it is printed separately.
   const label=(item,eanShown)=>'Art. '+(eanShown?gpNumber(item?.articleNumber):leading({...item,primaryIdentifier:item?.primaryIdentifier||item?.ean}));
-  return {label,gpNumber,leading,former,text,html,usedGoods,marked,receiptLine};
+  return {label,gpNumber,leading,former,text,view,usedGoods,marked,receiptLine};
 }));

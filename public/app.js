@@ -4181,7 +4181,7 @@ function renderLoanManagement() {
   const rows = filteredLoanManagementRows();
   elements.loanManagementList.innerHTML = rows.length ? rows.map((loan) => {
     const items = (loan.items || []).map((item) => `
-      <li><strong>${GrabenplanerArticleNumber.html(item)} · ${escapeHtml(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer ${escapeHtml(item.serialNumber)}</small>` : ""}</li>
+      <li><strong>${GrabenplanerArticleNumber.view(item)} · ${escapeHtml(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer ${escapeHtml(item.serialNumber)}</small>` : ""}</li>
     `).join("");
     const photos = (loan.photos || []);
     const issuePhotos = photos.filter((photo) => photo.phase === "issue");
@@ -4269,7 +4269,7 @@ function openLoanManagementReturn(loanId) {
   elements.loanManagementReturnSubtitle.textContent = `${loan.location?.id || ""} · ${loan.location?.name || ""} · Revision ${Number(loan.revision || 1)}`;
   elements.loanManagementReturnItems.innerHTML = (loan.items || []).map((item) => `
     <fieldset class="loan-management-return-item" data-loan-return-position="${Number(item.position)}">
-      <legend>${GrabenplanerArticleNumber.html(item)} · ${escapeHtml(item.description)}</legend>
+      <legend>${GrabenplanerArticleNumber.view(item)} · ${escapeHtml(item.description)}</legend>
       <p>${item.serialNumber ? `Seriennummer ${escapeHtml(item.serialNumber)} · ` : ""}Ausgabezustand: ${escapeHtml(loanConditionLabel(item.conditionOut))}</p>
       <div class="loan-management-return-item-fields">
         <label class="field"><span>Zustand bei Rücknahme</span><select data-loan-return-condition required><option value="good">Gut</option><option value="used">Gebraucht</option><option value="damaged">Beschädigt</option><option value="incomplete">Unvollständig</option></select></label>
@@ -34825,7 +34825,7 @@ function renderSalesArticleImport() {
     if (rows.length) {
       elements.salesArticleImportIssues.innerHTML = rows.map((row) => `<tr>
         <td class="numeric">${row.rowNumber || "–"}</td>
-        <td class="numeric">${row.articleNumber ? GrabenplanerArticleNumber.html(row) : "–"}</td>
+        <td class="numeric">${row.articleNumber ? GrabenplanerArticleNumber.view(row) : "–"}</td>
         <td>${escapeHtml(row.description || "–")}</td>
         <td><span class="sales-article-import-action ${escapeHtmlAttribute(row.action)}">${escapeHtml(SALES_ARTICLE_IMPORT_ACTION_LABELS[row.action])}</span></td>
         <td>${escapeHtml(salesArticleImportIssueText(row))}</td>
@@ -35647,7 +35647,7 @@ function salesArticleCatalogCell(article, columnId) {
   if (columnId === "articleNumber") {
     const selected = state.salesArticleCatalog.selectedArticleNumber === article.articleNumber;
     const accessibleName = `Artikel ${GrabenplanerArticleNumber.text(article) || "ohne Nummer"}${article.description ? `, ${article.description}` : ""} öffnen`;
-    return `<button class="sales-article-number sales-article-open-button" type="button" data-sales-article-open="${escapeHtmlAttribute(article.articleNumber)}" aria-label="${escapeHtmlAttribute(accessibleName)}"${selected ? ' aria-current="true"' : ""}>${article.articleNumber ? GrabenplanerArticleNumber.html(article) : "–"}</button>`;
+    return `<button class="sales-article-number sales-article-open-button" type="button" data-sales-article-open="${escapeHtmlAttribute(article.articleNumber)}" aria-label="${escapeHtmlAttribute(accessibleName)}"${selected ? ' aria-current="true"' : ""}>${article.articleNumber ? GrabenplanerArticleNumber.view(article) : "–"}</button>`;
   }
   if (columnId === "description") {
     return `<span class="sales-article-description" title="${escapeHtmlAttribute(article.description)}">${escapeHtml(article.description || "–")}</span>`;

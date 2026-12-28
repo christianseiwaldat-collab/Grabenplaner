@@ -47,7 +47,7 @@
     let value=k==='date'&&key==='article-sales'?SourceTime.rowLabel(row):display(k,k==='locationId'?(row.sourceLocationId??row.locationId):row[k]);
     if(k==='personnel')value='<span title="'+escape(row.personnelSurname||'Nachname nicht hinterlegt')+'">'+escape(value)+'</span>';
     else if(k==='customerNumber'&&row.customerId)value='<button type="button" class="text-button" data-customer="'+i+'">'+escape(value)+'</button>';
-    else if(k==='articleNumber'&&row.articleNumber)value=ArticleNumber.html(row);
+    else if(k==='articleNumber'&&row.articleNumber)value=ArticleNumber.view(row);
     else value=escape(value);
     return '<td>'+value+'</td>';
    }).join('')+(key==='article-sales'?'<td><button type="button" class="text-button" data-receipt="'+i+'"'+(!row.receiptId?' disabled':'')+'>Beleg-PDF</button></td>':'')+'</tr>').join('')+'</tbody></table></div>';

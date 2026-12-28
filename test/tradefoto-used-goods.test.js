@@ -37,8 +37,8 @@ test('group, collective article and flag decide the kind of an article',()=>{
 });
 
 test('every view shows the mark beside the number and a receipt line keeps its own',()=>{
-  const plain=V.html({articleNumber:'000042'});assert.doesNotMatch(plain,/gp-used-goods/);
-  assert.equal(V.html({articleNumber:'000042',usedGoods:'used'}),plain+' <span class="gp-used-goods">Gebraucht</span>');
+  const plain=V.view({articleNumber:'000042'});assert.doesNotMatch(plain,/gp-used-goods/);
+  assert.equal(V.view({articleNumber:'000042',usedGoods:'used'}),plain+' <span class="gp-used-goods">Gebraucht</span>');
   for(const value of ['<b>','constructor',true,undefined])assert.equal(V.usedGoods({usedGoods:value}),'');
   assert.equal(V.marked('Filter',{usedGoods:'flagged'}),'Filter (Gelegenheit)');assert.equal(V.marked('Filter',{}),'Filter');
   const line=(own,article)=>V.usedGoods(V.receiptLine({article:'000042',...(own?{usedGoods:own}:{}),...(article?{articleDisplay:{leadingNumber:'1',usedGoods:article}}:{})}));

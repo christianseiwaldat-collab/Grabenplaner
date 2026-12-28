@@ -7425,7 +7425,7 @@ function renderLoanDraftItems() {
   if (!portalState.loanDraftItems.length) portalState.loanDraftItems.push(newLoanDraftItem());
   el.loanItemEditor.innerHTML = portalState.loanDraftItems.map((item, index) => {
     const identifierLabel = item.resolved
-      ? `<div class="loan-resolved-article"><span>✓ Zugeordnet</span><strong>${GrabenplanerArticleNumber.html(item.resolved)} · ${esc(item.resolved.description)}</strong></div>`
+      ? `<div class="loan-resolved-article"><span>✓ Zugeordnet</span><strong>${GrabenplanerArticleNumber.view(item.resolved)} · ${esc(item.resolved.description)}</strong></div>`
       : "";
     const manual = item.needsManual ? `<div class="loan-manual-mapping">
       <label><span>Artikelnummer</span><input data-loan-field="manualArticleNumber" data-loan-index="${index}" inputmode="numeric" maxlength="14" pattern="[0-9]{6}|[0-9]{8,14}" value="${esc(item.manualArticleNumber)}" placeholder="EAN oder bisherige Nummer" /></label>
@@ -7441,7 +7441,7 @@ function renderLoanDraftItems() {
         <label><span>Bemerkung</span><input data-loan-field="note" data-loan-index="${index}" maxlength="500" value="${esc(item.note)}" placeholder="Optional" /></label>
       </div>
       ${identifierLabel}
-      ${item.candidates?.length ? `<div class="loan-article-candidates" role="group" aria-label="Artikel auswählen"><p>Diese Ziffern passen zu mehreren Artikeln oder nur zum Ende einer EAN. Bitte auswählen:</p>${item.candidates.map((candidate, position) => `<button type="button" class="text-button" data-loan-candidate="${position}" data-loan-index="${index}">${GrabenplanerArticleNumber.html(candidate)} · ${esc(candidate.description)}</button>`).join("")}<button type="button" class="text-button" data-loan-candidate="-1" data-loan-index="${index}">Keiner davon</button></div>` : ""}
+      ${item.candidates?.length ? `<div class="loan-article-candidates" role="group" aria-label="Artikel auswählen"><p>Diese Ziffern passen zu mehreren Artikeln oder nur zum Ende einer EAN. Bitte auswählen:</p>${item.candidates.map((candidate, position) => `<button type="button" class="text-button" data-loan-candidate="${position}" data-loan-index="${index}">${GrabenplanerArticleNumber.view(candidate)} · ${esc(candidate.description)}</button>`).join("")}<button type="button" class="text-button" data-loan-candidate="-1" data-loan-index="${index}">Keiner davon</button></div>` : ""}
       ${item.error ? `<p class="loan-item-error">${esc(item.error)}</p>` : ""}
       ${manual}
     </article>`;
@@ -7589,7 +7589,7 @@ function renderLoanList() {
   const canReturnOwn = portalState.loanStatus?.permissions?.ownReturn === true;
   el.loanList.innerHTML = portalState.loans.length ? portalState.loans.map((loan) => {
     const items = (loan.items || []).map((item) =>
-      `<li><strong>${GrabenplanerArticleNumber.html(item)} · ${esc(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer: ${esc(item.serialNumber)}</small>` : ""}</li>`,
+      `<li><strong>${GrabenplanerArticleNumber.view(item)} · ${esc(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer: ${esc(item.serialNumber)}</small>` : ""}</li>`,
     ).join("");
     const canReturn = loan.status === "issued"
       && !loan.pendingReturnConfirmation
@@ -7751,7 +7751,7 @@ async function openLoanReturn(loanId) {
   el.loanReturnItems.innerHTML = loan.items.map((item) => {
     const prepared = preparedItems.get(Number(item.position));
     return `<article class="loan-return-item" data-loan-return-position="${item.position}">
-    <div><strong>${GrabenplanerArticleNumber.html(item)} · ${esc(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer: ${esc(item.serialNumber)}</small>` : ""}</div>
+    <div><strong>${GrabenplanerArticleNumber.view(item)} · ${esc(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer: ${esc(item.serialNumber)}</small>` : ""}</div>
     <label><span>Zustand bei Rückgabe</span><select data-loan-return-condition="${item.position}">${loanConditionOptions(prepared?.conditionReturn || item.conditionOut || "good")}</select></label>
     <label><span>Bemerkung</span><input data-loan-return-note="${item.position}" maxlength="500" placeholder="Optional" value="${esc(prepared?.returnNote || "")}" /></label>
   </article>`;
@@ -7833,7 +7833,7 @@ async function openLoanManagement(loanId) {
     el.loanManageItems.innerHTML = loan.items.map((item) => {
       const returnCondition = item.conditionReturn || item.conditionOut || "good";
       return `<article class="loan-manage-item" data-loan-manage-position="${item.position}">
-        <div><strong>${GrabenplanerArticleNumber.html(item)} · ${esc(item.description)}</strong><small>Position ${item.position}</small></div>
+        <div><strong>${GrabenplanerArticleNumber.view(item)} · ${esc(item.description)}</strong><small>Position ${item.position}</small></div>
         <label><span>Seriennummer</span><input data-loan-manage-serial="${item.position}" maxlength="100" value="${esc(item.serialNumber || "")}" placeholder="Optional" /></label>
         <label><span>Zustand bei Ausgabe</span><select data-loan-manage-condition-out="${item.position}">${loanConditionOptions(item.conditionOut || "good")}</select></label>
         <label><span>Zustand bei Rückgabe</span><select data-loan-manage-condition-return="${item.position}">${loanConditionOptions(returnCondition)}</select></label>
@@ -7951,7 +7951,7 @@ function showLoanConfirmation(confirmation) {
   el.loanConfirmationItems.innerHTML = (confirmation.items || []).map((item) => `
     <article class="loan-confirmation-item">
       <div>
-        <strong>${GrabenplanerArticleNumber.html(item)} · ${esc(item.description)}</strong>
+        <strong>${GrabenplanerArticleNumber.view(item)} · ${esc(item.description)}</strong>
         ${item.serialNumber ? `<small>Seriennummer: ${esc(item.serialNumber)}</small>` : ""}
       </div>
       <span class="loan-condition-pill">${esc(loanConditionText(item.conditionReturn))}</span>
