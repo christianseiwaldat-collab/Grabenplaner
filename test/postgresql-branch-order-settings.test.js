@@ -132,7 +132,14 @@ async function exerciseSettings(access) {
 }
 
 
-test('native PostgreSQL branch configuration round trip and rollback', { skip: process.env.GP_PG_MIGRATION_LIVE !== '1' }, async () => {
+test('native PostgreSQL branch configuration round trip and rollback', { skip: process.env.GP_PG_MIGRATION_LIVE !== '1' }, async t => {
+  // A new branch starts with the recipients of the server configuration.
+  const configured = process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS;
+  process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS = 'lager=lager@example.invalid;marketing=marketing@example.invalid';
+  t.after(() => {
+    if (configured === undefined) delete process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS;
+    else process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS = configured;
+  });
   const { withCoreFixture } = require('../test-support/postgresql-migration/core-fixture');
   const { openCoreOperations } = require('../lib/persistence/postgresql/application-operations/access');
   await withCoreFixture(async () => {
