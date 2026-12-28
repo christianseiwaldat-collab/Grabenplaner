@@ -53,6 +53,22 @@ test('a fresh point needs no old originals and binds only current six profiles, 
     assert.throws(() => real.validateFreshPlan({ ...plan, planSha256: 'f'.repeat(64) }));
   } finally { f.protection.destroy(); }
 });
+// The installed version checks the point that an update has just made, before it is
+// replaced. 0.92.111 and all versions before it know exactly these table profiles.
+// A changed digest means that no installed server could take the update.
+const RELEASED_POINT_TABLES = '4f0d230380c89e8cf67c2d35c09a507a28bc29138b2508185ebf514824b18d24';
+test('a recovery point names its tables as in the released versions, also when a newer profile reads them', async () => {
+  const H = require('../lib/tradefoto-history-profiles'), f = fixture(); try {
+    const plan = await real.createFreshPlan(f); assert.equal(sha(C.canonical(plan.kinds)), RELEASED_POINT_TABLES);
+    const [current, released] = H.profilesFor('trade', 'Rechnungsdetails_Z'), columns = profile => profile.fields.map(field => field.source).filter(name => !name.startsWith('_source_'));
+    const table = plan.kinds.flatMap(kind => kind.tables).find(entry => entry.name === 'Rechnungsdetails_Z');
+    assert.notEqual(current.fingerprint, released.fingerprint); assert.equal(table.profileHash, released.fingerprint);
+    // Only the same source columns may keep the released name.
+    assert.equal(current.schemaSha256, released.schemaSha256); assert.deepEqual(columns(current), columns(released));
+    const renamed = structuredClone(plan); renamed.kinds.flatMap(kind => kind.tables).find(entry => entry.name === 'Rechnungsdetails_Z').profileHash = current.fingerprint;
+    delete renamed.planSha256; renamed.planSha256 = sha(C.canonical(renamed)); assert.throws(() => real.validateFreshPlan(renamed), { code: 'PG_FRESH_SOURCE_PLAN' });
+  } finally { f.protection.destroy(); }
+});
 test('a clean GP without any import history can still create a fresh recovery point', async () => {
   const f = fixture({ empty: true }); try { const plan = await real.createFreshPlan(f); assert.deepEqual(plan.actors, []); assert.deepEqual(plan.cashScopes, []); real.validateFreshPlan(plan); } finally { f.protection.destroy(); }
 });
