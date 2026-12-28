@@ -20,8 +20,8 @@
   },
   "packageManager": "pnpm@11.7.0",
   "dependencies": {
-    "@simplewebauthn/browser": "14.0.0",
-    "@simplewebauthn/server": "14.0.3",
+    "@simplewebauthn/browser": "14.2.0",
+    "@simplewebauthn/server": "14.2.1",
     "@tesseract.js-data/deu": "1.0.0",
     "@zxing/browser": "0.2.1",
     "exceljs": "4.4.0",
@@ -29,12 +29,12 @@
     "htmlparser2": "12.0.0",
     "mdb-reader": "3.2.2",
     "nodemailer": "10.6.3",
-    "pdfjs-dist": "6.2.108",
+    "pdfjs-dist": "6.5.438",
     "pdfkit": "^0.21.0",
-    "pg": "8.22.0",
-    "quill": "2.0.0",
-    "sharp": "0.35.5",
-    "tedious": "20.4.4",
+    "pg": "8.23.1",
+    "quill": "2.0.3",
+    "sharp": "0.35.6",
+    "tedious": "20.6.0",
     "tesseract.js": "7.0.0"
   }
 }
