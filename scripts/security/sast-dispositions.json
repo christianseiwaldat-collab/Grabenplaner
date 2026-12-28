@@ -117627,6 +117627,304 @@
           "reason": "Historical baseline context: Exact reviewed source containing the reported sink and its surrounding function. Lines 4296: tool scope Current source delta review (2026-10-25): Only exact WebAuthn dependency and additive PostgreSQL artifact/statement/repository classification lists changed. All eleven sink spans, identifier grammars, regular-expression escaping, fixed module/factory callers and migration-root containment were read and retain their reviewed contracts. Prior prose line anchors are historical; current finding positions come from the exact native D result. Source-context review 2026-10-26 for the A94 candidate: exactly seven fixed literal array entries register the separately named activation helper/wrapper and their synthetic fixtures. The entire scanner AST is identical after removal of those seven enumerated literals. None of the eleven sink expressions, identifier grammar, regexp escaping, fixed module/factory caller lists or migration-root containment changes. Full sink lines and bytes are identical; projected coordinates remain subject to the next full native CI. Article delta review 2026-10-31: Exactly two literal migration/reporting module paths are added to the existing reviewed migration-development file set. No matching expression, execution logic, SQL/compiler boundary or source access rule is widened beyond these concrete modules. Release delta review 2026-11-01: Adds only five literal import-preview catalog/statement/test paths and one synthetic Emma API test classification. The audit rules, compiler restrictions and production persistence boundary remain unchanged. Compatibility fixture review 2026-11-01: one explicit historical catalog re-export path added to the existing classification. Driver and raw-SQL permissions unchanged; production package excludes this directory. Publication repair review 2026-11-01: exact comparison with 2a51b880 proves the sole change is one fixed migration module path in MIGRATION_DEVELOPMENT_FILES. All eleven complete finding spans, identifier grammar, escaping, execution logic and driver boundary remain byte-identical. Coordinates shift by exactly one line; final-head Linux SAST must independently confirm them. Existing authority, classification and expiry are retained. Exact seven-line receipt-inventory delta reviewed 2026-11-08; all audit executable expressions and complete sink bytes remain unchanged. Final exact one-line test-only classification reviewed 2026-11-08; no executable-expression or authority change. Technical review 2026-11-15: the complete f249 file equals the prior reviewed file plus exactly14 comment/quoted-path registration lines. All11 reported complete UTF8-byte sink spans are unchanged and shift by14 lines. New inventory names remain exact; no regexp/prefix-wide driver exception or new executable dispatch expression is introduced. Original deadlines and classifications retained. Current exact context revalidated 2026-11-17 (Codex, no human approval): The delta classifies only fixed maintenance-capability metadata paths and synthetic test contracts. It grants no database driver/provider access; thirteen inventory regressions preserve strict rejection including executable shell heredocs. 2026-11-18 technical context review: The delta classifies fixed Core absence/reservation statement names for the audit. It neither grants runtime database access nor executes source-supplied commands."
         }
       ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 121,
+        "column": 25
+      },
+      "end": {
+        "line": 121,
+        "column": 196
+      },
+      "fingerprint": "c6e4a2746ccb42de58ce3138f8ee5c951cd0e7715bae1f060d5f4e423dd8ea57",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Additions of the source system: table and column names from the uploaded Access file are the only text and each passes the local five-character HTML encoder before they are joined with authored separators. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 130,
+        "column": 25
+      },
+      "end": {
+        "line": 130,
+        "column": 113
+      },
+      "fingerprint": "500b24dbfe0793a998e71d27f02423e46840e464878fa23677c403dc7938033c",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Article number summary: all counters are formatted by number() (Number().toLocaleString), table names pass the local five-character HTML encoder, the remaining words are authored literals. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 136,
+        "column": 12
+      },
+      "end": {
+        "line": 136,
+        "column": 99
+      },
+      "fingerprint": "596912e3eb8d7100ee719d536bfb10552adee46b8f1571978b5bd829f5303abd",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Used goods summary: every variable part is a counter formatted by number() (Number().toLocaleString); the remaining words are authored literals. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 152,
+        "column": 1179
+      },
+      "end": {
+        "line": 152,
+        "column": 1345
+      },
+      "fingerprint": "da68fe685657e9d30c0e03cb14e3d540f6da0568fa42105dd27cd238ba418b5a",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Checkbox for a joint takeover: the data attribute carries the source kind through the local five-character HTML encoder inside double quotes; the checked state is an authored literal and the label is static text. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 157,
+        "column": 56
+      },
+      "end": {
+        "line": 157,
+        "column": 516
+      },
+      "fingerprint": "ee300f41e6c8dd1e2fe1636a5fbe4fae7819ae7f631f0ed3f08d8c0ca236a5c7",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Start button for a joint takeover: the only variable parts are the authored literal disabled and the number of selected sources formatted by number(); the explanation is static text. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/data-import.js",
+      "start": {
+        "line": 195,
+        "column": 34
+      },
+      "end": {
+        "line": 195,
+        "column": 275
+      },
+      "fingerprint": "5a284859296b9ff09daa32094051c4719693c117911881e684f3e7f80ddc8b18",
+      "sourceSha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+      "sourceSha256Variants": [
+        "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+        "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Batch notice of a source: the stored flags only choose between authored sentences, no stored value is written into the markup. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/data-import.js",
+          "sha256": "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+          "sha256Variants": [
+            "b29b33279110d0c0a350ff18d8b749752e4e7665946200e2def64b991737b747",
+            "df18923b36d370401d2a0346d787c2665f98bd9a5a95e59902ba749ac7cf817c"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/portal.js",
+      "start": {
+        "line": 7444,
+        "column": 35
+      },
+      "end": {
+        "line": 7444,
+        "column": 583
+      },
+      "fingerprint": "90d08ec300fce96f3a2817555e9bbc3de5a3964fce80af3704b6255d2198d01f",
+      "sourceSha256": "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0",
+      "sourceSha256Variants": [
+        "123cdc560680e81f9ae206673e79ce0d8119297e0f4cc46ca7a3bc487b9f4290",
+        "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Selection of article candidates in the loan form: data attributes are array indexes, the description passes esc and the article number passes the encoder of GrabenplanerArticleNumber.view; the buttons and the explanation are authored markup. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/portal.js",
+          "sha256": "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0",
+          "sha256Variants": [
+            "123cdc560680e81f9ae206673e79ce0d8119297e0f4cc46ca7a3bc487b9f4290",
+            "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        },
+        {
+          "path": "public/article-number.js",
+          "sha256": "06538f0bd349a3d41fc9953cc8628c52bd735ae82cbc4b6adaf9d2e385d2bd80",
+          "sha256Variants": [
+            "06538f0bd349a3d41fc9953cc8628c52bd735ae82cbc4b6adaf9d2e385d2bd80",
+            "0755d0098e1691a0b3137ca92b364beb7b0dc1c875b81fb9dca7c52cd36e1868"
+          ],
+          "reason": "Encoder of the displayed article number: leading and former number pass a five-character HTML encoder, the used-goods mark is an authored literal."
+        }
+      ]
+    },
+    {
+      "rule": "javascript.lang.security.html-in-template-string",
+      "path": "public/portal.js",
+      "start": {
+        "line": 7444,
+        "column": 260
+      },
+      "end": {
+        "line": 7444,
+        "column": 450
+      },
+      "fingerprint": "7a5cc1d5074907cebf1bf41edec017d2a32a0bfccefe340b51fd1cf1d1b06db7",
+      "sourceSha256": "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0",
+      "sourceSha256Variants": [
+        "123cdc560680e81f9ae206673e79ce0d8119297e0f4cc46ca7a3bc487b9f4290",
+        "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0"
+      ],
+      "classification": "reviewed_false_positive",
+      "priority": "P3",
+      "reason": "Selection of article candidates in the loan form: data attributes are array indexes, the description passes esc and the article number passes the encoder of GrabenplanerArticleNumber.view; the buttons and the explanation are authored markup. Individual review 2026-12-28 of new code; checked with hostile text in every field.",
+      "reviewer": "Claude (individual review of a new finding; approved by repository owner 2026-12-28)",
+      "reviewedOn": "2026-12-28",
+      "expiresOn": "2027-01-27",
+      "context": [
+        {
+          "path": "public/portal.js",
+          "sha256": "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0",
+          "sha256Variants": [
+            "123cdc560680e81f9ae206673e79ce0d8119297e0f4cc46ca7a3bc487b9f4290",
+            "be45a3eb2568710ab897b9141bcc3a08ba83a8de30304b52f78d54a1d6d8a5d0"
+          ],
+          "reason": "Exact reviewed source containing the reported template, its producers and the local HTML encoder."
+        },
+        {
+          "path": "public/article-number.js",
+          "sha256": "06538f0bd349a3d41fc9953cc8628c52bd735ae82cbc4b6adaf9d2e385d2bd80",
+          "sha256Variants": [
+            "06538f0bd349a3d41fc9953cc8628c52bd735ae82cbc4b6adaf9d2e385d2bd80",
+            "0755d0098e1691a0b3137ca92b364beb7b0dc1c875b81fb9dca7c52cd36e1868"
+          ],
+          "reason": "Encoder of the displayed article number: leading and former number pass a five-character HTML encoder, the used-goods mark is an authored literal."
+        }
+      ]
     }
   ]
 }
