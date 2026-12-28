@@ -143,7 +143,16 @@ function isForbiddenRuntimePath(relative) {
   if (/(^|\/)(\.env($|\.)|\.npmrc$|\.pnpm-store($|\/)|__pycache__($|\/))/.test(normalized)) return true;
   if (/\.(db|sqlite|sqlite3|amu|pfx|p12|pem|key|crt)$/.test(normalized)) return true;
   if (/(^|\/)(branding-kits?|customer-branding|kundenbranding)(\/|$)/.test(normalized)) return true;
-  return /(lamprechter|photo-?straub|foto-?straub|united-?camera)/.test(normalized);
+  // Names of the operating company must not enter a neutral package. Only their
+  // digests are kept here; separators inside a name do not matter.
+  const reservedNames = ["bebecc90cfe124c8a7d8c7fe57b5e594413f59eb6890d6252747ce1eb70efd53", "78cac6444162750fafdb433da107b55cf9897979cc946ce911cc6a5ed7470db4", "013c12c626a30b84bf5edba55cf7b53d541ceb62947b216b45b0cbaab35e1279", "e33282f9c321de106f521b0da421904fa9b9941528c9a00143d5f4ca2f26213f"];
+  const letters = normalized.replace(/[^a-z]/g, "");
+  for (const size of [10, 11, 12]) {
+    for (let start = 0; start + size <= letters.length; start += 1) {
+      if (reservedNames.includes(crypto.createHash("sha256").update(letters.slice(start, start + size)).digest("hex"))) return true;
+    }
+  }
+  return false;
 }
 
 function assertPostgresqlOnlySource(relative, source) {

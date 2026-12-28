@@ -11,7 +11,7 @@ test('Repeated result formatting reuses locale formatters without changing displ
   let constructions = 0;
   const context = {
     module: { exports: {} },
-    require: name => { assert.equal(name, './source-date-time'); return require('../public/source-date-time'); },
+    require: name => { assert.ok(['./source-date-time', './article-number'].includes(name)); return require(path.join(__dirname, '../public', name)); },
     Intl: {
       Collator: Intl.Collator,
       NumberFormat: function (...args) { constructions++; return new Intl.NumberFormat(...args); },

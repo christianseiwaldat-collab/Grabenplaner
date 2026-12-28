@@ -64,6 +64,7 @@ function principalContext(permissions = [], { portalEnabled = true, role = "mana
   for (const name of new Set([...sources.matchAll(/\b(can[A-Z]\w+)\(/g)].map(match => match[1]))) {
     context[name] = () => false;
   }
+  context.branchWebglLocation = () => undefined;
   context.syncSystemUtilizationWorkspace = () => {};
   vm.createContext(context);
   vm.runInContext(sources, context);

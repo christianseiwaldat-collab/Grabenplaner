@@ -70,7 +70,7 @@ function candidate() {
       address: {
         street: "Vertraulichkeitsweg 1",
         postalCode: "6020",
-        city: "Innsbruck",
+        city: "Musterstadt",
       },
       preferredLanguage: "de",
     },
@@ -398,7 +398,7 @@ test("lokale Liste und Detail filtern Mehrfachbewerbungen und vertrauliche SchlÃ
     phone: "+43 512 555123",
     residence: {
       postalCode: "6020",
-      city: "Innsbruck",
+      city: "Musterstadt",
     },
   });
   assert.deepEqual(listProjection.applications.map(({ id }) => id), ["application-local"]);

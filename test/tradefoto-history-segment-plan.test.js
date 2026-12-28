@@ -42,11 +42,11 @@ function compareFactory(factory, options) {
   return {got, wanted};
 }
 
-test('real trusted 14/44/85-field profiles preserve exact values, key order and canonical bytes', () => {
+test('real trusted 14/43/85-field profiles preserve exact values, key order and canonical bytes', () => {
   const project = candidate.createSegmentProjector(H, C);
   const profiles = [
     ['BestellVerteilung', 14, ['internal_business']],
-    ['Rechnungsdetails_Z', 44, ['internal_business', 'customer_restricted', 'catalog_costs', 'personnel_restricted']],
+    ['Rechnungsdetails_Z', 43, ['internal_business', 'customer_restricted', 'catalog_costs', 'personnel_restricted']],
     ['Rechnung_Z', 85, ['internal_business', 'personnel_restricted', 'customer_restricted', 'restricted_finance']],
   ];
   for (const [name, count, classes] of profiles) {
@@ -57,7 +57,7 @@ test('real trusted 14/44/85-field profiles preserve exact values, key order and 
       for (const [index, f] of profile.fields.entries()) {
         let value;
         if (f.source === '_source_snapshot_sha256') value = 'a'.repeat(64);
-        else if (f.source === '_source_row') value = 1;
+        else if (['_source_row', '_source_occurrence'].includes(f.source)) value = 1;
         else if (mode === 'sparse' && f.nullable && !profile.keyFields.includes(f.source)) value = null;
         else switch (f.type) {
           case 'identifier': value = String(index + 1).padStart(8, '0'); break;

@@ -54,7 +54,7 @@ const {
 const INTERNAL_RECIPIENT = "loan-email-admin";
 const BORROWER = "loan-email-borrower";
 const INTERNAL_EMAIL = "chris.test@example.at";
-const ADDITIONAL_EMAIL = "grabenweg.test@example.at";
+const ADDITIONAL_EMAIL = "gartenweg.test@example.at";
 let baseUrl;
 let httpServer;
 let locationId;

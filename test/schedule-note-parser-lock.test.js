@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const PARSER_PACKAGES = ["dom-serializer@3.1.1", "domelementtype@3.0.0", "domhandler@6.0.1", "domutils@4.0.2", "entities@8.1.0", "htmlparser2@12.0.0"];
+const PARSER_PACKAGES = ["dom-serializer@3.1.1", "domelementtype@3.0.0", "domhandler@6.0.1", "domutils@4.1.2", "entities@8.1.0", "htmlparser2@12.0.0"];
 
 const PINNED = {
   importer: "      htmlparser2:\n        specifier: 12.0.0\n        version: 12.0.0",
@@ -18,7 +18,7 @@ const PINNED = {
     "dom-serializer@3.1.1": "  dom-serializer@3.1.1:\n    resolution: {integrity: sha512-4MEa38/QexBob6gFNwu+EGdWvhJ1OKuNwdYY3Y3NyeWDQfnGeDYQUDfIRzWu5B5gsv03so2Uxd28YC6zrsx3Lw==}\n    engines: {node: '>=20.19.0'}",
     "domelementtype@3.0.0": "  domelementtype@3.0.0:\n    resolution: {integrity: sha512-umCQid3jKbDmVjx8jGaW7uUykm4DEUeyV21hPxNMo2nV955DhUThwqyOIDtreepP31hl84X7G5U9ZfsWvIB3Pg==}\n    engines: {node: '>=20.19.0'}",
     "domhandler@6.0.1": "  domhandler@6.0.1:\n    resolution: {integrity: sha512-gYzvtM72ZtxQO0T048kd6HWSbbGCNOUwcnfQ01cqIJ4X2IYKFFHZ5mKvrQETcFXxsRObZulDaKmy//R7TPtsBg==}\n    engines: {node: '>=20.19.0'}",
-    "domutils@4.0.2": "  domutils@4.0.2:\n    resolution: {integrity: sha512-qI4JLRKnSzqFqr7hAlS5xQDusBCjKSEG4t4+7aNrIQMHBcsC2TGEhuyABJdYkgSewL57PNLYEiibY2iPKhKpaA==}\n    engines: {node: '>=20.19.0'}",
+    "domutils@4.1.2": "  domutils@4.1.2:\n    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}\n    engines: {node: '>=20.19.0'}",
     "entities@8.1.0": "  entities@8.1.0:\n    resolution: {integrity: sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA==}\n    engines: {node: '>=20.19.0'}",
     "htmlparser2@12.0.0": "  htmlparser2@12.0.0:\n    resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}\n    engines: {node: '>=20.19.0'}",
   },
@@ -26,9 +26,9 @@ const PINNED = {
     "dom-serializer@3.1.1": "  dom-serializer@3.1.1:\n    dependencies:\n      domelementtype: 3.0.0\n      domhandler: 6.0.1\n      entities: 8.1.0",
     "domelementtype@3.0.0": "  domelementtype@3.0.0: {}",
     "domhandler@6.0.1": "  domhandler@6.0.1:\n    dependencies:\n      domelementtype: 3.0.0",
-    "domutils@4.0.2": "  domutils@4.0.2:\n    dependencies:\n      dom-serializer: 3.1.1\n      domelementtype: 3.0.0\n      domhandler: 6.0.1",
+    "domutils@4.1.2": "  domutils@4.1.2:\n    dependencies:\n      dom-serializer: 3.1.1\n      domelementtype: 3.0.0\n      domhandler: 6.0.1",
     "entities@8.1.0": "  entities@8.1.0: {}",
-    "htmlparser2@12.0.0": "  htmlparser2@12.0.0:\n    dependencies:\n      domelementtype: 3.0.0\n      domhandler: 6.0.1\n      domutils: 4.0.2\n      entities: 8.1.0",
+    "htmlparser2@12.0.0": "  htmlparser2@12.0.0:\n    dependencies:\n      domelementtype: 3.0.0\n      domhandler: 6.0.1\n      domutils: 4.1.2\n      entities: 8.1.0",
   },
 };
 

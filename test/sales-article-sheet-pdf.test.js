@@ -10,7 +10,7 @@ function model() {
     provenance: { originSourceSystem: 'tradefoto.artikel_stamm', currentSourceSystem: 'tradefoto.artikel_stamm', updatedAt: '2026-09-19T12:00:00.000Z' },
     sourceSections: [{ id: 'master', title: 'Importierte Stammdaten', fields: [{ label: 'Marke', value: 'Fuji' }, { label: 'Internetbezeichnung', value: 'Fujifilm Testkamera Silber' }] },
       { id: 'supplier', title: 'Lieferant & Bestellung', fields: [{ label: 'Lieferant', value: 'FUR', title: 'Fujifilm Beispiel GmbH' }, { label: 'Bestellnummer', value: '16828284' }, { label: 'Lieferantenbemerkung', value: 'Langer Hinweis mit Details '.repeat(32) }] }],
-    branchStock: { sourceAt: '2026-09-19T12:00:00.000Z', rows: [{ id: '18', name: 'Grabenweg', quantity: '2' }, { id: '99', name: 'United Camera Wien', quantity: '1' }] },
+    branchStock: { sourceAt: '2026-09-19T12:00:00.000Z', rows: [{ id: '18', name: 'Gartenweg', quantity: '2' }, { id: '99', name: 'Muster Kamera Wien', quantity: '1' }] },
     priceMatrix: { costsRead: true, vatPercent: 20, purchase: [{ label: 'Ø EK', current: { amount: '1234.50' }, future: null }],
       sales: [{ label: 'EH', gross: { amount: '1599.00' }, net: { amount: '1332.50' }, margin: { amount: '98.00' }, marginPercent: '7.35459', discountPercent: '0', date: '2026-09-01', person: '42' }] },
     notes: { available: true, sourceAt: '2026-09-19T12:00:00.000Z', items: [{ date: '2026-09-19', person: '42', text: 'IMPORTIERTE-NOTIZ - unveränderter Quelltext.' }] },
@@ -22,7 +22,7 @@ function model() {
       from: 'Filiale 0', to: 'Filiale 18', documentRefs: 'Korb ' + index + ' / LS 12345', issueLabel: index % 2 ? 'Negative Menge - Grund ungeklärt' : 'Keine Auffälligkeit' })) },
     sales: { durationMs: 4567, available: true, complete: true, capabilities: { sellers: true, customers: true, margin: true }, note: 'Historische Preise werden nur aus belegten Quellen angezeigt.',
       rows: Array.from({ length: 36 }, (_, index) => ({ date: '2026-09-20', locationId: '18', sourceLocationId: '18',
-        personnel: '252', personnelSurname: 'Seiwald', articleNumber: '001234', quantity: '1', description: 'ARTIKEL-VK-' + String(index).padStart(3, '0'),
+        personnel: '252', personnelSurname: 'Mustermann', articleNumber: '001234', quantity: '1', description: 'ARTIKEL-VK-' + String(index).padStart(3, '0'),
         customerNumber: '1234', customerName: 'Vorname Nachname', deviceNumber: 'DEVICE-' + index, receipt: 'BELEG-' + index,
         listSourcePrice: '1599', listGross: null, listMargin: null, listMarginPercent: null,
         actualGross: index ? '1499' : '9007199254740991.02', actualMargin: '14.50', actualMarginPercent: '1.16077', status: 'sale', issues: [] })) },
@@ -103,7 +103,7 @@ test('Article sheet includes selected content, optional photo, provenance and al
   const text = result.map(page => page.text).join(' ');
   assert.ok(result.length >= 5); assert.equal(result.reduce((sum, page) => sum + page.imageCount, 0), 1);
   for (const label of ['Stammdaten', 'Preise', 'Eigene GP-Notizen', 'Notizen aus der Quelle', 'Kennungen', 'Verlauf', 'Umlagerungen', 'Verkäufe']) assert.match(text, new RegExp(label));
-  for (const label of ['EIGENE-GP-NOTIZ', 'IMPORTIERTE-NOTIZ', 'Fujifilm Beispiel GmbH', 'Seiwald', 'Vorname Nachname', '4547410533644']) assert.match(text, new RegExp(label));
+  for (const label of ['EIGENE-GP-NOTIZ', 'IMPORTIERTE-NOTIZ', 'Fujifilm Beispiel GmbH', 'Mustermann', 'Vorname Nachname', '4547410533644']) assert.match(text, new RegExp(label));
   assert.match(text.replace(/\s/g, ''), /9\.007\.199\.254\.740\.991,02/); assert.match(text, /nicht durch aktuelle Artikelpreise ersetzt/);
   assert.match(result.at(-1).text, /Abfragedauer - Umlagerungen: 1,23 s.*Verkäufe: 4,57 s/);
   assert.ok(result.slice(0, -1).every(page => !page.text.includes('Abfragedauer')));

@@ -9,7 +9,7 @@ const { loginFailureParameters } = require("../lib/portal-login-security");
 
 function fixture() {
   const account = {
-    id: "test-branch-18", login_name: "fil18", display_name: "Grabenweg",
+    id: "test-branch-18", login_name: "fil18", display_name: "Gartenweg",
     account_type: "branch", active: 1, password_hash: "original",
     scopes_json: '[{"locationId":"18"}]', locked_until: "2099-01-01T00:00:00.000Z", failed_login_attempts: 5,
   };
@@ -54,7 +54,7 @@ function fixture() {
     },
     resetUrl: rawToken => "https://gp.example.test/portal.html#password-reset=" + rawToken,
     async hashPassword(password, context) {
-      assert.deepEqual(context, { loginName: "fil18", displayName: "Grabenweg" });
+      assert.deepEqual(context, { loginName: "fil18", displayName: "Gartenweg" });
       return "new hash for " + password;
     },
     passwordPolicyVersion: 1,
@@ -88,11 +88,11 @@ test("branch lock follows the fifth failed password and lasts 30 minutes", () =>
 test("only a configured active branch receives an email and a reset unlocks it once", async () => {
   const f = fixture();
   assert.equal(await f.service.issue("fil18"), false);
-  await f.configure("grabenweg@example.test");
+  await f.configure("gartenweg@example.test");
   assert.equal(await f.service.issue("wrong-branch"), false);
   assert.equal(await f.service.issue("fil18"), true);
   assert.equal(f.mail.length, 1);
-  assert.equal(f.mail[0].recipient, "grabenweg@example.test");
+  assert.equal(f.mail[0].recipient, "gartenweg@example.test");
   assert.match(f.token(f.mail[0]), /^[A-Za-z0-9_-]{43}$/);
   assert(![...f.settings.values()][0].includes(f.token(f.mail[0])));
   await f.reset(f.mail[0]);
@@ -123,7 +123,7 @@ test("expired links and links issued before a change of mailbox or scope fail", 
 
 test("mail failure revokes the link and persists the normal reset rate limit", async () => {
   const f = fixture();
-  await f.configure("grabenweg@example.test");
+  await f.configure("gartenweg@example.test");
   f.failMail();
   for (let request = 0; request < 4; request++) {
     assert.equal(await f.service.issue("fil18"), false);
@@ -139,7 +139,7 @@ test("mail failure revokes the link and persists the normal reset rate limit", a
 
 test("recovery settings stay private and reject multi-address recipients", async () => {
   const f = fixture();
-  await f.configure("grabenweg@example.test");
+  await f.configure("gartenweg@example.test");
   assert.deepEqual(publicSettingsRows(await f.repositories.planningSettings.listPortalSettings()), []);
   assert.deepEqual(publicSettingsObject(Object.fromEntries(f.settings)), {});
   assert.equal(branchReset.normalizeRecoveryEmail("first,second@example.test"), "");

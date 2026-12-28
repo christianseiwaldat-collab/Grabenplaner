@@ -545,7 +545,7 @@
                 </div>
                 <div class="loan-photo-selection" id="loanIssuePhotoSummary"></div>
               </section>
-              <p class="form-note">Die Zuordnung verwendet den GP-Artikelstamm: sechsstellige Artikelnummer oder EAN/GTIN eingeben. Fehlt ein Artikel, kannst du seine Bezeichnung manuell ergänzen.</p>
+              <p class="form-note">Die Zuordnung verwendet den GP-Artikelstamm: EAN/GTIN oder bisherige sechsstellige Artikelnummer eingeben. Fehlt ein Artikel, kannst du seine Bezeichnung manuell ergänzen.</p>
               <p class="message hidden" id="loanIssueMessage"></p>
               <button class="primary" id="loanIssueSubmit" type="submit">Leihe erfassen</button>
             </form>
@@ -892,6 +892,7 @@
       </form>
     </dialog>
     <script src="/api-errors.js"></script>
+    <script src="/article-number.js"></script>
     <script src="/vendor/tesseract-v7/tesseract.min.js"></script>
     <script src="/amu-ocr-parser.js"></script>
     <script src="/amu-ocr-client.js"></script>

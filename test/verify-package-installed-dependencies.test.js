@@ -28,7 +28,7 @@ function packagePolicy() {
     accepts: value => isAllowedRuntimePath(value) && !isForbiddenRuntimePath(value),
     excludesDirectory: value => isForbiddenRuntimePath(value + "/"),
     backupEntries: [...backupRuntimeScripts]
-  })`);
+  })`, { crypto });
 }
 
 function command(root, runtimeOnly = false) {

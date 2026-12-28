@@ -65,9 +65,9 @@ test('search matches number, name, role and location regardless of German case',
   const rows = workspace.projectRows([
     {employeeNumber:'17',nickname:'Markus',fullName:'Markus Mustermann',roleName:'Filialleitung',homeLocationId:'1',configured:true,active:true},
     {employeeNumber:'153',nickname:'Herbert',roleName:'Mitarbeiter',homeLocationId:'2',configured:true,active:false},
-  ],[{id:'1',name:'Mitterweg'},{id:'2',name:'Grabenweg'}]);
-  for (const term of [' 17 ','MARKUS','MUSTERMANN','filialleitung','MITTERWEG']) assert.equal(workspace.sortRows(rows,null,term)[0]?.employeeNumber,'17');
-  assert.equal(workspace.sortRows(rows,null,'grabenweg')[0]?.employeeNumber,'153');
+  ],[{id:'1',name:'Mühlweg'},{id:'2',name:'Gartenweg'}]);
+  for (const term of [' 17 ','MARKUS','MUSTERMANN','filialleitung','MÜHLWEG']) assert.equal(workspace.sortRows(rows,null,term)[0]?.employeeNumber,'17');
+  assert.equal(workspace.sortRows(rows,null,'gartenweg')[0]?.employeeNumber,'153');
   assert.equal(workspace.sortRows(rows,null,'nicht vorhanden').length,0);
   assert.equal(rows[1].status,'Inaktiv');
 });

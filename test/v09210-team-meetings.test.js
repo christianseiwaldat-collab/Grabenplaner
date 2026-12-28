@@ -594,8 +594,9 @@ test("v0.92.10: UI kennzeichnet Teamsitzung und ordnet Kontakt sowie Darkmode ko
   const html = fs.readFileSync(path.join(__dirname, "..", "public", "index.html"), "utf8");
   const appSource = fs.readFileSync(path.join(__dirname, "..", "public", "app.js"), "utf8");
   const css = fs.readFileSync(path.join(__dirname, "..", "public", "styles.css"), "utf8");
-  assert.match(html, /id="sidebarVersion"[\s\S]*class="sidebar-developer-text"/);
-  assert.match(html, /<span class="sidebar-developer-text">Developer-Kontakt · christian\.seiwald\.at@gmail\.com<\/span>/);
+  assert.match(html, /id="sidebarVersion"[\s\S]*class="sidebar-developer-text hidden"/);
+  assert.match(html, /<span class="sidebar-developer-text hidden"><\/span>/);
+  assert.match(appSource, /Developer-Kontakt · \$\{branding\.adminEmail\}/);
   assert.doesNotMatch(html, /sidebar-developer-text[^>]+href=/);
   assert.doesNotMatch(html, /class="sidebar-developer-contact"/);
   assert.match(html, /id="sidebarSessionInfo"[\s\S]*id="sidebarDarkmodeToggle"[\s\S]*role="switch"/);

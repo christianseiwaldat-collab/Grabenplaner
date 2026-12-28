@@ -128,7 +128,7 @@ test('one unreconciled receipt retains strict full totals and separately labelle
 test('multiple open lines of one receipt remain one actionable case with no guessed amount', () => {
   const state = M.accumulator(), q = query({ groupBy: ['manufacturer'] });
   M.accumulate(state, 'current', q, line());
-  const receipt = { number: '83934', invoiceNumber: '62058', locationId: '18', locationLabel: 'Grabenweg' };
+  const receipt = { number: '83934', invoiceNumber: '62058', locationId: '18', locationLabel: 'Gartenweg' };
   for (const issue of ['STATUS_REVIEW_REQUIRED', 'VAT_CODE_UNKNOWN']) M.accumulate(state, 'current', q,
     line({ metric: null, date: '2026-03-11', receiptKey: 'same-open-receipt', receipt, reviewIssues: [issue] }));
   M.accumulate(state, 'comparison', q, line({ metric: { status: 'sale', gross: '60.00', net: '50.00' } }));

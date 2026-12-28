@@ -10,6 +10,7 @@
   if (host) { host.GrabenplanerSalesPriceLabels = api; host.SalesPriceLabels = api; }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function(Fonts, PaperGrid, Design, Editor, Draft, Project) {
   'use strict';
+  const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
   const defaults = Object.freeze({ paper: 'A4', paperWidthMm: 210, paperHeightMm: 297, orientation: 'portrait', labelWidthMm: 90,
     labelHeightMm: 60, marginMm: 10, gapMm: 3, copies: 1, design: 'classic', shape: 'rectangle', color: '#225247',
     showArticleNumber: true, showEan: false, showTax: true, showPhoto: false, headline: '', footer: '',
@@ -528,11 +529,15 @@
       try {
         const result = await request('/api/sales/price-labels/articles', { articleNumbers, priceType });
         if (!permitted(ticket) || !selectionCurrent()) return;
+        // An entered or scanned EAN becomes the stable GP number of the article.
+        const known = new Map((Array.isArray(result.items) ? result.items : []).filter(item => item.requestedNumber && articleNumbers.includes(item.requestedNumber)).map(item => [item.requestedNumber, item.articleNumber]));
+        const converted = known.size > 0;
+        if (converted) { articleNumbers = [...new Set(articleNumbers.map(number => known.get(number) || number))]; form.elements.articleNumbers.value = articleNumbers.join('\n'); }
         const found = new Map((Array.isArray(result.items) ? result.items : []).filter(item => articleNumbers.includes(item.articleNumber)).map(item => [item.articleNumber, item]));
         items = articleNumbers.map(articleNumber => found.get(articleNumber) || { articleNumber, description: 'Artikel nicht gefunden', priceGross: null });
-        loadedKey = signature; updatedAt = result.updatedAt;
+        loadedKey = converted ? key() : signature; updatedAt = result.updatedAt;
         reconcileProjectLabels();recordDraft();
-        q('picker').replaceChildren(...items.map(item => { const option = root.ownerDocument.createElement('option'); option.value = item.articleNumber; option.textContent = item.articleNumber + ' · ' + item.description; return option; }));
+        q('picker').replaceChildren(...items.map(item => { const option = root.ownerDocument.createElement('option'); option.value = item.articleNumber; option.textContent = ArticleNumber.text({ ...item, primaryIdentifier: item.ean }) + ' · ' + item.description; return option; }));
         if(pendingArticleSelection&&items.some(item=>item.articleNumber===pendingArticleSelection))q('picker').value=pendingArticleSelection;
         pendingArticleSelection='';
         const missing = items.filter(item => price(item.priceGross) === null).length;

@@ -39,6 +39,7 @@ process.env.GRABENPLANER_SMTP_PASSWORD = "test-password";
 process.env.GRABENPLANER_EMAIL_DISPATCH_ENABLED = "1";
 process.env.GRABENPLANER_EMAIL_SENDER_APPROVED = "1";
 process.env.GRABENPLANER_EMAIL_ALLOWED_EVENTS = "branch_order";
+process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS = "lager=lager@example.com;marketing=marketing@example.com";
 process.env.NODE_ENV = "test";
 
 const {
@@ -506,7 +507,7 @@ test("v0.91: Filialkonto sieht Leihen und Wochen, PL+ verwaltet Bestellungen", a
     assert.equal(catalog.location.id, LOCATION);
     assert.equal(catalog.senderEmail, "fil18-noreply@grabenplaner.eu");
     assert.ok(catalog.employees.some((employee) => employee.employeeNumber === EMPLOYEE));
-    assert.equal(JSON.stringify(catalog).includes("lager@lamprechter.com"), false);
+    assert.equal(JSON.stringify(catalog).includes("lager@example.com"), false);
     const instantPrint = catalog.groups.find((group) => group.title === "Fotowelt – Sofortdruck");
     assert.ok(instantPrint);
     assert.deepEqual(
@@ -1015,7 +1016,7 @@ test("v0.91: Filialkonto sieht Leihen und Wochen, PL+ verwaltet Bestellungen", a
     assert.equal(saved.payload.draft.revision, 1);
     assert.equal(saved.payload.draft.selectedEmployeeNumber, EMPLOYEE);
     assert.equal(saved.payload.draft.items.length, 2);
-    assert.equal(JSON.stringify(saved.payload).includes("lager@lamprechter.com"), false);
+    assert.equal(JSON.stringify(saved.payload).includes("lager@example.com"), false);
     assert.equal(JSON.stringify(saved.payload).includes("antworten@grabenplaner.eu"), false);
 
     const staleWrite = await requestJson("/api/portal/v1/branch-orders/draft", {
@@ -1105,7 +1106,7 @@ test("v0.91: Filialkonto sieht Leihen und Wochen, PL+ verwaltet Bestellungen", a
     assert.match(order.payload.order.pdf.sha256, /^[a-f0-9]{64}$/);
     assert.equal(sentMails.length, 1);
     assert.equal(sentMails[0].from, "fil18-noreply@grabenplaner.eu");
-    assert.equal(sentMails[0].to, "lager@lamprechter.com");
+    assert.equal(sentMails[0].to, "lager@example.com");
     assert.equal(sentMails[0].replyTo, "antworten@grabenplaner.eu");
     assert.match(sentMails[0].subject, /Filialbestellung Mitzi/);
     assert.match(sentMails[0].text, /Dienstplanname: Mitzi/);
@@ -1137,7 +1138,7 @@ test("v0.91: Filialkonto sieht Leihen und Wochen, PL+ verwaltet Bestellungen", a
     const branchHistory = await requestJson("/api/portal/v1/branch-orders/history?limit=10", { session: organizationSession });
     assert.equal(branchHistory.response.status, 200, JSON.stringify(branchHistory.payload));
     assert.equal(branchHistory.payload.orders[0].deliveries, undefined);
-    assert.equal(JSON.stringify(branchHistory.payload).includes("lager@lamprechter.com"), false);
+    assert.equal(JSON.stringify(branchHistory.payload).includes("lager@example.com"), false);
 
     const pdf = await requestBinary(`/api/portal/v1/branch-orders/${encodeURIComponent(order.payload.order.id)}/pdf`, {
       session: organizationSession,
@@ -1434,7 +1435,7 @@ test("v0.91: Filialkonto sieht Leihen und Wochen, PL+ verwaltet Bestellungen", a
     assert.equal(personalHistory.response.status, 200, JSON.stringify(personalHistory.payload));
     assert.ok(personalHistory.payload.orders.length >= 1);
     assert.ok(personalHistory.payload.orders.every((order) => order.selectedEmployeeNumber === EMPLOYEE));
-    assert.equal(JSON.stringify(personalHistory.payload).includes("lager@lamprechter.com"), false);
+    assert.equal(JSON.stringify(personalHistory.payload).includes("lager@example.com"), false);
     const personalPdf = await requestBinary(`/api/portal/v1/branch-orders/${encodeURIComponent(personalOrder.payload.order.id)}/pdf?download=1`, {
       session: personalSession,
     });

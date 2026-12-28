@@ -1,5 +1,6 @@
 (function(root,factory) { const api=factory(); if(typeof module==='object'&&module.exports)module.exports=api;else root.SalesRecentArticles=api; })(typeof window==='object'?window:this,function(){
   'use strict';
+  const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
   function mount(options) {
     const doc=options.document || document, win=doc.defaultView, dock=options.dock;
     const host=doc.createElement('section');host.className='sales-recent-articles';host.hidden=true;
@@ -24,7 +25,7 @@
       if(prefs?.sort && prefs.sort!=='recent') visible.sort((a,b)=>{const l=a[prefs.sort],r=b[prefs.sort];if(l==null)return r==null?0:1;if(r==null)return -1;
         const numeric=available().find(col=>col.id===prefs.sort)?.price || /^(retail|internet|purchase)(Gross|Net)$/.test(prefs.sort);
         return (numeric&&Number.isFinite(Number(l))&&Number.isFinite(Number(r))?Number(l)-Number(r):String(l).localeCompare(String(r),'de-AT',{numeric:true}))*(prefs.direction==='desc'?-1:1);});
-      for(const row of visible){const tr=doc.createElement('tr');tr.dataset.recentOpen=row.articleNumber;for(const col of cols){const td=doc.createElement('td');if(col.id==='articleNumber'){const b=text('button',row.articleNumber);b.type='button';b.dataset.recentOpen=row.articleNumber;td.append(b);}else td.textContent=options.cell?.(row,col.id)??String(row[col.id]??'–');tr.append(td);}body.append(tr);}
+      for(const row of visible){const tr=doc.createElement('tr');tr.dataset.recentOpen=row.articleNumber;for(const col of cols){const td=doc.createElement('td');if(col.id==='articleNumber'){const b=text('button',ArticleNumber.text(row));b.type='button';b.dataset.recentOpen=row.articleNumber;td.append(b);}else td.textContent=options.cell?.(row,col.id)??String(row[col.id]??'–');tr.append(td);}body.append(tr);}
       const chooser=q('[data-recent-columns]');chooser.replaceChildren();
       const ids=[...cols.map(c=>c.id),...available().map(c=>c.id).filter(id=>!cols.some(c=>c.id===id))];
       for(const id of ids){const col=available().find(c=>c.id===id),row=doc.createElement('div'),label=doc.createElement('label'),input=doc.createElement('input');input.type='checkbox';input.dataset.recentColumn=id;input.checked=cols.some(c=>c.id===id);input.disabled=!prefs||id==='articleNumber';label.append(input,text('span',col.label));row.append(label);

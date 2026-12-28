@@ -1413,7 +1413,7 @@ test("v0.70 Block 2: sensible Personalaktfelder werden verschlüsselt gespeicher
         iban: "AT611904300234573201",
         bic: "BKAUATWW",
         accountHolder: "Demo Person",
-        address: { street: "Musterweg 12", postalCode: "6020", city: "Innsbruck", country: "Österreich" },
+        address: { street: "Musterweg 12", postalCode: "6020", city: "Musterstadt", country: "Österreich" },
       },
     },
   });
@@ -1435,7 +1435,7 @@ test("v0.70 Block 2: sensible Personalaktfelder werden verschlüsselt gespeicher
   assert.equal(loaded.payload.profile.phone, "+43 664 1234567");
   assert.equal(loaded.payload.profile.sensitive.socialSecurityNumber, "1238010190");
   assert.equal(loaded.payload.profile.sensitive.iban, "AT611904300234573201");
-  assert.equal(loaded.payload.profile.sensitive.address.city, "Innsbruck");
+  assert.equal(loaded.payload.profile.sensitive.address.city, "Musterstadt");
   assert.equal(loaded.payload.access.canWriteSensitive, true);
 
   const audit = db.prepare(`

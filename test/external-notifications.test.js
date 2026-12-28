@@ -698,3 +698,57 @@ test("Harte Zeitüberschreitung beendet auch einen hängenden SMTP-Transport", a
   );
   assert.equal(closed, true);
 });
+
+test("Datenbankimport-Hinweise nennen nur katalogisierte Dateinamen und feste Ergebnistexte", async () => {
+  const mails = [];
+  const adapter = createExternalNotificationAdapter({
+    configuration: { email: enabledSmtp("data_import") },
+    smtpTransport: {
+      async sendMail(value) {
+        mails.push(value);
+        return { accepted: [value.to] };
+      },
+    },
+  });
+  const batchId = "a".repeat(32);
+  assert.deepEqual(await adapter.sendDataImportNotice({
+    recipient: "verified@example.test",
+    event: { type: "finished", owner: "00001", batchId, results: [
+      { kind: "trade", outcome: "completed", code: null, at: "2026-12-09T10:00:00.000Z" },
+      { kind: "bestell", outcome: "failed", code: "IMPORT_DECISION_GATE", at: "2026-12-09T10:05:00.000Z" },
+    ] },
+  }), { delivered: true, channel: "email", kind: "finished_with_errors" });
+  assert.deepEqual(await adapter.sendDataImportNotice({
+    recipient: "verified@example.test",
+    event: { type: "finished", batchId, results: [{ kind: "weum", outcome: "completed", code: null }] },
+  }), { delivered: true, channel: "email", kind: "finished" });
+  assert.deepEqual(await adapter.sendDataImportNotice({
+    recipient: "verified@example.test",
+    event: { type: "failed", batchId, kind: "trade", code: "IMPORT_DECISION_GATE", remaining: ["weum"] },
+  }), { delivered: true, channel: "email", kind: "decision" });
+  assert.deepEqual(mails.map(mail => mail.subject), [
+    "Datenbankimport beendet – 1 von 2 nicht übernommen",
+    "Datenbankimport abgeschlossen",
+    "Datenbankimport braucht Ihre Entscheidung",
+  ]);
+  assert.match(mails[0].text, /^Trade_Daten\.accdb: übernommen$/m);
+  assert.match(mails[0].text, /^Trade_DatenBestell\.accdb: nicht übernommen – eine Quellenprüfung braucht Ihre Entscheidung \(IMPORT_DECISION_GATE\)$/m);
+  assert.match(mails[2].text, /Die übrigen Datenbanken werden weiter übernommen: WEUM\.accdb\./);
+  assert.doesNotMatch(JSON.stringify(mails), /00001|a{32}|2026-12-09/);
+  for (const event of [
+    null,
+    { type: "finished", batchId, results: [] },
+    { type: "finished", batchId: "x", results: [{ kind: "trade", outcome: "completed", code: null }] },
+    { type: "finished", batchId, results: [{ kind: "unknown", outcome: "completed", code: null }] },
+    { type: "finished", batchId, results: [{ kind: "trade", outcome: "failed", code: "<script>" }] },
+    { type: "finished", batchId, results: [{ kind: "trade", outcome: "completed", code: null }, { kind: "trade", outcome: "completed", code: null }] },
+    { type: "failed", batchId, kind: "trade", code: "IMPORT_DECISION_GATE", remaining: ["unknown"] },
+    { type: "other", batchId },
+  ]) {
+    await assert.rejects(
+      adapter.sendDataImportNotice({ recipient: "verified@example.test", event }),
+      { code: "EXTERNAL_NOTIFICATION_EVENT_INVALID" },
+    );
+  }
+  assert.equal(mails.length, 3);
+});

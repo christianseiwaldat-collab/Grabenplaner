@@ -298,6 +298,7 @@ function loanFixture() {
     state, elements, api: apiFixture.api,
     startDashboardWorkspaceActorKey: () => actor,
     canDirectlyReturnManagedLoan: () => permission,
+    GrabenplanerArticleNumber: require("../public/article-number"),
     escapeHtml: (value) => String(value), loanConditionLabel: (value) => String(value),
     showToast: (...args) => toasts.push(args), loadLoanManagement: async () => { loads += 1; },
   };

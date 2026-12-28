@@ -76,6 +76,7 @@ test("four actual PostgreSQL catalog comparisons retain historical ASCII NOCASE 
 test("actual PostgreSQL branch catalog upgrade reuses mixed-case groups, units and warehouse recipient", {
   skip: !process.env.GP_CORE_MIGRATOR_URL,
 }, async () => {
+  process.env.GRABENPLANER_BRANCH_ORDER_RECIPIENTS = "lager=lager@example.com;marketing=marketing@example.com";
   const { withCoreFixture } = require("../test-support/postgresql-migration/core-fixture");
   const { openCoreOperations } = require("../lib/persistence/postgresql/application-operations/access");
   const { createPostgresqlBranchOrderOperations } = require("../lib/persistence/postgresql/application-operations/branch-orders");
@@ -88,7 +89,7 @@ test("actual PostgreSQL branch catalog upgrade reuses mixed-case groups, units a
       const plotter = initial.groups.find(group => group.title === "Fotowelt – Plotter");
       const roll = initial.units.find(unit => unit.title === "Rolle");
       const packageUnit = initial.units.find(unit => unit.title === "Packung");
-      const warehouse = initial.recipients.find(recipient => recipient.email === "lager@lamprechter.com");
+      const warehouse = initial.recipients.find(recipient => recipient.email === "lager@example.com");
       const paper = initial.items.find(item => item.title === "Papierrolle – Photorag Ultra Smooth");
       assert.ok(plotter && roll && packageUnit && warehouse && paper);
       await access.prepare("UPDATE branch_order_groups SET title=? WHERE id=?").run(plotter.title.toUpperCase(), plotter.id);

@@ -118,8 +118,8 @@ for (const orientation of ['portrait', 'landscape']) test(`partial manufacturer 
 test('a wide overview keeps review warnings and an invoice example together and defers secondary notes instead of making a notes-only page', async () => {
   const input = fixture(0, false, { orientation: 'landscape', reportVersion: 4 });
   input.metadata.locations = ['Zentrallager','Fil Vienna','Großhandel 1 / EXPORT','Internet','B2B - Geschäftskunden',
-    'Fil Mitterweg','Fil Boznerplatz','Fil Sparkassenplatz','Fil Grabenweg','Straub Online','Fil Straub - St. Pölten',
-    'UCW Online','United Camera Handels GmbH'].map((label,i) => ({ id: String(i), label: `${String(i).padStart(2,'0')} · ${label}` }));
+    'Fil Mühlweg','Fil Bachplatz','Fil Stadtplatz','Fil Gartenweg','Shop Online','Fil Muster - St. Beispiel',
+    'Web Online','Muster Kamera Handels GmbH'].map((label,i) => ({ id: String(i), label: `${String(i).padStart(2,'0')} · ${label}` }));
   input.query.locationIds = input.metadata.locations.map(l => l.id);
   input.query.metrics = ['netRevenue','quantity','receiptCount','grossMargin','revenuePerReceipt','marginRate'];
   input.metadata.marginStatus = 'confirmed';

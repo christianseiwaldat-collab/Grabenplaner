@@ -29,7 +29,7 @@ function completeSourceRow(overrides = {}) {
   };
 }
 
-test("TradeFoto-Quellschlüssel bleibt exakt und erzeugt eine sechsstellige Artikelnummer", () => {
+test("Bisherige Quellschlüssel bleiben exakt und erzeugen eine sechsstellige Artikelnummer", () => {
   assert.deepEqual(normalizeTradeFotoSourceArticleKey("0000000093757"), {
     sourceArticleKey: "0000000093757",
     articleNumber: "093757",
@@ -41,7 +41,7 @@ test("TradeFoto-Quellschlüssel bleibt exakt und erzeugt eine sechsstellige Arti
 
   for (const invalid of [
     "0000000000000",
-    "0000001000000",
+    "00000093757",
     "93757",
     "000000009375X",
     93757,

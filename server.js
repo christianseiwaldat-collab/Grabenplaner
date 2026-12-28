@@ -3673,9 +3673,16 @@ app.use("/vendor/pdfjs-v6.2.108/iccs", express.static(path.join(pdfjsPackageDire
 app.get("/trade-insights.html", (req, res) => {
   res.redirect(302, require("./public/trade-insights").legacyUrl(new URL(req.originalUrl, "http://localhost").search));
 });
-app.use(express.static(path.join(__dirname, "public")));
+const publicAssetVersions = require("./lib/static-asset-versions").createStaticAssetVersions(path.join(__dirname, "public"));
+app.use(publicAssetVersions.pages);
+app.use(express.static(path.join(__dirname, "public"), { setHeaders: publicAssetVersions.setHeaders }));
 app.use("/api", enforceAdminApiAccess);
 app.use("/api", enforceInstallationFeatures);
+// The EAN leads every article; the former GP number stays the stable key.
+const usedGoodsIndex = require("./lib/persistence/repositories/used-goods-index").createUsedGoodsIndex({
+  access: () => persistenceProvider, vault: () => integrationSecretVault });
+app.use(["/api/sales", "/api/trade-insights", "/api/receipt-search", "/api/sales-history", "/api/crm", "/api/portal/v1/loans", "/api/portal/v1/branch-articles", "/api/portal/v1/branch-receipts"],
+  require("./lib/article-leading-numbers").articleNumberResponses(() => persistenceProvider, usedGoodsIndex));
 
 function httpError(status, message, code = "") {
   const error = new Error(message);
@@ -26480,6 +26487,25 @@ app.delete("/api/integrations/personnel-import/sessions/:id", (request, response
 
 // Source data is staged and reviewed before explicit, permission-checked apply.
 // Core mappings and cash publication remain distinct reviewed decisions.
+// Batch import outcome for the person who started it: only to their verified,
+// enabled personal address and only when the operator allowed this event.
+async function notifyDataImportOwner(event) {
+  let outcome = "delivered";
+  try {
+    if (!externalNotificationAdapter.canSendEvent("email", "data_import")) outcome = "event_unavailable";
+    else {
+      const target = await verifiedPersonalNotificationTarget(event.owner, "email", { requireEnabled: true });
+      if (!target) outcome = "verified_enabled_target_missing";
+      else await externalNotificationAdapter.sendDataImportNotice({ recipient: target.destination, event });
+    }
+  } catch (error) {
+    outcome = String(error?.code || "delivery_failed").slice(0, 120);
+  }
+  try {
+    (await auditPortal("system", "data-import.email", "data_import_batch", String(event?.batchId || ""),
+      JSON.stringify({ type: String(event?.type || ""), outcome })));
+  } catch {}
+}
 const dataImportLifecycle=require('./lib/data-import-lifecycle').createDataImportLifecycle({
   maintenanceActive:()=>serverModeActive&&require('./lib/backup-maintenance').ownsLifecycleBackup(databasePath),
 });
@@ -26489,6 +26515,7 @@ const dataImportJobs=require('./lib/data-import-jobs').createDataImportJobs({
   directory:path.join(dataRootDirectory,'import-jobs'),vault:integrationSecretVault,runtime:dataImportRuntime,cashPublications:cashPublicationRuntime,
   sourceArchive:integrationSecretVault?require('./lib/data-import-source-archive').createImportSourceArchive({directory:path.join(privateDataDirectory,'import-sources'),vault:integrationSecretVault}):null,
   lifecycle:dataImportLifecycle,resolvePrincipal:resolveSalesReportPrincipal,
+  notify:notifyDataImportOwner,
   onError:code=>console.warn('Datenbankimport-Auftrag:',code),
 });
 const dataImportRoutes=registerDataImportRoutes(app, {
@@ -26539,7 +26566,7 @@ const salesBwlPreferencesStore = require('./lib/sales-bwl-preferences-store').cr
   access:persistenceProvider, vault:integrationSecretVault, scopeId:'grabenplaner-main',
 });
 require('./lib/sales-bwl-abc-routes').registerSalesBwlAbcRoutes(app, {
-  pdf:require('./lib/sales-bwl-abc-pdf'),
+  pdf:require('./lib/article-leading-numbers').withPdfNumbers(()=>persistenceProvider,require('./lib/sales-bwl-abc-pdf'),usedGoodsIndex),
   preferences:salesBwlPreferencesStore,
   sessionFor:request=>requireEmployeePortalSession(request,'sales:history:read'),
   assertFresh:async(request,original,executor)=>{
@@ -26590,7 +26617,7 @@ const salesBwlActions = require('./lib/sales-bwl-actions-store').createSalesBwlA
 require('./lib/sales-bwl-actions-routes').registerSalesBwlActionsRoutes(app,{
   actions:salesBwlActions,loadLocations:salesBwlActionsLocations,loadAssignees:salesBwlActionsAssignees,
   preferences:require('./lib/sales-bwl-actions-preferences-store').createSalesBwlActionsPreferencesStore({access:persistenceProvider,vault:integrationSecretVault,scopeId:'grabenplaner-main'}),
-  pdf:require('./lib/sales-bwl-actions-pdf'),
+  pdf:require('./lib/article-leading-numbers').withPdfNumbers(()=>persistenceProvider,require('./lib/sales-bwl-actions-pdf'),usedGoodsIndex),
   sessionFor:request=>requireEmployeePortalSession(request,'sales:history:read'),
   assertFresh:async(request,original,executor)=>{
     const fresh=await loadPortalSessionFromRequest(request,{touch:false,
@@ -26608,7 +26635,7 @@ const salesBwlSimulationVariants = require('./lib/sales-bwl-simulation-variants-
   access:persistenceProvider, vault:integrationSecretVault, scopeId:'grabenplaner-main',
 });
 require('./lib/sales-bwl-simulation-routes').registerSalesBwlSimulationRoutes(app, {
-  pdf:require('./lib/sales-bwl-simulation-pdf'),
+  pdf:require('./lib/article-leading-numbers').withPdfNumbers(()=>persistenceProvider,require('./lib/sales-bwl-simulation-pdf'),usedGoodsIndex),
   variants:salesBwlSimulationVariants,
   preferences:require('./lib/sales-bwl-simulation-preferences-store').createSalesBwlSimulationPreferencesStore({
     access:persistenceProvider, vault:integrationSecretVault, scopeId:'grabenplaner-main',
@@ -26633,6 +26660,7 @@ const tradeInsightJobs = require('./lib/persistence/repositories/trade-insight-j
   onError: code => console.error('Gespeicherte Einkaufsergebnisse derzeit nicht verfügbar:', code),
 });
 require('./lib/trade-insight-job-routes').registerTradeInsightJobRoutes(app, {
+  withNumbers: snapshot => require('./lib/article-leading-numbers').decorate(persistenceProvider, snapshot, usedGoodsIndex),
   jobs: tradeInsightJobs, requireSession: requireEmployeePortalSession, assertCsrf: assertPortalCsrf,
   preferences: uiPreferencesRepository,
   refreshSession: request => loadPortalSessionFromRequest(request, { touch: false }),
@@ -39505,8 +39533,9 @@ require('./lib/sales-article-local-notes-routes').registerSalesArticleLocalNotes
 require('./lib/sales-recent-articles').register(app,{...salesArticleToolAuth,preferences:uiPreferencesRepository,
   vault:integrationSecretVault,projectionFor:salesArticleCatalogProjectionForSession});
 require('./lib/sales-article-report-routes').register(app,{...salesArticleToolAuth,preferences:uiPreferencesRepository,
-  vault:integrationSecretVault,loadReport:(fresh,kind,input)=>tradeInsightRuntime.run(fresh,'article-report-'+kind,input)});
+  vault:integrationSecretVault,loadReport:async(fresh,kind,input)=>require('./lib/article-leading-numbers').decorate(persistenceProvider,await tradeInsightRuntime.run(fresh,'article-report-'+kind,input),usedGoodsIndex)});
 require('./lib/sales-article-tools-routes').registerSalesArticleToolsRoutes(app,{
+  withNumbers:model=>require('./lib/article-leading-numbers').decorate(persistenceProvider,model,usedGoodsIndex),
   ...salesArticleToolAuth, preferences:uiPreferencesRepository,notes:salesArticleLocalNotesRepository,images:salesArticleImagesRepository,
   refreshSession:(request,original)=>isLocalSystemSession(original)?Promise.resolve(original):loadPortalSessionFromRequest(request,{touch:false}),
   today:()=>viennaTodayIso(),
@@ -39549,6 +39578,7 @@ async function refreshSalesPriceLabelsSession(request, original) {
   return isLocalSystemSession(original) ? original : priceLabelSession(await loadPortalSessionFromRequest(request, { touch:false }));
 }
 require('./lib/sales-price-labels-routes').registerSalesPriceLabelsRoutes(app, {
+  resolveNumber: number => require('./lib/article-leading-numbers').resolveArticleNumber(persistenceProvider, number),
   ...salesArticleToolAuth, preferences:uiPreferencesRepository,
   images:salesArticleImagesRepository,
   sessionFor:salesPriceLabelsSession,
@@ -39605,7 +39635,12 @@ app.get("/api/sales/articles/detail", async (request, response) => {
     if (!['all','main','notes','orders'].includes(section)) {
       throw new SalesArticleCatalogError('Der Detailbereich ist ungültig.', 'SALES_ARTICLE_DETAIL_INVALID');
     }
-    const article = await salesArticleCatalogRepository.getByArticleNumber(articleNumber);
+    let article = await salesArticleCatalogRepository.getByArticleNumber(articleNumber);
+    if (!article) {
+      // Links and scans may carry today's EAN instead of the stable GP number.
+      const known = await require("./lib/article-leading-numbers").resolveArticleNumber(persistenceProvider, articleNumber);
+      article = known ? await salesArticleCatalogRepository.getByArticleNumber(known) : null;
+    }
     if (!article) {
       throw httpError(404, "Der Artikel wurde nicht gefunden.", "SALES_ARTICLE_NOT_FOUND");
     }
@@ -46714,7 +46749,8 @@ app.get("/api/portal/v1/loans/articles", async (request, response) => {
     ? await loanModuleRepository.searchArticles({
       articlePrefix: `${query}%`,
       descriptionPattern: `%${query}%`,
-      identifierPrefix: `${query}%`,
+      // Digits may also be the end of an EAN; the result is always a selection.
+      identifierPrefix: /^\d{4,}$/.test(query) ? `%${query}%` : `${query}%`,
       exactArticleNumber: query,
     })
     : [];
@@ -46732,14 +46768,24 @@ app.post("/api/portal/v1/loans/articles/resolve", async (request, response) => {
   );
   let identifier;
   try {
-    identifier = normalizeArticleIdentifier(
-      request.body?.identifier ?? request.body?.articleNumber,
-    );
+    const entered = request.body?.identifier ?? request.body?.articleNumber;
+    // A chosen article is addressed by its exact GP number.
+    identifier = request.body?.confirmed === true
+      ? { type: "internal", value: normalizeArticleNumber(entered) }
+      : normalizeArticleIdentifier(entered);
   } catch (error) {
     throw articleLookupHttpError(error);
   }
   const setting = await enabledLoanLocationForSession(actor, request.body || {});
   let existing = await articleRowByIdentifier(identifier);
+  const choice = await require("./lib/loan-article-selection").loanArticleChoice(loanModuleRepository, identifier, {
+    confirmed: request.body?.confirmed === true,
+    manualDescription: request.body?.manualDescription,
+  });
+  if (choice) {
+    response.json({ article: null, candidates: choice.map(publicArticle), resolvedIdentifier: identifier });
+    return;
+  }
   if (existing && !existing.active) {
     throw loanArticleArchivedError(existing.article_number);
   }
@@ -46751,6 +46797,8 @@ app.post("/api/portal/v1/loans/articles/resolve", async (request, response) => {
     } catch (error) {
       throw articleLookupHttpError(error);
     }
+    manualArticleNumber = await require("./lib/article-leading-numbers")
+      .resolveArticleNumber(persistenceProvider, manualArticleNumber) || manualArticleNumber;
   }
   let suggestion = null;
   let lookupWarning = null;
@@ -46769,6 +46817,9 @@ app.post("/api/portal/v1/loans/articles/resolve", async (request, response) => {
         assertArticleLookupRateLimit(actor);
         configureSystemCertificateAuthorities();
         suggestion = await fetchShopwareArticle(setting.article_lookup_base_url, identifier.value);
+        // The shop may know the article by its EAN, GP by the former number.
+        const known = await require("./lib/article-leading-numbers").resolveArticleNumber(persistenceProvider, suggestion.articleNumber);
+        if (known && known !== suggestion.articleNumber) suggestion = { ...suggestion, articleNumber: known };
       } catch (error) {
         const normalized = articleLookupHttpError(error);
         if (!(normalized?.status >= 400 && normalized?.status < 600)) throw normalized;
@@ -46831,7 +46882,7 @@ app.post("/api/portal/v1/loans/articles/resolve", async (request, response) => {
     if (identifier.type !== "internal" && !manualArticleNumber && lookupWarning) {
       throw httpError(
         lookupWarning.code === "ARTICLE_LOOKUP_NOT_FOUND" ? 404 : 502,
-        `${lookupWarning.message} Bitte die interne sechsstellige Artikelnummer und die Bezeichnung einmalig ergänzen.`,
+        `${lookupWarning.message} Bitte die Artikelnummer und die Bezeichnung einmalig ergänzen.`,
         lookupWarning.code,
       );
     }
@@ -47424,7 +47475,7 @@ async function loanParticipant(employeeNumber) {
 }
 
 async function prepareLoanDocument(spec, actorEmployeeNumber) {
-  const pdf = await renderLoanPdf(spec);
+  const pdf = await renderLoanPdf(await require("./lib/article-leading-numbers").decorate(persistenceProvider, spec));
   const typeLabel = spec.type === "return" ? "Ruecknahme" : "Ausgabe";
   const filename = `Leihbeleg-${typeLabel}-${String(spec.loanId).slice(0, 8)}-R${Number(spec.revision)}.pdf`;
   const stored = await requireAmuStorage().saveBuffer({

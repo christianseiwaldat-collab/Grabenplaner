@@ -1192,7 +1192,7 @@ test("Personalmodul Recruiting: strukturierte Profildaten, Teamfeedback und Bewe
           lastName: "Kandidatin",
           phone: "+43 660 1234567",
           birthDate: "1997-04-12",
-          address: { postalCode: "6020", city: "Innsbruck" },
+          address: { postalCode: "6020", city: "Musterstadt" },
           citizenships: ["Österreich"],
         },
         application: {
@@ -1228,7 +1228,7 @@ test("Personalmodul Recruiting: strukturierte Profildaten, Teamfeedback und Bewe
   assert.equal(candidate.profile.email, "");
   assert.equal(candidate.profile.phone, "+43 660 1234567");
   assert.equal(candidate.profile.birthDate, "1997-04-12");
-  assert.equal(candidate.profile.address.city, "Innsbruck");
+  assert.equal(candidate.profile.address.city, "Musterstadt");
   assert.deepEqual(candidate.profile.citizenships, ["Österreich"]);
   assert.equal(application.targetAreas[0].preferred, true);
   assert.equal(application.trialAppointments[0].id, trialAppointmentId);

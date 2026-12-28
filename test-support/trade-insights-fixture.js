@@ -14,7 +14,8 @@ async function insightFixture({access,protection,scopeId='grabenplaner-main',own
   const profile=master?M.profileFor(table):legacy?H.profilesFor('trade',table).find(p=>p.version===1):H.profileFor('trade',table),definition=master?M.tableFor(table):H.tableFor('trade',table);
   let run=await engine.start({profileHash:profile.fingerprint,manifest:{sourceInstance,fileSha256,schemaSha256:profile.schemaSha256,expectedRows:values.length,declaredRows:values.length,snapshotAt,gates:[]}});
   if(run.status==='applied')return run;
-  const rows=values.map((v,i)=>{const raw={...Object.fromEntries(definition.columns.map(c=>[c.name,null])),...v};return master?M.prepareTradeFotoMasterRow(table,raw,{fileSha256,rowNumber:i+1}):H.prepareTradeFotoHistoryRow('trade',table,raw,{fileSha256,rowNumber:i+1,profileHash:profile.fingerprint});});
+  const occurrences=master?null:H.sourceOccurrences(profile);
+  const rows=values.map((v,i)=>{const raw={...Object.fromEntries(definition.columns.map(c=>[c.name,null])),...v};return master?M.prepareTradeFotoMasterRow(table,raw,{fileSha256,rowNumber:i+1}):H.prepareTradeFotoHistoryRow('trade',table,raw,{fileSha256,rowNumber:i+1,profileHash:profile.fingerprint,...(occurrences?{occurrence:occurrences.next(raw)}:{})});});
   for(let i=0;i<rows.length;i+=C.LIMITS.batch)run=await engine.stage(run.id,{expectedRevision:run.revision,startRow:i+1,rows:rows.slice(i,i+C.LIMITS.batch)});
   run=await engine.seal(run.id,run.revision);do{run=await engine.review(run.id,run.revision);}while(run.status==='reviewing');
   if(run.status!=='ready')throw new Error(JSON.stringify(await engine.preview(run.id)));

@@ -257,7 +257,7 @@
       const maximize = button('', 'w11-caption w11-maximize', 'Maximieren');
       const close = button('', 'w11-caption w11-close', 'Schließen');
       captions.append(minimize, maximize, close);
-      title.append(icon, el('span', 'w11-title', 'Grundriss – Filiale 18 · Grabenweg 2'), captions);
+      title.append(icon, el('span', 'w11-title', 'Grundriss – Filiale 18' + placeSuffix), captions);
       on(minimize, 'click', hide);
       on(close, 'click', hide);
       const toggleSize = () => {
@@ -604,7 +604,7 @@
       const items = data.items, chosen = items.find(item => item.id === selected);
       summary.textContent = 'Erdgeschoss: ' + decimal(data.area) + ' m² Filialfläche (Außenmaß) · ' + items.length + ' Einrichtungsgegenstände · lichte Höhe ' + decimal(data.ceiling) + ' m';
       const list = entries => { const ul = el('ul', 'w11-list'); for (const text of entries) ul.append(el('li', '', text)); return ul; };
-      const nodes = [el('h2', 'w11-info-title', 'Erdgeschoss'), el('p', 'w11-info-subtitle', 'Filiale 18 · Grabenweg 2 · ca. 1 m unter der Straße'),
+      const nodes = [el('h2', 'w11-info-title', 'Erdgeschoss'), el('p', 'w11-info-subtitle', 'Filiale 18' + placeSuffix + ' · ca. 1 m unter der Straße'),
         list([
           'Filialfläche ' + decimal(data.area) + ' m² (Außenmaß)',
           'Eingang: ' + data.entrance.type + ' ' + decimal(data.entrance.width) + ' m in der Glasfront',
@@ -665,7 +665,12 @@
     return { key: 'E', text: door.name + (door.opening ? ' schließen' : ' öffnen') };
   }
 
-  function mount(root){
+  // Branch and company names belong to the installation and come from the page.
+  let placeSuffix = '';
+  function mount(root, names = {}){
+    placeSuffix = names.street ? ' · ' + names.street : '';
+    const company = Materials.setCompany(names.company);
+    MapView?.setNames({ street: names.street, company: names.company ? company : '' });
     const canvas=root.querySelector('canvas'),status=root.querySelector('[data-webgl-status]'),fallback=root.querySelector('[data-webgl-fallback]');
     const stage=root.querySelector('.branch-webgl-stage'),dot=root.querySelector('[data-webgl-crosshair]'),mapNode=root.querySelector('[data-webgl-map]');
     const doc=root.ownerDocument,win=doc.defaultView,scene=Scene.create();
@@ -1145,7 +1150,7 @@
       if(!colorProgram)return;
       if(action==='walk'){setMode('walk');canvas.focus({preventScroll:true});}
       if(action==='outside'){player={...Scene.entranceView(10),fieldOfView:45};setMode('walk');announce('Ich-Perspektive · 10 Modellmeter vor dem Eingang · Augenhöhe 1,55 m · engerer Bildausschnitt mit 45° Blickfeld');canvas.focus({preventScroll:true});}
-      if(action==='street'){player=Scene.streetView();setMode('walk','street');announce('Blick vom Grabenweg Richtung Süden');canvas.focus({preventScroll:true});}
+      if(action==='street'){player=Scene.streetView();setMode('walk','street');announce('Blick von der Straße Richtung Süden');canvas.focus({preventScroll:true});}
       if(action==='reset'){camera=initialCamera();target=initialTarget();setMode('overview');}
       if(action==='building'){
         camera={yaw:.79,pitch:.72,distance:95,fieldOfView:54};

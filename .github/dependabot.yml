@@ -5,9 +5,23 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
     versioning-strategy: increase-if-necessary
+    # One pull request for all small updates. Without automatic rebasing, a
+    # merge to main no longer restarts the checks of every open update.
+    rebase-strategy: disabled
+    groups:
+      npm-security:
+        applies-to: security-updates
+        patterns: ['*']
+      npm-small-updates:
+        applies-to: version-updates
+        update-types: [minor, patch]
   - package-ecosystem: github-actions
+    rebase-strategy: disabled
+    groups:
+      actions:
+        patterns: ['*']
     directory: /
     schedule:
       interval: weekly

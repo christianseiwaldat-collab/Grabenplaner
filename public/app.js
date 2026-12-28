@@ -2107,8 +2107,13 @@ function canOpenTeamWorkspace() {
   return canAccessTeamManagement() || Boolean(locationFunctionAccess().locationSettings?.length);
 }
 
+// The 3D model shows branch 18; its name and the company come from the settings.
+function branchWebglLocation() {
+  return activeLocations().find(location => /^0*18$/.test(String(location.id ?? "")));
+}
+
 function canOpenBranchWebgl() {
-  return canAccessTeamManagement() && activeLocations().some(location => /grabenweg/i.test(location.name || ""));
+  return canAccessTeamManagement() && Boolean(branchWebglLocation());
 }
 
 let branchWebglWorkspace = null;
@@ -2117,7 +2122,11 @@ function activateBranchWebgl() {
     branchWebglWorkspace?.suspend();
     return;
   }
-  branchWebglWorkspace ||= window.GrabenplanerBranchWebgl.mount(document.getElementById("branchWebglWorkspace"));
+  const street = String(branchWebglLocation().name || "").trim();
+  if (street) document.getElementById("branchWebglTitle").textContent = `${street} in 3D`;
+  branchWebglWorkspace ||= window.GrabenplanerBranchWebgl.mount(document.getElementById("branchWebglWorkspace"), {
+    street, company: brandingFromSettings(state.data?.settings).companyName,
+  });
   branchWebglWorkspace.activate();
 }
 
@@ -3749,6 +3758,11 @@ function applyBranding(settings = state.data?.settings || {}) {
     elements.adminContactLink.href = branding.adminEmail ? `mailto:${branding.adminEmail}` : "#";
     elements.adminContactLink.textContent = branding.adminEmail ? `Admin: ${branding.adminEmail}` : "Admin";
   }
+  // The contact belongs to the installation and is kept in its settings only.
+  document.querySelectorAll(".sidebar-developer-text").forEach((contact) => {
+    contact.classList.toggle("hidden", !branding.adminEmail);
+    contact.textContent = branding.adminEmail ? `Developer-Kontakt · ${branding.adminEmail}` : "";
+  });
   return branding;
 }
 
@@ -4167,7 +4181,7 @@ function renderLoanManagement() {
   const rows = filteredLoanManagementRows();
   elements.loanManagementList.innerHTML = rows.length ? rows.map((loan) => {
     const items = (loan.items || []).map((item) => `
-      <li><strong>${escapeHtml(item.articleNumber)} · ${escapeHtml(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer ${escapeHtml(item.serialNumber)}</small>` : ""}</li>
+      <li><strong>${GrabenplanerArticleNumber.view(item)} · ${escapeHtml(item.description)}</strong>${item.serialNumber ? `<small>Seriennummer ${escapeHtml(item.serialNumber)}</small>` : ""}</li>
     `).join("");
     const photos = (loan.photos || []);
     const issuePhotos = photos.filter((photo) => photo.phase === "issue");
@@ -4255,7 +4269,7 @@ function openLoanManagementReturn(loanId) {
   elements.loanManagementReturnSubtitle.textContent = `${loan.location?.id || ""} · ${loan.location?.name || ""} · Revision ${Number(loan.revision || 1)}`;
   elements.loanManagementReturnItems.innerHTML = (loan.items || []).map((item) => `
     <fieldset class="loan-management-return-item" data-loan-return-position="${Number(item.position)}">
-      <legend>${escapeHtml(item.articleNumber)} · ${escapeHtml(item.description)}</legend>
+      <legend>${GrabenplanerArticleNumber.view(item)} · ${escapeHtml(item.description)}</legend>
       <p>${item.serialNumber ? `Seriennummer ${escapeHtml(item.serialNumber)} · ` : ""}Ausgabezustand: ${escapeHtml(loanConditionLabel(item.conditionOut))}</p>
       <div class="loan-management-return-item-fields">
         <label class="field"><span>Zustand bei Rücknahme</span><select data-loan-return-condition required><option value="good">Gut</option><option value="used">Gebraucht</option><option value="damaged">Beschädigt</option><option value="incomplete">Unvollständig</option></select></label>
@@ -23156,7 +23170,7 @@ function normalizePersonnelDashboardLayout(value) {
 function filialDashboardCatalog() {
   const features = state.portalStatus?.installationFeatures || {};
   return [
-    { id: "webgl", symbol: "⬡", eyebrow: "Räumliche Planung", label: "WebGL · Grabenweg", description: "Die Grundlage für Grundriss, Raumhöhe und Geschäftsausstattung öffnen.", view: "branchWebgl", available: canOpenBranchWebgl() },
+    { id: "webgl", symbol: "⬡", eyebrow: "Räumliche Planung", label: `WebGL · ${branchWebglLocation()?.name || "Filiale 18"}`, description: "Die Grundlage für Grundriss, Raumhöhe und Geschäftsausstattung öffnen.", view: "branchWebgl", available: canOpenBranchWebgl() },
     { id: "team", symbol: "◎", eyebrow: "Organisation", label: "Teams & Standorte", description: "Team, Farben, Spitznamen und operative Filialdaten verwalten.", view: "personnel", available: canAccessTeamManagement() },
     { id: "loans", symbol: "▣", eyebrow: "Leihe", label: "Leihverwaltung", description: "Leihvorgänge und Rücknahmen im freigegebenen Bereich bearbeiten.", view: "loans", available: canReadLoanManagement() },
     { id: "branchOrders", symbol: "▤", eyebrow: "Beschaffung", label: "Filialbestellungen", description: "Bestellgruppen, Ziele und Nachweise im erlaubten Bereich verwalten.", view: "branchOrders", available: canManageBranchOrders() },
@@ -33939,6 +33953,8 @@ function normalizeSalesArticleCatalogItem(article = {}) {
     articleNumber: String(article.articleNumber || ""),
     description: String(article.description || ""),
     primaryIdentifier: String(article.primaryIdentifier || ""),
+    leadingNumber: String(article.leadingNumber || article.primaryIdentifier || ""),
+    usedGoods: String(article.usedGoods || ""),
     active: article.active === true,
     sourceSystem: String(article.sourceSystem || ""),
     currentRevision: Math.max(0, Number(article.currentRevision || 0)),
@@ -34174,6 +34190,8 @@ function normalizeSalesArticleDetailPayload(payload = {}) {
   return {
     article: {
       articleNumber: String(articleValue.articleNumber || ""),
+      leadingNumber: String(articleValue.leadingNumber || ""),
+      usedGoods: String(articleValue.usedGoods || ""),
       description: String(articleValue.description || ""),
       sourceSections: Array.isArray(articleValue.sourceSections) ? articleValue.sourceSections : [],
       notes: articleValue.notes || {items:[],available:false,sourceAt:null},
@@ -34675,6 +34693,8 @@ function normalizeSalesArticleImportPreview(payload = {}) {
     return {
       rowNumber: salesArticleImportInteger(row.rowNumber, 100000),
       articleNumber: safeText(row.articleNumber, 80),
+      leadingNumber: safeText(row.leadingNumber || "", 80),
+      usedGoods: safeText(row.usedGoods || "", 20),
       description: safeText(row.description, 300),
       action,
       issueCodes: [...new Set((Array.isArray(row.issueCodes) ? row.issueCodes : [])
@@ -34805,7 +34825,7 @@ function renderSalesArticleImport() {
     if (rows.length) {
       elements.salesArticleImportIssues.innerHTML = rows.map((row) => `<tr>
         <td class="numeric">${row.rowNumber || "–"}</td>
-        <td class="numeric">${escapeHtml(row.articleNumber || "–")}</td>
+        <td class="numeric">${row.articleNumber ? GrabenplanerArticleNumber.view(row) : "–"}</td>
         <td>${escapeHtml(row.description || "–")}</td>
         <td><span class="sales-article-import-action ${escapeHtmlAttribute(row.action)}">${escapeHtml(SALES_ARTICLE_IMPORT_ACTION_LABELS[row.action])}</span></td>
         <td>${escapeHtml(salesArticleImportIssueText(row))}</td>
@@ -35145,7 +35165,7 @@ function openSalesArticleArchive() {
   catalog.archiveReturnFocus = document.activeElement;
   if (elements.salesArticleArchiveTarget) {
     const number = document.createElement("strong");
-    number.textContent = `Artikel ${article.articleNumber}`;
+    number.textContent = `Artikel ${GrabenplanerArticleNumber.text(article)}`;
     const description = document.createElement("span");
     description.textContent = article.description || "Keine Bezeichnung hinterlegt";
     elements.salesArticleArchiveTarget.replaceChildren(number, description);
@@ -35340,7 +35360,8 @@ async function submitSalesArticleArchive(event) {
   const catalog = state.salesArticleCatalog;
   if (catalog.archivePending || !salesArticleDetailCanWrite()) return;
   const articleNumber = catalog.archiveArticleNumber;
-  if (!articleNumber || String(elements.salesArticleArchiveConfirmation?.value || "").trim() !== articleNumber) {
+  const archived = catalog.detail?.article?.articleNumber === articleNumber ? catalog.detail.article : { articleNumber };
+  if (!articleNumber || ![articleNumber, GrabenplanerArticleNumber.leading(archived)].includes(String(elements.salesArticleArchiveConfirmation?.value || "").trim())) {
     elements.salesArticleArchiveConfirmation?.setCustomValidity("Die Artikelnummer stimmt nicht überein.");
     elements.salesArticleArchiveConfirmation?.reportValidity();
     return;
@@ -35467,7 +35488,7 @@ function renderSalesArticleCatalogDetail() {
   }
 
   const { article, revisions } = catalog.detail;
-  if (elements.salesArticleDetailTitle) elements.salesArticleDetailTitle.textContent = `Artikel ${article.articleNumber || "–"}`;
+  if (elements.salesArticleDetailTitle) elements.salesArticleDetailTitle.textContent = `Artikel ${GrabenplanerArticleNumber.text(article) || "–"}`;
   if (elements.salesArticleDetailSubtitle) elements.salesArticleDetailSubtitle.textContent = article.description || "Keine Artikelbezeichnung hinterlegt.";
   if (elements.salesArticleDetailMeta) {
     elements.salesArticleDetailMeta.innerHTML = `<span class="sales-article-detail-chip ${article.active ? "active" : "inactive"}">${article.active ? "Aktiv" : "Inaktiv"}</span><span class="sales-article-detail-chip">Revision ${article.currentRevision || "–"}</span>`;
@@ -35625,8 +35646,8 @@ function salesArticleCatalogCell(article, columnId) {
   }
   if (columnId === "articleNumber") {
     const selected = state.salesArticleCatalog.selectedArticleNumber === article.articleNumber;
-    const accessibleName = `Artikel ${article.articleNumber || "ohne Nummer"}${article.description ? `, ${article.description}` : ""} öffnen`;
-    return `<button class="sales-article-number sales-article-open-button" type="button" data-sales-article-open="${escapeHtmlAttribute(article.articleNumber)}" aria-label="${escapeHtmlAttribute(accessibleName)}"${selected ? ' aria-current="true"' : ""}>${escapeHtml(article.articleNumber || "–")}</button>`;
+    const accessibleName = `Artikel ${GrabenplanerArticleNumber.text(article) || "ohne Nummer"}${article.description ? `, ${article.description}` : ""} öffnen`;
+    return `<button class="sales-article-number sales-article-open-button" type="button" data-sales-article-open="${escapeHtmlAttribute(article.articleNumber)}" aria-label="${escapeHtmlAttribute(accessibleName)}"${selected ? ' aria-current="true"' : ""}>${article.articleNumber ? GrabenplanerArticleNumber.view(article) : "–"}</button>`;
   }
   if (columnId === "description") {
     return `<span class="sales-article-description" title="${escapeHtmlAttribute(article.description)}">${escapeHtml(article.description || "–")}</span>`;

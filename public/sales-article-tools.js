@@ -1,5 +1,6 @@
 (function(host,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;if(host)host.SalesArticleTools=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
  'use strict';
+ const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
  const SourceTime=typeof module==='object'&&module.exports?require('./source-date-time'):globalThis.GrabenplanerSourceDateTime;
  const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const movementColumns={date:'Datum',articleNumber:'Artikelnummer',quantity:'Anzahl',label:'Artikelbezeichnung',from:'Von Filiale',to:'Zu Filiale',typeLabel:'Bewegungsart',documentRefs:'Belegverweise',supplier:'Lieferant',issueLabel:'Prüfhinweis'};
@@ -46,6 +47,7 @@
     let value=k==='date'&&key==='article-sales'?SourceTime.rowLabel(row):display(k,k==='locationId'?(row.sourceLocationId??row.locationId):row[k]);
     if(k==='personnel')value='<span title="'+escape(row.personnelSurname||'Nachname nicht hinterlegt')+'">'+escape(value)+'</span>';
     else if(k==='customerNumber'&&row.customerId)value='<button type="button" class="text-button" data-customer="'+i+'">'+escape(value)+'</button>';
+    else if(k==='articleNumber'&&row.articleNumber)value=ArticleNumber.view(row);
     else value=escape(value);
     return '<td>'+value+'</td>';
    }).join('')+(key==='article-sales'?'<td><button type="button" class="text-button" data-receipt="'+i+'"'+(!row.receiptId?' disabled':'')+'>Beleg-PDF</button></td>':'')+'</tr>').join('')+'</tbody></table></div>';
@@ -128,7 +130,7 @@
      if(!sheetConfig && root.ownerDocument.defaultView.SalesArticleSheetOptions){try{sheetConfig=await request('/api/sales/articles/tools/sheet-options');}catch(error){if(error.status===403)throw error;sheetConfig=root.ownerDocument.defaultView.SalesArticleSheetOptions.uiDefaults();}}
      if(!authorized()||!active())return;
      if(!pdf)pdf=pdfWindow(ctx);
-     pdf.open({payload:{ctx,config:{...pdfConfig}},values:{title:'Artikel '+article.articleNumber,filename:'Artikel-'+article.articleNumber,orientation:sheetConfig?.orientation||'landscape'}});
+     pdf.open({payload:{ctx,config:{...pdfConfig}},values:{title:'Artikel '+ArticleNumber.text(article),filename:'Artikel-'+ArticleNumber.leading(article),orientation:sheetConfig?.orientation||'landscape'}});
     }catch(error){if(authorized()&&active()){const notice=root.ownerDocument.createElement('p');notice.dataset.articlePrintStatus='';notice.className='sales-article-detail-message';notice.setAttribute('role','alert');notice.textContent='Druckfenster konnte nicht geöffnet werden: '+error.message;root.prepend(notice);}}
     finally{pdfPreparing=null;}
    })();return pdfPreparing;
@@ -138,7 +140,7 @@
    return win.GpPrintWindow.mount({document:doc,id:'article-sheet-pdf',title:'Artikelstammblatt als PDF',key:accessKey,canUse:authorized,active,windowPreferences,scale,trigger,
     geometry:{x:280,y:90,width:1160,height:850,minimized:false},
     onState(state){if(win.SalesArticleSheetOptions){const status=doc.querySelector('[data-gp-print-id=article-sheet-pdf] [data-gp-print-save-status]');if(status)status.textContent=state.ready?'Inhalt und Layout · für dein Konto gespeichert':state.error?'Inhalt und Layout · noch nicht gespeichert':'Inhalt und Layout · Vorschau wird aktualisiert';}},
-    defaults:{title:'Artikel '+article.articleNumber,filename:'Artikel-'+article.articleNumber,orientation:'landscape'},
+    defaults:{title:'Artikel '+ArticleNumber.text(article),filename:'Artikel-'+ArticleNumber.leading(article),orientation:'landscape'},
     renderOptions(host,{payload}){
      host.innerHTML='<fieldset class="article-sheet-sections"><legend>Bereiche im Stammblatt</legend>'+Object.entries(sectionLabels).map(([id,label])=>'<label><input type="checkbox" name="section" value="'+id+'"'+(['master','prices','notes'].includes(id)?' checked':'')+((id==='sales'&&!ctx.sales||id==='movements'&&!ctx.movements)?' disabled':'')+'>'+label+'</label>').join('')+'</fieldset><label><input type="checkbox" name="image"'+(article.image?.present?' checked':' disabled')+'>Artikelfoto einfügen'+(article.image?.present?'':' (kein Foto vorhanden)')+'</label><details><summary>Dateinamen erweitern</summary><div class="article-sheet-naming"><label>Zeitblock<select name="stamp"><option value="date-time">JJMMTT-HHMM</option><option value="date">JJMMTT</option><option value="date-suffix">JJMMTT-xxx</option><option value="none">Ohne Zeitblock</option></select></label><label>Anordnung<select name="position"><option value="before">Vorne</option><option value="after">Hinten</option></select></label><label>Ergänzung (xxx)<input name="suffix" maxlength="40"></label><label>Trennzeichen<select name="separator"><option value="-">Bindestrich</option><option value="_">Unterstrich</option><option value=" ">Leerzeichen</option></select></label></div></details><p class="gp-print-hint">Historien übernehmen die zuletzt gestarteten Filter. Ohne eigene Auswahl: 90 Tage für Umlagerungen, ein Jahr für Verkäufe. Höchstens die neuesten 1.000 Einträge je Historie; begrenzte Ergebnisse werden im PDF gekennzeichnet.</p>';
      for(const [name,value]of Object.entries(payload.config)){const input=host.querySelector('[name="'+name+'"]');if(input)input.value=value;}

@@ -177,7 +177,7 @@ test("Artikelsuche und Belegsuche im echten Filialportal", async t => {
     }
   });
   await t.test('Ein Kundenfilter durchsucht Namen, Straße, PLZ, Ort, Nummern, Telefon und E-Mail auch ohne CRM-Verknüpfung', async () => {
-    for (const customer of ['Mia Muster', 'Musterstrasse 12', '6020', 'Innsbruck', '090078', '8801', '43512123456', '43660111222', 'mia.muster@example.test', 'Mia 6020']) {
+    for (const customer of ['Mia Muster', 'Musterstrasse 12', '6020', 'Musterstadt', '090078', '8801', '43512123456', '43660111222', 'mia.muster@example.test', 'Mia 6020']) {
       const found = await post('search', { ...query, customer, sellers: '12' });
       assert.equal(found.status, 200, JSON.stringify(found.data)); assert.deepEqual(found.data.items.map(r => r.receipt), ['10000'], customer);
     }

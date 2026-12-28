@@ -48,7 +48,7 @@ async function seedBranchArticleDetails({ access, protection, ownLocation = '93'
     { EAN: '4', Artikelbezeichnung: 'Kamerazubehör Muster 4', Sortimentsart: 'keine LW', MWST: 0 },
   ]);
   await ingest('master', 'KUNDEN', [
-    { KUND_NR: '090078', KontoNr: 8801, VORNAME: 'Mia', NACHNAME: 'Muster', 'STRaße': 'Musterstraße 12', PLZ: '6020', ORT: 'Innsbruck', Land: 'Österreich', TELEFON: '+43 512 123456', Handy: '+43 660 111222', EMail: 'mia.muster@example.test' },
+    { KUND_NR: '090078', KontoNr: 8801, VORNAME: 'Mia', NACHNAME: 'Muster', 'STRaße': 'Musterstraße 12', PLZ: '6020', ORT: 'Musterstadt', Land: 'Österreich', TELEFON: '+43 512 123456', Handy: '+43 660 111222', EMail: 'mia.muster@example.test' },
     { KUND_NR: '090079', KontoNr: 8802, VORNAME: 'Noah', NACHNAME: 'Beispiel', 'STRaße': 'Testgasse 8', PLZ: '1010', ORT: 'Wien', TELEFON: '+43 1 987654', Handy: '+43 660 333444', EMail: 'noah@example.test' },
     { KUND_NR: '0', VORNAME: 'UNASSIGNED-CUSTOMER-SECRET', NACHNAME: 'Anonymous', EMail: 'anonymous@example.test' },
   ]);

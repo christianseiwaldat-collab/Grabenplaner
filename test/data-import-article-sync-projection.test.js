@@ -79,7 +79,7 @@ test('label projection and optional aliases do not relax price, tax, source-key 
   [article('0000000000043',{Verkaufspreis:'12',eNvk:null}),'gross_net_pair_incomplete'],
   [article('0000000000044',{Verkaufspreis:'15',eNvk:'10'}),'gross_net_mismatch'],
   [article('0000000000045',{MWST:null}),'tax_code_unknown'],
-  [article('1234567890123'),'invalid_source_key'],
+  [article('0000000'),'invalid_source_key'],
   [article('0000000000046',{Artikelbezeichnung:'Synthetic\u0000article'}),'row_invalid'],
  ];
  const result=await prepare(freshSync(),examples.map(([row])=>row));
@@ -176,7 +176,7 @@ test('40-row inspection packets preserve the complete legacy result including cr
  entries[1].articleRow.MWST=null;
  entries[1].aliasRows=[alias(entries[1].articleRow.EAN,'4006381333931')];
  entries[81].aliasRows=[alias(entries[81].articleRow.EAN,'4006381333931')];
- entries[2].articleRow.EAN='1234567890123';
+ entries[2].articleRow.EAN='0000000000000';
  entries[2].aliasRows=[alias(entries[2].articleRow.EAN,'96385074')];
  entries[82].aliasRows=[alias(entries[82].articleRow.EAN,'96385074')];
  // Keep representative local findings in the byte comparison as well.

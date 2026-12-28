@@ -3,13 +3,13 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const Webgl=require('../public/branch-webgl'),Sidebar=require('../public/sidebar-layout');
 const {functionSource,section,read}=require('../test-support/learning-workspace-ui');
 
-test('the Grabenweg page follows branch navigation and requires the existing team scope and an active Grabenweg location',()=>{
+test('the 3D page follows branch navigation and requires the existing team scope and an active branch 18',()=>{
  assert.deepEqual(Sidebar.navigationPath('branchWebgl'),['filialManagement']);
- let allowed=true,locations=[{name:'Grabenweg'}];
+ let allowed=true,locations=[{id:'18',name:'Gartenweg'}];
  const context=vm.createContext({canAccessTeamManagement:()=>allowed,activeLocations:()=>locations});
- vm.runInContext(functionSource('canOpenBranchWebgl'),context);
+ vm.runInContext(functionSource('branchWebglLocation')+functionSource('canOpenBranchWebgl'),context);
  assert.equal(context.canOpenBranchWebgl(),true);allowed=false;assert.equal(context.canOpenBranchWebgl(),false);
- allowed=true;locations=[{name:'Andere Filiale'}];assert.equal(context.canOpenBranchWebgl(),false);
+ allowed=true;locations=[{id:'11',name:'Andere Filiale'}];assert.equal(context.canOpenBranchWebgl(),false);
  const page=section('branchWebglView');assert.match(page,/62 × 40 m/);assert.match(page,/3,80 m.*geschätzt/);assert.match(page,/noch nicht vermessen/);
  assert.match(read('index.html'),/data-view="branchWebgl"/);
 });
@@ -207,8 +207,8 @@ test('painted parking bays contain their parked vehicles without blocking the ap
 
 test('the local map contains the requested surrounding shops and roads, attributed source geometry and bounded zoom',()=>{
  const Map=require('../public/branch-webgl-map'),html=Map.markup();
- assert.deepEqual(Map.data.places.map(p=>p.name).sort(),['Greif Center','Hervis','JYSK','Lamprechter','Onkel Hasan','Orion'].sort());
- for(const name of ['Grabenweg','Andechsstraße','Amraser-See-Straße'])assert.ok(Map.data.roads.some(r=>r.name===name));
+ assert.deepEqual(Map.data.places.map(p=>p.name).sort(),['Greif Center','Hervis','JYSK','Filiale 18','Onkel Hasan','Orion'].sort());
+ for(const name of ['Filialstraße','Andechsstraße','Amraser-See-Straße'])assert.ok(Map.data.roads.some(r=>r.name===name));
  assert.equal(Map.data.buildings.filter(b=>b.id==='47110371').length,1);
  assert.match(html,/© OpenStreetMap-Mitwirkende/);assert.match(html,/Fotowelt · FineArt-Druck/);
  assert.ok(!/<script|<foreignObject|<image/.test(html));
@@ -234,4 +234,15 @@ test('the map remains usable without WebGL and releases map and viewer listeners
  click('in');const zoomed=svg.viewBox;click('map');assert.notEqual(svg.viewBox,zoomed);
  viewer.suspend();viewer.activate();assert.equal(mapNode.hidden,false);assert.equal(fallback.hidden,true);
  viewer.destroy();assert.equal(listeners.size,0);assert.equal(mapNode.innerHTML,'');
+});
+
+test('company and branch names come from the page and are written as text',()=>{
+ const Map=require('../public/branch-webgl-map'),Materials=require('../public/branch-webgl-materials');
+ const neutral=Map.markup();assert.match(neutral,/Filialstraße/);assert.match(neutral,/>Filiale 18</);
+ assert.equal(Materials.setCompany('Foto Muster GmbH & Co KG'),'Muster');assert.equal(Materials.setCompany('Muster Kamera e.U.'),'Muster Kamera');
+ try{
+  Map.setNames({street:'<b>Gartenweg',company:'Muster'});const html=Map.markup();
+  assert.match(html,/&lt;b&gt;Gartenweg/);assert.match(html,/>Muster · Fil18</);assert.ok(!html.includes('<b>')&&!html.includes('Filialstraße'));
+ }finally{Map.setNames();Materials.setCompany('');}
+ assert.equal(Map.markup(),neutral);assert.equal(Materials.setCompany(''),'Fotogeschäft');
 });

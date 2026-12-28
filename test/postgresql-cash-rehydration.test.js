@@ -44,7 +44,7 @@ function fixture(work) { return withSalesFixture(8, async sales => {
   const archiveProof = { version: 1, available: true, generationSha256: 'a'.repeat(64), kinds: [{ kind: 'cash', current: source, previous: null }] };
   const client = recoveryClient(db);
   const readerFactory = () => ({ getTableNames: () => TABLES.map(t => t.name), getTable(name) { const table = TABLES.find(t => t.name === name), rows = values[name] || [];
-    return { rowCount: rows.length, getColumnNames: () => table.columns.map(c => c.name), getColumns: () => table.columns.map(c => ({ type: c.type })),
+    return { rowCount: rows.length, getColumnNames: () => table.columns.map(c => c.name), getColumns: () => table.columns.map(c => ({ name: c.name, type: c.type })),
       getData: ({ columns, rowOffset = 0, rowLimit = Infinity }) => rows.slice(rowOffset, rowOffset + rowLimit).map(row => Object.fromEntries(columns.map(name => [name, row[name] ?? null]))) }; } });
   const seenBuffers = [], passwords = [];
   const archive = { verify: async () => archiveProof, async useSource(kind, options, work) { assert.equal(kind, 'cash'); assert.equal(options.generation, 'current');

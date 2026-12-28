@@ -17,6 +17,7 @@
   const date = value => /^\d{4}-\d{2}-\d{2}$/.test(value || "") ? value.slice(8) + "." + value.slice(5, 7) + "." + value.slice(0, 4) : "–";
   const SourceTime=typeof module==='object'&&module.exports?require('./source-date-time'):globalThis.GrabenplanerSourceDateTime;
   const count = (value, singular, plural) => `${value} ${Number(value) === 1 ? singular : plural}`;
+  const ArticleNumber=typeof module==='object'&&module.exports?require('./article-number'):globalThis.GrabenplanerArticleNumber;
 
   const articleNumber = value => /^\d{1,6}$/.test(String(value)) ? String(value).padStart(6, '0') : String(value || '');
   const sign = value => value != null && Number(value) > 0 ? 'branch-positive' : value != null && Number(value) < 0 ? 'branch-negative' : '';
@@ -26,7 +27,7 @@
   }
   function articleRows(items) {
     return items.map(row => `<details class="branch-article" data-article="${esc(row.articleNumber)}"><summary>
-      <strong>${esc(articleNumber(row.articleNumber))} ${esc(row.description)}</strong><span class="branch-article-chevron" aria-hidden="true">⌄</span></summary>
+      <strong>${ArticleNumber.view({...row,articleNumber:articleNumber(row.articleNumber)})} ${esc(row.description)}</strong><span class="branch-article-chevron" aria-hidden="true">⌄</span></summary>
       <div data-article-body><p class="branch-article-note">Artikeldaten werden beim Öffnen geladen.</p></div></details>`).join('');
   }
   function articleBody(row) {
@@ -71,7 +72,7 @@
       ${[item.customerAddress, item.customerPhone, item.customerEmail].filter(Boolean).map(value => '<p>' + esc(value) + '</p>').join('')}
       ${item.invoice ? `<p>Rechnungsreferenz: ${esc(item.invoice)}</p>` : ""}
       <div class="branch-receipt-lines">${item.lines.map(row => `<article><div><strong>${esc(row.description)}</strong>
-        <small>Artikelnr. ${esc(row.article || "–")}${lines?.note(row.status) ? " · " + esc(lines.note(row.status)) : ""}</small></div>
+        <small>Artikelnr. ${row.article ? ArticleNumber.view(ArticleNumber.receiptLine(row)) : "–"}${lines?.note(row.status) ? " · " + esc(lines.note(row.status)) : ""}</small></div>
         ${lines?.deviceHistory?.(row) || (row.deviceNumber ? '<p>Erfasste Gerätenummer: ' + esc(row.deviceNumber) + '</p>' : '')}${Object.hasOwn(item,'personnel')?`<p>Positionsverkäufer: ${esc(row.personnel||'nicht zugeordnet')}</p>`:''}
         <p>${esc(row.quantity)} × ${esc(money(row.sourcePrice))} = <b>${esc(lines?.money(lines.total(row.sourcePrice, row.quantity)) || "–")}</b></p>${lines?.taxText?.(row)?`<p>${esc(lines.taxText(row))}</p>`:''}</article>`).join("")}</div>
         ${item.gross!=null?`<p>Geprüfter Warenumsatz: ${esc(money(item.gross))} ${esc(item.currency||'')} · Netto ${esc(money(item.net))} · Steuer ${esc(money(item.tax))}</p>`:'<p>Warenumsatz nicht freigegeben · Belegabgleich offen</p>'}

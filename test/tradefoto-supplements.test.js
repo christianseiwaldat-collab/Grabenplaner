@@ -28,10 +28,15 @@ test('compact inventory retains differences, incomplete quantities and inconsist
  const details=messages.find(m=>m.type==='rows'&&m.name==='Inventurdetails').rows;
  assert.deepEqual(details.map(r=>r.ID),['2','3','4','5']);assert.equal(details[2].AlteMenge,null);assert.equal(messages.at(-1).rows,5);
 });
-test('compact inventory checks original counters, unknown tables and orphaned positions before staging anything',async()=>{
+test('a new source table is reported with the manifest but never opened',async()=>{
+ const manifest=(await read('inventur',F.inventory(),{extraTables:['Unreviewed']}))[0];
+ assert.deepEqual(manifest.sourceAdditions,{tables:['Unreviewed'],columns:[]});
+ assert.ok(manifest.excludedTableNames.includes('Unreviewed'));
+ assert.equal((await read('inventur',F.inventory()))[0].sourceAdditions,null);
+});
+test('compact inventory checks original counters and orphaned positions before staging anything',async()=>{
  for(const [values,options,code] of [
   [F.inventory(),{counts:{Inventurdetails:4}},'IMPORT_SOURCE_ROW_COUNT_MISMATCH'],
-  [F.inventory(),{extraTables:['Unreviewed']},'IMPORT_SOURCE_TABLE_UNCLASSIFIED'],
   [{...F.inventory(),Inventur:[]},{},'IMPORT_INVENTORY_HEAD_MISSING'],
   [{...F.inventory(),Inventur:[...F.inventory().Inventur,F.inventory().Inventur[0]]},{},'IMPORT_INVENTORY_HEAD_INVALID'],
  ]) {let sent=0;await assert.rejects(read('inventur',values,options,()=>{sent++;}),e=>e.code===code);assert.equal(sent,0);}

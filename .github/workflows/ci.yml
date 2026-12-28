@@ -1,13 +1,21 @@
 name: Grabenplaner checks
 
 on:
+  # Merged pull requests were checked with the same tree. A release commit
+  # always changes the version and gets its own run.
   push:
     branches: [main]
+    paths: [package.json]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# A newer push to the same pull request replaces the running check.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   postgresql-provider-node-minimum:

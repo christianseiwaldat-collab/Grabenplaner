@@ -301,8 +301,9 @@ test.after(async () => {
   fs.rmSync(testRoot, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
 });
 
-test("v0.85 Artikelnummern sind exakt sechsstellig und bleiben als Text erhalten", () => {
+test("Artikelnummern sind die bisherigen sechs Ziffern oder eine vollständige EAN und bleiben als Text erhalten", () => {
   assert.equal(normalizeArticleNumber("089319"), "089319");
+  assert.equal(normalizeArticleNumber("5025232978748"), "5025232978748");
   assert.throws(() => normalizeArticleNumber("89319"), { code: "ARTICLE_NUMBER_INVALID" });
   assert.throws(() => normalizeArticleNumber("08A319"), { code: "ARTICLE_NUMBER_INVALID" });
   assert.equal(
@@ -501,14 +502,14 @@ test("v0.85 PL-plus konfiguriert den Standort, Mitarbeitende dürfen die Einstel
       articleLookup: {
         enabled: true,
         provider: "shopware_storefront",
-        baseUrl: "https://shop.lamprechter.com",
+        baseUrl: "https://shop.example.com",
       },
       documentRecipientEmployeeNumber: ADMIN,
     },
   });
   assert.equal(configured.response.status, 200, JSON.stringify(configured.payload));
   assert.equal(configured.payload.location.enabled, true);
-  assert.equal(configured.payload.location.articleLookup.baseUrl, "https://shop.lamprechter.com");
+  assert.equal(configured.payload.location.articleLookup.baseUrl, "https://shop.example.com");
   assert.equal(configured.payload.location.documentRecipient.employeeNumber, ADMIN);
   assert.equal(configured.payload.location.emailDelivery.enabled, false);
   assert.equal(configured.payload.location.emailDelivery.recipient, "");

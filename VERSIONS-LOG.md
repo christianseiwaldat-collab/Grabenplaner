@@ -10,7 +10,7 @@ Enthält den bisherigen Quellstand v0.92.110 Beta.
 
 Das Rechtemanagement in den Einstellungen zeigt seine Bereiche als normale Karten statt als verstreute Fenster. Alle Einstellungen haben einheitliche Schriftgrößen und Abstände; die Kopfzeile mit „Einstellungen speichern“ läuft beim Scrollen mit.
 
-Die WebGL-Ansicht der Filiale Grabenweg zeigt die Außenfassade nach aktuellen Fotos, mit dem Eingang weiter links. Der Innenraum ist um DJI-Bereich, Vitrinen, Stativwand, Fotowelt, WC-Block und Kellerabgang ergänzt. Tab öffnet einen Grundriss. Mit E lassen sich Türen bedienen sowie Kundenstopper und Plotter verschieben.
+Die WebGL-Ansicht der Filiale 18 zeigt die Außenfassade nach aktuellen Fotos, mit dem Eingang weiter links. Der Innenraum ist um DJI-Bereich, Vitrinen, Stativwand, Fotowelt, WC-Block und Kellerabgang ergänzt. Tab öffnet einen Grundriss. Mit E lassen sich Türen bedienen sowie Kundenstopper und Plotter verschieben.
 
 Abhängigkeiten sind aktualisiert: bekannte Sicherheitslücken in den Archivpaketen von ExcelJS sind behoben (minimatch 11.0.10, glob 14.0.7, unzipper 0.12.5), dazu pdfkit 0.21.0, nodemailer 10.6.3 und mdb-reader 3.2.2.
 
@@ -22,7 +22,7 @@ Der nächtliche Wiederherstellungstest legt sein Testkonto immer mit einem Passw
 
 Enthält den bisherigen Quellstand v0.92.108 Beta.
 
-Die WebGL-Ansicht der Filiale Grabenweg zeigt in der Draufsicht die ganze Filiale mit ausgeblendetem Dach. Gebäude, abgesenkter Shop, Zufahrten, Servicestraße, Grünstreifen und der Parkplatz mit Fahrzeugen folgen dem Luftbild. Fassade und nach außen öffnender Personaleingang entsprechen den Referenzbildern. Die Bildschirmtasten zum Gehen entfallen; gegangen wird mit WASD oder den Pfeiltasten.
+Die WebGL-Ansicht der Filiale 18 zeigt in der Draufsicht die ganze Filiale mit ausgeblendetem Dach. Gebäude, abgesenkter Shop, Zufahrten, Servicestraße, Grünstreifen und der Parkplatz mit Fahrzeugen folgen dem Luftbild. Fassade und nach außen öffnender Personaleingang entsprechen den Referenzbildern. Die Bildschirmtasten zum Gehen entfallen; gegangen wird mit WASD oder den Pfeiltasten.
 
 Abhängigkeiten mit bekannten Sicherheitslücken sind aktualisiert (minimatch 11.0.8, @azure/msal-node 7.2.3).
 
@@ -46,7 +46,7 @@ Core Plus kann seinen Wiederherstellungsnachweis eigenständig aus Google Drive 
 
 Enthält den bisherigen Quellstand v0.92.104 Beta:
 
-Die Filiale Grabenweg lässt sich mit Filialplan, Ich-Perspektive und zwei Canon PRO-2000 in WebGL erkunden.
+Die Filiale 18 lässt sich mit Filialplan, Ich-Perspektive und zwei Canon PRO-2000 in WebGL erkunden.
 
 Die Wochenmatrix rückt die Teamsitzung bei Platzmangel neben die Bemerkungen, damit sechs oder sieben Mitarbeiter auf eine Seite passen können.
 

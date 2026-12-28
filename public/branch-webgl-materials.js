@@ -175,12 +175,13 @@
     ctx.restore();
   }
 
-  // Lamprechter shop-front signage, redrawn from the owner's street photographs.
+  // Shop-front signage, redrawn from the owner's street photographs. The company
+  // name is never part of this file: the page passes the name from its settings.
   // `metres` is the physical size used by the façade geometry; canvases stay power-of-two.
   const banner = Object.freeze({ canvas: Object.freeze([256, 1024]), metres: Object.freeze([1.2, 3.95]) });
   const facadeArt = Object.freeze({
     "sign-fotowelt": Object.freeze({ canvas: Object.freeze([2048, 256]), metres: Object.freeze([5.1, .72]) }),
-    "banner-lamprechter": banner, "banner-fujifilm": banner, "banner-leica": banner,
+    "banner-brand": banner, "banner-fujifilm": banner, "banner-leica": banner,
     "banner-tamron": banner, "banner-druck": banner,
     "banner-fotobook": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([6.8, 3.1]) }),
     "banner-service": Object.freeze({ canvas: Object.freeze([1024, 512]), metres: Object.freeze([4.2, 3.1]) }),
@@ -235,6 +236,15 @@
   const brand = { red: "#d51b3f", navy: "#2a3052", ink: "#1c1d24", white: "#f7f7f4" };
   const sans = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 
+  let company = "Fotogeschäft";
+  // Signs carry the short name: no legal form and no leading trade word.
+  function setCompany(value) {
+    const name = String(value || "").replace(/\b(gmbh|ges\.?m\.?b\.?h\.?|kg|og|ag|e\.?\s?u\.?)(?=\W|$).*$/i, "")
+      .replace(/^(foto|photo)\s+/i, "").replace(/\s+/g, " ").trim();
+    company = name || "Fotogeschäft";
+    return company;
+  }
+
   function paintFacadeArt(ctx, requested) {
     // Smaller prints of the same artwork reuse its painter and drawing size.
     const theme = facadeArt[requested]?.paints ?? requested, spec = facadeArt[theme];
@@ -285,7 +295,7 @@
       fill.addColorStop(1, bottom);
       return fill;
     };
-    // The bracketed camera mark of the Lamprechter logo.
+    // The bracketed camera mark of the shop logo.
     const cameraMark = (x, y, s, color) => {
       ctx.strokeStyle = color;
       ctx.lineWidth = s * .09;
@@ -318,16 +328,16 @@
       rect(split, 0, W - split, H * .62, brand.red);
       rect(split, H * .62, W - split, H * .38, brand.ink);
       rect(split, H * .6, W - split, H * .025, brand.white);
-      text("LAMPRECHTER", split + (W - split) / 2, H * .33, H * .44, brand.white, "600", (W - split) * .86);
+      text(company.toLocaleUpperCase("de-AT"), split + (W - split) / 2, H * .33, H * .44, brand.white, "600", (W - split) * .86);
       cameraMark(split + H * .3, H * .81, H * .26, brand.white);
-      spaced("PERFEKT IM BILD", split + (W - split) * .6, H * .815, H * .2, brand.white, H * .07);
-    } else if (theme === "banner-lamprechter") {
+      spaced("BILD UND DRUCK", split + (W - split) * .6, H * .815, H * .2, brand.white, H * .07);
+    } else if (theme === "banner-brand") {
       const split = W * .66;
       rect(0, 0, split, H, brand.red);
       rect(split, 0, W - split, H, brand.ink);
       rect(split - 1, 0, 2.2, H, brand.white);
-      vertical(() => text("LAMPRECHTER", 0, 0, W * .4, brand.white, "600", H * .76), split / 2, H * .52);
-      vertical(() => spaced("PERFEKT IM BILD", 0, 0, W * .17, brand.white, W * .055), split + (W - split) / 2, H * .36);
+      vertical(() => text(company.toLocaleUpperCase("de-AT"), 0, 0, W * .4, brand.white, "600", H * .76), split / 2, H * .52);
+      vertical(() => spaced("BILD UND DRUCK", 0, 0, W * .17, brand.white, W * .055), split + (W - split) / 2, H * .36);
       vertical(() => cameraMark(0, 0, W * .22, brand.white), split + (W - split) / 2, H * .79);
     } else if (theme === "banner-fujifilm") {
       rect(0, 0, W, H, gradient("#202226", "#0e0f12"));
@@ -390,10 +400,9 @@
       const left = W * .045;
       text("KENNST DU", left, H * .2, H * .085, brand.white, "800", split * .9);
       text("fotobook?", left, H * .33, H * .12, brand.white, "800", split * .9);
-      for (const [i, line] of ["Dein Fotobuch aus Tirol,", "handgefertigt bei", "Lamprechter in Innsbruck"].entries()) {
+      for (const [i, line] of ["Dein Fotobuch,", "handgefertigt bei", company].entries()) {
         text(line, left, H * (.53 + i * .065), H * .048, brand.white, "500", split * .9);
       }
-      text("lamprechter.com/fotobook", left, H * .9, H * .04, brand.white, "600", split * .9);
       ctx.textAlign = "center";
       const prints = [["#3f7fb7", .46, .08, .2, .4, -.05], ["#e48a3c", .62, .14, .17, .3, .06], ["#8cc0e0", .8, .06, .16, .45, -.03],
         ["#c74e3f", .5, .55, .18, .34, .04], ["#f2d4b7", .7, .52, .24, .38, -.06], ["#5a8a4f", .88, .58, .1, .3, .05]];
@@ -410,18 +419,16 @@
       rect(0, 0, split, H, brand.navy);
       rect(split, 0, W - split, H, "#f2f1ed");
       cameraMark(split / 2, H * .36, H * .22, brand.white);
-      text("LAMPRECHTER", split / 2, H * .62, H * .085, brand.white, "600", split * .82);
-      text("lamprechter.com", split / 2, H * .76, H * .05, "#c9cbd6", "500", split * .82);
+      text(company.toLocaleUpperCase("de-AT"), split / 2, H * .62, H * .085, brand.white, "600", split * .82);
       for (let i = 0; i < 6; i++) rect(split + W * .05, H * (.22 + i * .1), (W - split) * (.5 + hash(i, 7, 229) * .35), H * .03, "#9a9ca3");
     } else if (theme === "opening-hours") {
       rect(0, 0, W, H, brand.white);
       rect(W * .14, H * .06, W * .72, H * .09, brand.ink);
       rect(W * .42, H * .06, W * .44, H * .09, brand.red);
-      text("LAMPRECHTER", W * .64, H * .105, H * .045, brand.white, "700", W * .4);
+      text(company.toLocaleUpperCase("de-AT"), W * .64, H * .105, H * .045, brand.white, "700", W * .4);
       text("ÖFFNUNGSZEITEN", W / 2, H * .36, H * .06, "#30333a", "700", W * .82);
       text("Mo–Fr  09.00 – 18.00 Uhr", W / 2, H * .47, H * .045, "#30333a", "500", W * .82);
       text("Sa  10.00 – 17.00 Uhr", W / 2, H * .55, H * .045, "#30333a", "500", W * .82);
-      text("lamprechter.com", W / 2, H * .9, H * .035, "#5b5e66", "500", W * .7);
     } else if (theme === "poster-camera") {
       // Camera poster: a photographer in a white down jacket in front of an icy coast.
       rect(0, 0, W, H, gradient("#b9cdd9", "#4f7b94"));
@@ -479,7 +486,7 @@
       rect(5.5, 73.3, 4, 1.4, "#c8102e");
       text("EOS R8 Mark II", 15, 88.5, 2.4, brand.white, "600", 22);
     } else if (theme === "poster-calendar") {
-      // Lamprechter calendar campaign: headline, discount badge, sample photo and QR code.
+      // Calendar campaign: headline, discount badge, sample photo and QR code.
       rect(0, 0, W, H, "#fbfaf7");
       rect(0, 0, W, 2.2, brand.red);
       rect(46, 3.6, 10, 6, brand.red);
@@ -521,7 +528,6 @@
       ctx.textAlign = "left";
       text("Jetzt Fotokalender gestalten", 17.5, 84.5, 2.1, "#3a3d44", "700", 38);
       text("im Geschäft oder online", 17.5, 87.6, 2, "#5b5e66", "500", 38);
-      text("lamprechter.com/kalender", 17.5, 90.4, 2, "#5b5e66", "500", 38);
       ctx.textAlign = "center";
     } else if (theme === "exit-sign") {
       rect(0, 0, W, H, "#0d9a52");
@@ -576,11 +582,10 @@
       rect(0, 0, W, H, gradient("#f1f2f3", "#cfd2d6"));
       rect(0, 0, W, 6.4, "#262a33");
       ctx.textAlign = "left";
-      text("lamprechter.com", 4, 3.3, 2, "#e5e6ea", "600", 30);
       ctx.textAlign = "center";
       rect(W - 31, 1.2, 29, 7.6, brand.red);
-      text("LAMPRECHTER", W - 16.5, 4.2, 3.2, brand.white, "800", 26);
-      text("PERFEKT IM BILD", W - 16.5, 7.4, 1.3, brand.white, "600", 26);
+      text(company.toLocaleUpperCase("de-AT"), W - 16.5, 4.2, 3.2, brand.white, "800", 26);
+      text("BILD UND DRUCK", W - 16.5, 7.4, 1.3, brand.white, "600", 26);
       rect(0, 45, W, 17, "#f7f7f6");
       if (theme === "poster-passbild") {
         ctx.save();
@@ -751,7 +756,7 @@
     } else if (theme === "qr-card") {
       rect(0, 0, W, H, "#15161a");
       rect(0, 0, W, H * .22, brand.red);
-      text("LAMPRECHTER", W / 2, H * .11, H * .09, brand.white, "800", W * .9);
+      text(company.toLocaleUpperCase("de-AT"), W / 2, H * .11, H * .09, brand.white, "800", W * .9);
       rect(W * .18, H * .3, W * .64, W * .64, brand.white);
       const cell = W * .64 / 9;
       for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) {
@@ -867,9 +872,9 @@
       rect(0, H - 9, W, 9, brand.navy);
       for (const [i, x] of [6, 11.5, 17].entries()) { circle(x, 9.5, 2.2, brand.white, .35); rect(x - .7, 9, 1.4, 1, i === 1 ? "#d7d9e4" : brand.white); }
       rect(42, 5.5, 28, 7, brand.red);
-      text("LAMPRECHTER", 56, 8.3, 3.6, brand.white, "700", 26);
+      text(company.toLocaleUpperCase("de-AT"), 56, 8.3, 3.6, brand.white, "700", 26);
       rect(42, 12.5, 28, 3.3, brand.ink);
-      spaced("PERFEKT IM BILD", 58, 14.2, 1.6, brand.white, .45);
+      spaced("BILD UND DRUCK", 58, 14.2, 1.6, brand.white, .45);
       cameraMark(44.5, 14.1, 2.2, brand.white);
       ctx.textAlign = "left";
       text("Wir digitalisieren Ihre Filme", 5, 27, 4.1, "#2a2d3a", "500", 64);
@@ -964,7 +969,7 @@
       bg.addColorStop(0, "#1d5fa8"); bg.addColorStop(1, "#7fb4e6");
       ctx.fillStyle = bg; ctx.fillRect(0, 0, W, 27);
       rect(1.5, 1.5, 9, 3, brand.red);
-      text("LAMPRECHTER", 6, 3, 1.1, brand.white, "800", 8.4);
+      text(company.toLocaleUpperCase("de-AT"), 6, 3, 1.1, brand.white, "800", 8.4);
       ctx.fillStyle = "#e7b9a3"; ctx.beginPath(); ctx.ellipse(21, 13, 6, 8, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#1c1c20"; ctx.beginPath(); ctx.ellipse(22, 8, 7, 6, 0, Math.PI, Math.PI * 2); ctx.fill();
       rect(15, 23, 13, 4, "#c0172f");
@@ -1162,5 +1167,5 @@
     return true;
   }
 
-  return Object.freeze({ size, surfaces: Object.freeze(surfaces), pixels, fineArt, facadeArt, paintFacadeArt });
+  return Object.freeze({ size, surfaces: Object.freeze(surfaces), pixels, fineArt, facadeArt, paintFacadeArt, setCompany });
 }));

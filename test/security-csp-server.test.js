@@ -100,7 +100,7 @@ test('server CSP: actual server responses, protected previews and local browser 
       });assert.equal(ocr.dateFrom,'2026-10-18');assert.equal(ocr.dateTo,'2026-10-21');
       assert.ok(responses.some(r=>r.url.includes('/vendor/tesseract-core-v7/')&&r.status===200));
       assert.ok(responses.some(r=>r.url.includes('/vendor/tesseract-data-deu-v1/')&&r.status===200));
-      await page.goto(publicOrigin+'/',{waitUntil:'networkidle'});assert.ok(await page.locator('script[src="/app.js"]').count());
+      await page.goto(publicOrigin+'/',{waitUntil:'networkidle'});assert.ok(await page.locator('script[src^="/app.js?v="]').count());
       assert.deepEqual(external,[]);assert.ok(violations.some(v=>v.directive==='base-uri'));
       assert.deepEqual(violations.filter(v=>v.directive!=='base-uri'),[]);
       console.log('CSP_LIVE_BROWSER_VERIFIED '+JSON.stringify({pdfPages:pdf.pages,ocrWorker:true,onlyExpectedBaseViolation:true,externalRequests:external.length}));

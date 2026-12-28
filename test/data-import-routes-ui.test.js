@@ -382,3 +382,99 @@ test('Productive Block 2: closing during context loading permits a fresh reopen 
     ui.destroy();assert.equal(body.textContent,'');
   }
 });
+
+test('batch takeover route forwards one decision for several sources and announces an upload series',async t=>{
+  const seen=[];
+  const jobs={beginUpload(options){seen.push(['begin',options]);return()=>{};},async enqueue(get){await get();return{id:'a'.repeat(64),status:'queued'};},
+    async enqueueBatch(get,input){await get();seen.push(['batch',input]);return{batchId:'b'.repeat(32),items:[{id:input.sourceIds[0],kind:'trade',fileName:null,queued:true,after:'apply'}]};}};
+  const f=await fixture(t,{jobs});
+  const context=await (await f.request('/api/data-import/context')).json();assert.equal(context.batchEnabled,true);
+  const body=JSON.stringify({sourceIds:['a'.repeat(64)],notify:true});
+  const response=await f.request('/api/data-import/batch',{method:'POST',headers:{'Content-Type':'application/json'},body});
+  assert.equal(response.status,200);assert.equal((await response.json()).batchId,'b'.repeat(32));
+  assert.deepEqual(seen,[['batch',{sourceIds:['a'.repeat(64)],notify:true}]]);
+  f.state.csrf=false;assert.equal((await f.request('/api/data-import/batch',{method:'POST',headers:{'Content-Type':'application/json'},body})).status,403);f.state.csrf=true;
+  const upload=more=>f.request('/api/data-import/upload/trade',{method:'POST',headers:{'Content-Type':'application/octet-stream','X-Import-File-Name':'Trade_Daten.accdb',...(more?{'X-Import-More-Files':more}:{})},body:Buffer.alloc(4096,3)});
+  seen.length=0;
+  assert.equal((await upload('1')).status,202);assert.equal((await upload('yes')).status,202);assert.equal((await upload()).status,202);
+  assert.deepEqual(seen,[['begin',{moreFiles:true}],['begin',{moreFiles:false}],['begin',{moreFiles:false}]]);
+  const plain=await fixture(t,{jobs:{beginUpload(){return()=>{};},async enqueue(){return{};}}});
+  assert.equal((await (await plain.request('/api/data-import/context')).json()).batchEnabled,false);
+  assert.equal((await plain.request('/api/data-import/batch',{method:'POST',headers:{'Content-Type':'application/json'},body})).status,404);
+});
+
+test('overview offers a joint takeover only with the takeover right and only for sources that can still be taken over',()=>{
+  const {SOURCE_CATALOG}=require('../lib/data-import-source-catalog');
+  const source=(kind,extra={})=>({id:kind,kind,createdAt:'2026-12-05T10:00:00.000Z',status:'ready',complete:true,...extra});
+  const items=[source('trade'),source('bestell',{status:'reviewing',background:{status:'reviewing',phase:'reviewing'}}),source('weum',{status:'applied'}),
+    source('cash',{cashPublication:{active:true}}),source('inventur',{status:'applying',background:{status:'queued',phase:'applying'}})];
+  const context={sourceCatalog:SOURCE_CATALOG,available:true,batchEnabled:true,projection:{prepare:true,apply:true},batchSelection:new Set(['trade','weum'])};
+  const html=UI.renderOverview(items,null,context);
+  assert.deepEqual([...html.matchAll(/data-i-batch="([a-z]+)"( checked)?/g)].map(m=>[m[1],!!m[2]]),[['trade',true],['bestell',false]]);
+  assert.match(html,/data-i-batch-start >Ausgewählte automatisch übernehmen \(1\)</);
+  assert.match(UI.renderOverview(items,null,{...context,batchSelection:new Set()}),/data-i-batch-start disabled>Ausgewählte automatisch übernehmen</);
+  for(const restricted of [{...context,batchEnabled:false},{...context,projection:{prepare:true,apply:false}}])
+    assert.doesNotMatch(UI.renderOverview(items,null,restricted),/data-i-batch/);
+  const text=UI.batchMessage({items:[{kind:'trade',queued:true},{kind:'bestell',queued:false,code:'IMPORT_DECISION_GATE'},{kind:'weum',queued:false,code:'IMPORT_OTHER'}]},SOURCE_CATALOG);
+  assert.match(text,/Automatische Übernahme gestartet: Trade_Daten\.accdb\./);
+  assert.match(text,/Trade_DatenBestell\.accdb braucht zuerst Ihre Entscheidung zur Quellenprüfung\./);assert.match(text,/WEUM\.accdb konnte nicht eingeplant werden \(IMPORT_OTHER\)\./);
+});
+
+test('source detail reports new unread source tables and columns and a joint takeover',()=>{
+  const source={id:'a'.repeat(64),kind:'trade',fileName:'Trade_Daten.accdb',createdAt:'2026-12-05T10:00:00.000Z',status:'reviewing',complete:true,tables:[],
+    background:{status:'reviewing',phase:'reviewing',batch:{id:'b'.repeat(32),position:0,autoApply:true,notify:true}},
+    sourceAdditions:{tables:['HM_<b>Hinweise'],columns:[{table:'FILIALEN',columns:['Bankname','HRB']}]}};
+  const html=UI.renderSource(source,{prepare:true,apply:true});
+  assert.match(html,/Neu im Quellsystem, nicht übernommen:<\/strong> neue Tabellen: HM_&lt;b&gt;Hinweise · FILIALEN: Bankname, HRB\./);
+  assert.match(html,/Teil einer gemeinsamen Übernahme · wird nach der Prüfung automatisch übernommen · Verständigung per E-Mail\./);
+  const plain=UI.renderSource({...source,background:undefined,sourceAdditions:undefined,status:'ready'},{prepare:true,apply:true});
+  assert.doesNotMatch(plain,/Neu im Quellsystem|gemeinsamen Übernahme/);
+});
+
+test('several files are recognized by name, sent in catalog order as one series and taken over together',async()=>{
+ const {SOURCE_CATALOG}=require('../lib/data-import-source-catalog');
+ const names=['next','sources','detail','message','log','form','kind','kind-hint','file','password','file-name','upload','upload-title','multi-file','multi-apply','batch-notify','overview','upload-timeout','upload-timeout-status'];
+ const fields=Object.fromEntries(names.map(n=>[n,{hidden:true,innerHTML:'',textContent:'',value:'',files:[],checked:false,dataset:{},hasAttribute:()=>false,querySelector:()=>null,querySelectorAll:()=>[],contains:()=>false,replaceChildren(){},click(){this.clicked=true;}}]));
+ const handlers={},calls=[],confirmations=[],body={innerHTML:'',querySelector:s=>fields[/data-i="([^"]+)"/.exec(s)?.[1]],addEventListener:(n,h)=>handlers[n]=h,removeEventListener(){},replaceChildren(){}};
+ const root={open:true,querySelector:()=>body,addEventListener(){},removeEventListener(){}};
+ const context={sourceCatalog:SOURCE_CATALOG,available:true,maxBytes:512*1024*1024,projection:{prepare:true,apply:true},backgroundEnabled:true,batchEnabled:true,uploadPolicy:{minutes:30,minMinutes:1,maxMinutes:120}};
+ const reviewed=[{id:'t'.repeat(64),kind:'trade',status:'ready',complete:true,createdAt:'2026-12-05T10:00:00.000Z'},{id:'w'.repeat(64),kind:'weum',status:'ready',complete:true,createdAt:'2026-12-05T10:00:00.000Z'}];
+ let fail=null;
+ const view=UI.mount(root,{confirmAction:text=>{confirmations.push(text);return true;},api:async(url,options={})=>{
+  if(url.endsWith('/context'))return context;
+  if(url.endsWith('/overview'))return {items:reviewed,complete:true};
+  if(url.endsWith('/sources/search'))return {items:[],next:null};
+  if(url.endsWith('/upload-policy'))return context.uploadPolicy;
+  if(url.includes('/upload/')){if(fail&&url.endsWith(fail))throw Object.assign(new Error('Zu groß'),{status:413});calls.push([url,options.headers['X-Import-More-Files']||null,options.headers['X-Import-Password']]);return{id:url.split('/').pop().padEnd(64,'0')};}
+  if(url.endsWith('/batch')){const input=JSON.parse(options.body);calls.push(['batch',input]);return{batchId:'b'.repeat(32),items:input.sourceIds.map((id,index)=>({id,kind:['trade','bestell','weum'][index]||'weum',queued:true}))};}
+  return{id:'new',kind:'weum',status:'queued',tables:[]};
+ }});
+ await new Promise(r=>setImmediate(r));
+ fields['upload-timeout'].value='30';
+ const pick=async files=>{fields['multi-file'].files=files;await handlers.change({target:fields['multi-file']});};
+ await handlers.click({target:{closest:()=>({dataset:{},hasAttribute:name=>name==='data-i-multi'})}});
+ assert.equal(fields['multi-file'].clicked,true);
+ await pick([{name:'WEUM.accdb',size:4096},{name:'Urlaub.accdb',size:4096}]);
+ assert.equal(calls.length,0);assert.match(fields.message.textContent,/Nichts übertragen\. Urlaub\.accdb: kein angebundener Import/);
+ await pick([{name:'WEUM.accdb',size:4096},{name:'weum.ACCDB',size:4096}]);
+ assert.equal(calls.length,0);assert.match(fields.message.textContent,/doppelt ausgewählt/);
+ await pick([{name:'WEUM.accdb',size:4096},{name:'Trade_DatenBestell.accdb',size:4096},{name:'Trade_Daten.accdb',size:4096}]);
+ assert.deepEqual(calls,[['/api/data-import/upload/trade','1',''],['/api/data-import/upload/bestell','1',''],['/api/data-import/upload/weum',null,'']]);
+ assert.match(fields.message.textContent,/^3 Dateien sicher angenommen\. Der Server liest und prüft sie automatisch/);
+ calls.length=0;fields['multi-apply'].checked=true;fields['batch-notify'].checked=false;
+ await pick([{name:'WEUM.accdb',size:4096},{name:'Trade_Daten.accdb',size:4096}]);
+ assert.deepEqual(calls[2],['batch',{sourceIds:['trade'.padEnd(64,'0'),'weum'.padEnd(64,'0')],notify:false}]);
+ assert.match(fields.message.textContent,/2 Dateien sicher angenommen\. Automatische Übernahme gestartet: Trade_Daten\.accdb, Trade_DatenBestell\.accdb\./);
+ calls.length=0;fail='/weum';
+ await pick([{name:'WEUM.accdb',size:4096},{name:'Trade_Daten.accdb',size:4096}]);
+ assert.deepEqual(calls.map(call=>call[0]),['/api/data-import/upload/trade']);
+ assert.match(fields.message.textContent,/1 von 2 Dateien angenommen; diese werden weiter geprüft, aber nicht automatisch übernommen\. Unterbrochen bei WEUM\.accdb: Zu groß/);
+ // Joint takeover of sources that were uploaded earlier.
+ calls.length=0;fail=null;fields['batch-notify'].checked=true;
+ await handlers.change({target:{dataset:{iBatch:'weum'},checked:true}});await handlers.change({target:{dataset:{iBatch:'trade'},checked:true}});await handlers.change({target:{dataset:{iBatch:'cash'},checked:true}});
+ await handlers.click({target:{closest:()=>({dataset:{},hasAttribute:name=>name==='data-i-batch-start'})}});
+ assert.deepEqual(calls,[['batch',{sourceIds:['t'.repeat(64),'w'.repeat(64)],notify:true}]]);
+ assert.match(confirmations[0],/^Trade_Daten\.accdb, WEUM\.accdb jetzt gemeinsam übernehmen\?/);
+ assert.match(fields.message.textContent,/Automatische Übernahme gestartet/);
+ view.destroy();
+});

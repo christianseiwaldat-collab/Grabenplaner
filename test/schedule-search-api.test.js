@@ -97,8 +97,8 @@ function insertAssignment(id, date, startTime = null, endTime = null) {
 
 test.before(async () => {
   db.prepare("UPDATE locations SET active = 0").run();
-  prepareLocationFixture(db, "INSERT INTO locations (id, name, min_staff, active) VALUES (?, 'Grabenweg Suche', 2, 1)").run(TARGET_LOCATION);
-  prepareLocationFixture(db, "INSERT INTO locations (id, name, min_staff, active) VALUES (?, 'Mitterweg Suche', 2, 1)").run(HOME_LOCATION);
+  prepareLocationFixture(db, "INSERT INTO locations (id, name, min_staff, active) VALUES (?, 'Gartenweg Suche', 2, 1)").run(TARGET_LOCATION);
+  prepareLocationFixture(db, "INSERT INTO locations (id, name, min_staff, active) VALUES (?, 'Mühlweg Suche', 2, 1)").run(HOME_LOCATION);
   targetDepartment = Number(db.prepare(`
     INSERT INTO departments (location_id, name, min_staff, active, sort_order)
     VALUES (?, 'Fotowelt Ziel', 1, 1, 1)
@@ -173,9 +173,9 @@ test("Block 5: Dienstsuche findet einen standortübergreifenden Zukunftsdienst o
     employeeName: "Älice Beispiel",
     employeeNickname: "Alice",
     homeLocationId: HOME_LOCATION,
-    homeLocationName: "Mitterweg Suche",
+    homeLocationName: "Mühlweg Suche",
     locationId: TARGET_LOCATION,
-    locationName: "Grabenweg Suche",
+    locationName: "Gartenweg Suche",
     departmentId: targetDepartment,
     departmentName: "Fotowelt Ziel",
     shiftDate: "2032-08-27",
@@ -187,7 +187,7 @@ test("Block 5: Dienstsuche findet einen standortübergreifenden Zukunftsdienst o
     weekStart: "2032-08-23",
     calendarWeek: 35,
   });
-  assert.deepEqual(result.payload.filters.locations, [{ id: TARGET_LOCATION, name: "Grabenweg Suche" }]);
+  assert.deepEqual(result.payload.filters.locations, [{ id: TARGET_LOCATION, name: "Gartenweg Suche" }]);
   assert.equal(result.payload.filters.homeLocations.some((location) => location.id === HOME_LOCATION), true);
   assert.equal(JSON.stringify(result.payload).includes("GEHEIME"), false);
   assert.equal(Object.hasOwn(result.payload.results[0], "note"), false);
@@ -233,7 +233,7 @@ test("Block 6: sämtliche sichtbaren Tabellenspalten akzeptieren die serverseiti
     "/api/schedule/search?dateFrom=2032-08-01&dateTo=2032-09-30&sort=homeLocation&direction=desc",
     admin,
   );
-  assert.equal(descendingHomeLocation.payload.results[0].homeLocationName, "Mitterweg Suche");
+  assert.equal(descendingHomeLocation.payload.results[0].homeLocationName, "Mühlweg Suche");
 });
 
 test("Block 5: Filialleitung sieht bei der Gesamtsuche ausschließlich den freigegebenen Zielbereich", async () => {
@@ -244,7 +244,7 @@ test("Block 5: Filialleitung sieht bei der Gesamtsuche ausschließlich den freig
   );
   assert.equal(allowed.response.status, 200, JSON.stringify(allowed.payload));
   assert.equal(allowed.payload.paging.total, 2);
-  assert.deepEqual(allowed.payload.filters.locations, [{ id: TARGET_LOCATION, name: "Grabenweg Suche" }]);
+  assert.deepEqual(allowed.payload.filters.locations, [{ id: TARGET_LOCATION, name: "Gartenweg Suche" }]);
   assert.equal(allowed.payload.results.every((entry) => entry.locationId === TARGET_LOCATION), true);
 
   const departmentManager = createSession(DEPARTMENT_MANAGER);

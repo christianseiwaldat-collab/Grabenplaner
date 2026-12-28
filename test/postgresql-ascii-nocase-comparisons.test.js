@@ -38,7 +38,7 @@ test("all three active branch-order equality operations fold both operands and r
   const queries = [...source.matchAll(/db\.prepare\(`([\s\S]*?)`\)/g)].map(match => match[1])
     .filter(sql => /(?:title|email)\s*=\s*(?:\?|'[^']*')\s+COLLATE NOCASE/i.test(sql));
   assert.equal(queries.length, 3, "review every active equality, rather than only copied test SQL");
-  assert.deepEqual(queries.map(sql => compileOperation(sql).parameters), [2, 2, 1]);
+  assert.deepEqual(queries.map(sql => compileOperation(sql).parameters), [2, 2, 2]);
   for (const sql of queries) {
     const compiled = compileOperation(sql);
     assert.equal((compiled.sql.match(/gp \. ascii_fold/g) || []).length, 2);
