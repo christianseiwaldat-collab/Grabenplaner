@@ -1,6 +1,20 @@
 # Versionsstatus
 
-## v0.92.111 Beta · Quellstand
+## v0.92.112 Beta · Quellstand
+
+Die EAN ist jetzt die Hauptnummer der Artikel, die frühere Artikelnummer steht klein daneben. Der Import erkennt umnummerierte Artikel wieder, damit Notizen, eigene Bilder, Leihvorgänge und Bestände beim selben Artikel bleiben. Die Suche findet EAN, frühere Nummer und Endziffern. Die Leihe nimmt EANs an und fragt nach, wenn sechs Ziffern zu mehreren Artikeln passen.
+
+Gebrauchtware und Gelegenheiten sind gekennzeichnet: neben der Artikelnummer, auf Belegzeilen und in den Sortimentsnamen der Auswertungen. Belegsuche und Artikelauswertung können danach filtern. Sichtbar wird das nach dem nächsten Import von Trade-Daten und Kassen-Umsätzen.
+
+Der Datenimport übernimmt mehrere Dateien auf einmal in der richtigen Reihenfolge und verständigt auf Wunsch per E-Mail bei Abschluss, Fehler oder nötiger Entscheidung. Dafür muss das Ereignis `data_import` am Server freigegeben sein. Folgeimporte schreiben nur noch geänderte Zeilen. Zusätzliche Tabellen und Spalten der Quelldatei werden gemeldet, statt die Datei abzulehnen.
+
+Erneutes Öffnen geht schneller: Der Browser behält Skripte und Formatvorlagen, bis sich eine Datei wirklich ändert.
+
+Die 3D-Ansicht nimmt Firmen- und Filialnamen aus den Einstellungen, der Kontakt in der Seitenleiste kommt aus dem Branding. Neue Filialen starten ohne Bestell-Empfänger, außer sie sind am Server hinterlegt. Bestehende Empfänger bleiben.
+
+Abhängigkeiten mit bekannten Sicherheitslücken sind aktualisiert (tedious 20.4.4, domutils 4.1.2, semver 7.8.6).
+
+Enthält den bisherigen Quellstand v0.92.111 Beta.
 
 Die nächtliche Serversicherung hat mehr Zeit und läuft schneller: Die Zeitlimits für Sicherung, Wartungsfenster und Wiederanlauf sind erhöht, und die Datenbanksicherung wird mit zstd statt gzip komprimiert. Bisher konnte die Sicherung bei großem Datenbestand am 22-Minuten-Limit abbrechen.
 
