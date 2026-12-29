@@ -29,11 +29,11 @@ function isolated(readFileSync = fs.readFileSync) {
   return { fixture: entry.exports, loaded };
 }
 
-test("all fifteen frozen historical blobs retain their original identities despite current runtime additions", () => {
+test("all seventeen frozen historical blobs retain their original identities despite current runtime additions", () => {
   assert.equal(frozen.sourceCommit, original.sourceCommit);
-  assert.equal(frozen.files.length, 15);
+  assert.equal(frozen.files.length, 17);
   assert.equal(sha(JSON.stringify(original.sharedDependencies)), frozen.sharedDependenciesSha256);
-  assert.equal(frozen.files.reduce((count, file) => count + file.bytes, 0), 132873);
+  assert.equal(frozen.files.reduce((count, file) => count + file.bytes, 0), 137641);
   for (const file of frozen.files) {
     const bytes = Buffer.from(file.sourceBase64, "base64");
     assert.equal(bytes.length, file.bytes);

@@ -26509,7 +26509,8 @@ async function notifyDataImportOwner(event) {
 const dataImportLifecycle=require('./lib/data-import-lifecycle').createDataImportLifecycle({
   maintenanceActive:()=>serverModeActive&&require('./lib/backup-maintenance').ownsLifecycleBackup(databasePath),
 });
-const dataImportRuntime=createDataImportRuntime({ access: persistenceProvider, vault: integrationSecretVault, allowApply: true, sharedPayloads: true, compactCash: true, syncArticleCatalog: true,lifecycle:dataImportLifecycle });
+const dataImportRuntime=createDataImportRuntime({ access: persistenceProvider, vault: integrationSecretVault, allowApply: true, sharedPayloads: true, compactCash: true, syncArticleCatalog: true,
+  accessTables: require('./lib/data-import-source-catalog').ACCESS_TABLES_ENABLED, cashPolicies: CASH_SOURCE_POLICIES, lifecycle:dataImportLifecycle });
 const cashPublicationRuntime=createCashPublicationRuntime({ access: persistenceProvider, vault: integrationSecretVault, enabled: true, policies: CASH_SOURCE_POLICIES });
 const dataImportJobs=require('./lib/data-import-jobs').createDataImportJobs({
   directory:path.join(dataRootDirectory,'import-jobs'),vault:integrationSecretVault,runtime:dataImportRuntime,cashPublications:cashPublicationRuntime,

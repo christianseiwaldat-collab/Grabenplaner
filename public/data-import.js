@@ -8,13 +8,19 @@
     IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED:'Die für diesen Auftrag hinterlegte Wiederherstellungsdatei fehlt. Bitte dieselbe Access-Datei erneut hochladen und danach „Übernehmen“ wählen. Die bereits eingelesenen GP-Daten bleiben erhalten.',
     IMPORT_SOURCE_ARCHIVE_FULL:'Die Ablage für noch nicht übernommene Access-Dateien ist voll. Bitte einen nicht benötigten Import endgültig löschen oder einen geprüften Import übernehmen.',
     IMPORT_SOURCE_ARCHIVE_INVALID:'Die gespeicherte Wiederherstellungsdatei konnte nicht geprüft werden. Bitte die Verwaltung verständigen. Die bereits bestätigten GP-Daten bleiben erhalten.',
+    IMPORT_SOURCE_SUPERSEDED:'Inzwischen wurde eine andere Datei dieser Datenbank eingelesen oder der letzte Import zurückgenommen. Wenn Sie diesen Stand noch brauchen, bitte dieselbe Datei erneut hochladen.',
+    IMPORT_TAKEOVER_UNFINISHED:'Eine Übernahme oder Rücknahme dieser Datenbank ist noch nicht abgeschlossen. Bitte zuerst dort fortsetzen und die Datei danach erneut hochladen.',
+    IMPORT_UNDO_UNAVAILABLE:'Für diesen Import ist keine Rücknahme möglich. Es gibt keinen früheren Stand, der wieder gezeigt werden könnte.',
     IMPORT_SOURCE_ARCHIVE_NOT_APPLIED:'Die Wiederherstellungsdatei kann erst nach vollständig bestätigter Übernahme freigegeben werden. Bitte den Status aktualisieren.',
   };
   const labels={dating:'Datenstand wird ermittelt',queued:'Wartet auf Verarbeitung',retrying:'Automatischer Wiederholungsversuch geplant',paused:'Auftrag pausiert',failed:'Auftrag benötigt Aufmerksamkeit',reading:'Datei wird bereitgestellt',interrupted:'Bereitstellung unterbrochen',staging:'Zwischenspeicherung',reviewing:'Prüfung läuft',rechecking:'Prüfung wird vorbereitet',
     needs_review:'Vorschau abgeschlossen · Prüffälle offen',ready:'Vorschau geprüft',applying:'Übernahme läuft',applied:'Übernommen',reverting:'Rücknahme läuft',reverted:'Zurückgenommen',deleting:'Endgültige Löschung begonnen',purged:'Ersetzte Importkopien bereinigt',retiring:'Importbereinigung noch nicht abgeschlossen'};
   const label=state=>labels[state]||'Prüfung erforderlich';
+  // Files in the plain tables: compared while reading, replaced as a whole.
+  const isPlain=source=>source.storage==='access-tables-v1';
+  const replaced=source=>isPlain(source)&&source.status==='applied'&&source.publication?.current===false;
   const sourceState=source=>source.retirement?source.retirement.complete?'purged':'retiring':source.cashPublication?.active?'applied':source.background?.status||source.status;
-  const sourceStateLabel=source=>source.background?.independentCountVerification?'Quellenzähler werden unabhängig geprüft':sourceState(source)==='applied'&&source.storage!=='cash-compact-v1'&&((source.tables||[]).some(t=>t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'||t.run?.counts?.invalid||t.run?.counts?.conflict))?'Übernommen · Prüffälle zurückgestellt':label(sourceState(source));
+  const sourceStateLabel=source=>source.background?.independentCountVerification?'Quellenzähler werden unabhängig geprüft':replaced(source)&&sourceState(source)==='applied'?'Übernommen · inzwischen ersetzt':sourceState(source)==='applied'&&source.storage!=='cash-compact-v1'&&((source.tables||[]).some(t=>t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'||t.run?.counts?.invalid||t.run?.counts?.conflict))?'Übernommen · Prüffälle zurückgestellt':label(sourceState(source));
   const number=value=>Number(value||0).toLocaleString('de-AT');
   const sourceLabel=kind=>({cash:'Kassen-Umsätze',trade:'Stammdaten und Historie',bestell:'Bestellungen, Rechnungen und Reparaturen'})[kind]||'Unbekannte Quelle';
   const sourceFileName=source=>source.fileName||({cash:'Kassen_Umsätze.accdb',trade:'Trade_Daten.accdb',bestell:'Trade_DatenBestell.accdb',weum:'WEUM.accdb',inventur:'InventurProtokoll.accdb'})[source.kind]||'Unbekannte Datenbank';
@@ -38,6 +44,11 @@
     const admission=sourceAdmission(source);
     if(!source.complete||source.retirement||source.cashPublication?.active||!['ready','needs_review'].includes(source.status))return '';
     if(!admission.blocked.length&&!admission.invalid)return '';
+    // Every readable row is there. The file itself names another number, so a person decides.
+    if(isPlain(source))return `<aside class="data-import-review-summary"><strong>Ihre Entscheidung ist nötig</strong>
+      <p>In diesen Tabellen nennt die Access-Datei eine andere Zeilenzahl, als sich lesen lässt. Meist reicht es, die Datei in Access zu komprimieren und neu zu exportieren.</p>
+      <ul>${admission.blocked.map(t=>`<li>${escape(t.name)}: ${number(t.run.expectedRows)} Zeilen gelesen, laut Datei ${number(t.declaredRows)}</li>`).join('')}</ul>
+      <button type="button" data-i-action="approve-counts" ${!projection.apply||!projection.prepare||source.active||projection.pendingAction?'disabled':''}>Gelesene Zeilen trotzdem verwenden</button><p>Die Entscheidung wird mit Ihrem Namen und der Uhrzeit protokolliert.</p></aside>`;
     return `<aside class="data-import-review-summary"><strong>Übernahme gesperrt</strong>
       ${admission.invalid?'<p>Ungültige Daten müssen vor der Freigabe des Kassenstands korrigiert werden.</p>':''}
       ${admission.blocked.length?`<p>Quellprüfung: ${admission.blocked.map(t=>`${escape(t.name)} · ${t.run.gates.map(g=>g==='SOURCE_ROW_COUNT_MISMATCH'?'abweichender Quellzähler':escape(g)).join(', ')}`).join('; ')}.</p>`:''}
@@ -135,6 +146,15 @@
       :[`${number(used.lines)} Kassenzeilen als Gelegenheit verkauft`,...(used.unchecked?[`${number(used.unchecked)} Zeilen im Quellprogramm noch nicht geprüft`]:[])];
     return `<p class="data-import-note"><strong>Gebrauchtware:</strong> ${parts.join(' · ')}.</p>`;
   }
+  // What this file changes, compared with the state before it.
+  function renderChanges(source) {
+    if(!isPlain(source)||!source.complete)return '';
+    const total=key=>(source.tables||[]).reduce((sum,table)=>sum+(table.run?.counts?.[key]||0),0);
+    return `<p class="data-import-note"><strong>Vergleich mit dem Stand davor:</strong> ${number(total('create'))} neue · ${number(total('update'))} geänderte · ${number(total('unchanged'))} unveränderte Zeilen.</p>
+      ${(source.tables||[]).filter(table=>table.acceptedCount).map(table=>`<p class="data-import-note">${escape(table.name)}: ${number(table.acceptedCount.readable)} gelesene statt ${number(table.acceptedCount.declared)} angegebener Zeilen bestätigt · ${escape(dateTime(table.acceptedCount.at))} · Personalnummer ${escape(table.acceptedCount.by)}</p>`).join('')}
+      ${(source.tables||[]).some(table=>table.former)?`<p class="data-import-note">${number(source.tables.reduce((sum,table)=>sum+(table.former||0),0))} ältere Datensätze stehen nicht mehr in dieser Datei. Sie wurden aus dem bisherigen Speicher mitgenommen und bleiben sichtbar.</p>`:''}
+      ${source.undoKept?`<p class="data-import-note">${number(source.undoKept)} neu angelegte Stammdaten blieben bei der Rücknahme erhalten, weil GP sie schon verwendet.</p>`:''}`;
+  }
   const defaultCatalog=[['trade','Trade_Daten.accdb'],['cash','Kassen_Umsätze.accdb'],['bestell','Trade_DatenBestell.accdb']].map(([kind,fileName])=>({kind,fileName,purpose:sourceLabel(kind),group:'recommended',available:true}));
   const fileSelectionIssue=(name,kind,catalog=defaultCatalog)=>{
     const known=catalog.find(source=>typeof source.fileName==='string'&&source.fileName.toLowerCase()===name.toLowerCase());
@@ -191,10 +211,12 @@
         ${job.error==='IMPORT_SOURCE_ARCHIVE_REUPLOAD_REQUIRED'?`<button type="button" data-i-upload="${escape(source.kind)}" ${!projection.prepare||source.active?'disabled':''}>Dieselbe Access-Datei auswählen</button>`:''}
         ${job.error?`<details><summary>Technischer Hinweis</summary><p>${escape(job.error)}</p></details>`:''}
         <div class="data-import-actions">${fileDeleted?'':['paused','failed'].includes(job.status)?`<button type="button" data-i-job="retry" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} fortsetzen</button>`:`<button type="button" data-i-job="pause" ${!projection.prepare||job?.phase==='applying'&&!projection.apply?'disabled':''}>${jobName} pausieren</button>`}</div>`
-        :source.error?`<p role="status">Unterbrechung: ${escape(source.error)}. Bitte denselben Dateistand erneut auswählen; bereits geprüfte Pakete bleiben erhalten.</p>`:''}
+        :source.error?`<p role="status">${archiveErrorMessages[source.error]?escape(archiveErrorMessages[source.error]):isPlain(source)?`Das Einlesen wurde unterbrochen (${escape(source.error)}). Der bisherige Datenstand gilt weiter. Bitte die Datei erneut hochladen.`:`Unterbrechung: ${escape(source.error)}. Bitte denselben Dateistand erneut auswählen; bereits geprüfte Pakete bleiben erhalten.`}</p>`:''}
+      ${source.errorAt?`<p class="data-import-note"><strong>Betroffene Zeile:</strong> ${escape(source.errorAt.table)}, Zeile ${number(source.errorAt.row)}. Eine Kassendatei wird nur vollständig übernommen, weil sonst Umsätze fehlen würden.</p>`:''}
       ${source.background?.batch?`<p class="data-import-note" role="status">Teil einer gemeinsamen Übernahme${source.background.batch.autoApply?' · wird nach der Prüfung automatisch übernommen':''}${source.background.batch.notify?' · Verständigung per E-Mail':''}.</p>`:''}
       ${renderArticleKeys(source)}
       ${renderUsedGoods(source)}
+      ${renderChanges(source)}
       ${renderSourceAdditions(source)}
       ${renderReviewSummary(source,projection.pendingAction,projection.uncertainApply)}
       ${renderIssues(source,projection)}
@@ -215,9 +237,9 @@
       ${source.contentDate?.evidence?`<p class="data-import-note">Datenstand ermittelt aus ${escape(source.contentDate.evidence.table)} · ${escape(source.contentDate.evidence.field)}.</p>`:''}
       ${tables.flatMap(t=>(t.run?.acceptedDeviations||[]).map(p=>renderCountEvidence(t,p))).join('')}
       ${tables.flatMap(t=>(t.run?.sourceToleranceReceipts||[]).map(r=>`<p class="data-import-note">Freigabe protokolliert · ${escape(t.name)} · ${escape(dateTime(r.recordedAt))} · Akteur ${escape(r.actorId)} · Revision ${number(r.revision)}<br>Nachweis-Fingerabdruck: <code>${escape(r.fingerprint)}</code></p>`)).join('')}
-      ${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-action="undo" ${!projection.undo||source.active||!['applied','applying','reverting'].includes(source.status)?'disabled':''}>Rücknahme starten / fortsetzen</button>`}
+      ${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-action="undo" ${!projection.undo||source.active||!['applied','applying','reverting'].includes(source.status)||isPlain(source)&&source.status!=='reverting'&&!source.publication?.undoAvailable?'disabled':''}>Rücknahme starten / fortsetzen</button>${isPlain(source)&&source.status==='applied'&&!source.publication?.undoAvailable?`<p class="data-import-note">${replaced(source)?'Zurücknehmen lässt sich immer nur der zuletzt übernommene Stand.':'Dieser Stand ist der erste im neuen Speicher. Zurücknehmen lässt sich erst der nächste Import.'}</p>`:''}`}
       <div class="data-import-scroll" tabindex="0" role="region" aria-label="Tabellen und Prüfstatus"><table><thead><tr><th scope="col">Quelltabelle</th><th scope="col">Gelesen / ${source.selection?'ausgewählt':'deklariert'}</th><th scope="col">Status / Hinweise</th><th scope="col">Prüfung</th></tr></thead><tbody>
-      ${tables.map(t=>`<tr><td>${escape(t.name)}</td><td>${number(t.run?.receivedRows)} / ${number(t.declaredRows)}</td><td>${escape(t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'?'Bestandsaufnahme zurückgestellt':label(t.run?.status||'staging'))}${t.run?.counts?.invalid?` · ${number(t.run.counts.invalid)} ungültig`:''}${t.run?.counts?.conflict?` · ${number(t.run.counts.conflict)} offene Prüffälle`:''}${source.kind==='lieferantenrechnungen'&&t.name==='Rechnungsdetails_A'&&t.run?.status==='needs_review'&&invoiceHeads(source)&&invoiceHeads(source).run?.status!=='applied'?'<small class="data-import-table-hint">Erneute Prüfung nach Übernahme der Rechnungsköpfe aus derselben Datei. Einzelne Gründe: „Zeilenstatus“.</small>':''}${t.run?.gates?.length?` · ${t.run.gates.map(escape).join(', ')}`:''}</td><td>${t.run?`${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-log="${escape(t.run.id)}">Protokoll</button> `}<button type="button" data-i-rows="${escape(t.run.id)}">Zeilenstatus</button>${projection.undo&&['applied','applying','reverting'].includes(t.run.status)?` <button type="button" data-i-undo-preview="${escape(t.run.id)}">Rücknahme prüfen</button>`:''}`:'–'}</td></tr>`).join('')}
+      ${tables.map(t=>`<tr><td>${escape(t.name)}</td><td>${number(t.run?.receivedRows)} / ${number(t.declaredRows)}</td><td>${escape(t.deferred==='INCOMPLETE_STOCK_SNAPSHOT'?'Bestandsaufnahme zurückgestellt':label(t.run?.status||'staging'))}${t.run?.counts?.invalid?` · ${number(t.run.counts.invalid)} ungültig`:''}${t.run?.counts?.conflict?` · ${number(t.run.counts.conflict)} offene Prüffälle`:''}${source.kind==='lieferantenrechnungen'&&t.name==='Rechnungsdetails_A'&&t.run?.status==='needs_review'&&invoiceHeads(source)&&invoiceHeads(source).run?.status!=='applied'?'<small class="data-import-table-hint">Erneute Prüfung nach Übernahme der Rechnungsköpfe aus derselben Datei. Einzelne Gründe: „Zeilenstatus“.</small>':''}${t.run?.gates?.length?` · ${t.run.gates.map(escape).join(', ')}`:''}</td><td>${t.run?`${source.storage==='cash-compact-v1'?'':`<button type="button" data-i-log="${escape(t.run.id)}">Protokoll</button> `}<button type="button" data-i-rows="${escape(t.run.id)}">Zeilenstatus</button>${projection.undo&&!isPlain(source)&&['applied','applying','reverting'].includes(t.run.status)?` <button type="button" data-i-undo-preview="${escape(t.run.id)}">Rücknahme prüfen</button>`:''}`:'–'}</td></tr>`).join('')}
       </tbody></table></div><p class="data-import-note">Nicht übernommene technische Tabellen: ${(source.excludedTableNames||[]).map(escape).join(', ')||'Noch nicht ermittelt'}.</p></details>`;
   }
   function mount(root,{api,rawApi,confirmAction=message=>globalThis.confirm(message)}) {
@@ -413,7 +435,7 @@
       const rows=Array.isArray(result)?result:result.rows;
       const last=rows.at(-1),nextCursor=!last?null:action==='events'?{after:last.revision}:action==='rows'?{after:last.rowNumber}:{beforeRow:last.rowNumber};
       logState={action,runId,cursor:nextCursor};
-      el('log').innerHTML=`<h3>${action==='events'?'Importprotokoll':action==='rows'?'Zeilenstatus':'Rücknahmeprüfung'}</h3><p>Diese Seite zeigt ${rows.length} Einträge.${action==='undo-preview'?' Die Rücknahme prüft jede Änderung erneut.':action==='rows'?' Offene Prüffälle werden hier einzeln erklärt.':''}</p><ul>${rows.map(r=>`<li>${escape(action==='events'?`${r.at} · ${/^import\.source-tolerance\.accepted(?::[a-f0-9]{64})?$/.test(r.action)?'Bestätigte Quellzähler-Abweichung protokolliert':r.action} · Revision ${r.revision}`:action==='rows'?rowStatusText(selected,runId,r):`Zeile ${r.rowNumber} · ${r.canUndo?'rücknehmbar':'nicht rücknehmbar'} ${r.issue||''}`)}</li>`).join('')}</ul>${nextCursor?'<button type="button" data-i-log-next>Weitere Einträge prüfen</button>':''}`;
+      el('log').innerHTML=`<h3>${action==='events'?'Importprotokoll':action==='rows'?'Zeilenstatus':'Rücknahmeprüfung'}</h3><p>Diese Seite zeigt ${rows.length} Einträge.${action==='undo-preview'?' Die Rücknahme prüft jede Änderung erneut.':action==='rows'?isPlain(selected)?' Aufgeführt sind nur Zeilen, die nicht oder nur einmal übernommen wurden.':' Offene Prüffälle werden hier einzeln erklärt.':''}</p><ul>${rows.map(r=>`<li>${escape(action==='events'?`${r.at} · ${/^import\.source-tolerance\.accepted(?::[a-f0-9]{64})?$/.test(r.action)?'Bestätigte Quellzähler-Abweichung protokolliert':r.action} · Revision ${r.revision}`:action==='rows'?rowStatusText(selected,runId,r):`Zeile ${r.rowNumber} · ${r.canUndo?'rücknehmbar':'nicht rücknehmbar'} ${r.issue||''}`)}</li>`).join('')}</ul>${nextCursor?'<button type="button" data-i-log-next>Weitere Einträge prüfen</button>':''}`;
     }
     async function downloadReport(button) {
       if (!selected || !rawApi) return;

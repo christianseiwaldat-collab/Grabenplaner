@@ -13,7 +13,9 @@ test('Receipt groups and exact comma-separated personnel numbers preserve user-d
 test('NULL-index candidates are decoded and distinguished from literal branch zero', async () => {
   const { backendFor } = require('../lib/branch-receipt-search');
   const calls = [], publication = { row: { id: 'publication' }, dataset: { row: { slot: 1 } }, reader: { decode: (_, table, row) => ({ normalized: { source: { Filialid: row.value } } }) } };
-  const backend = backendFor({ base: { source: {} }, publication, publications: { referenceKey() { throw new Error('Zero uses NULL index'); } }, choices: { list: [{ id: '00', rawIds: ['0'], label: '00' }] } });
+  const { createCompactCashStore } = require('../lib/persistence/repositories/cash-compact-store');
+  const store = createCompactCashStore({ publication, publications: { referenceKey() { throw new Error('Zero uses NULL index'); } } });
+  const backend = backendFor({ base: { source: {}, store }, choices: { list: [{ id: '00', rawIds: ['0'], label: '00' }] } });
   const result = await backend.search({ queryAll: async (statement, params) => { calls.push(params); return [
     { sourceRow: 2, businessDate: '2026-09-10', value: null }, { sourceRow: 1, businessDate: '2026-09-10', value: '0' },
   ]; } }, { sourceTable: 'Umsatz_KASSE', locationId: '00', afterId: '~', afterDate: '2026-09-13', dateFrom: '2026-09-01', dateTo: '2026-09-13', limit: 20 });
