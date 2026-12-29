@@ -16,6 +16,7 @@ const technical = Object.freeze({
     "gp.import_history_attestations_migration_history",
     "gp.import_history_publication_performance_history",
     "gp.import_history_reference_proof_migration_history",
+    "gp.access_tables_migration_history",
   ]),
 });
 

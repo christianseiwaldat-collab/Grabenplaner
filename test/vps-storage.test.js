@@ -84,6 +84,15 @@ function source({kind='trade',owner='a',at='2026-09-01T12:00:00.000Z',complete=t
   });
   return {source:{row,data:{kind,fileSha256,tables,complete,status,catalog:{complete:catalog}}},runs};
 }
+test('an active file in the plain Access tables retires every sealed copy of its kind, whatever was uploaded first',()=>{
+  const old=source(),newer=source({seed:'newer',at:'2026-10-03T12:00:00.000Z'}),runs=new Map([...old.runs,...newer.runs]),loadedAt='2026-10-04T08:00:00.000Z';
+  const plain=(seed,at)=>{const {source:value}=source({seed,at});Object.assign(value.data,{storage:'access-tables-v1',loadedAt});return value;};
+  const active=plain('plain','2026-10-02T12:00:00.000Z'),other=plain('plain-2','2026-10-05T12:00:00.000Z'),activeFiles=new Map([['trade',{fileSha256:active.data.fileSha256,ownerId:'a',createdAt:loadedAt}]]);
+  const retired=(sources,options)=>I.planSources(sources,runs,options).pairs.map(pair=>[pair.sourceId,pair.successorId]).sort(),all=[old.source,newer.source,active,other];
+  assert.deepEqual(retired(all,{activeFiles}),[old,newer].map(value=>[value.source.row.id,active.row.id]).sort(),'Plain sources are never copies');
+  assert.deepEqual(retired(all,{}),[]);active.data.status='applying';assert.deepEqual(retired(all,{activeFiles}),[]);
+  active.data.status='applied';activeFiles.get('trade').createdAt='2026-10-04T09:00:00.000Z';assert.deepEqual(retired(all,{activeFiles}),[],'A later reading of the same file is another state');
+});
 test('old import copies qualify only with a complete current successor of the same source and account',()=>{
   const old=source(),next=source({seed:'next',at:'2026-10-01T12:00:00.000Z'}),runs=new Map([...old.runs,...next.runs]);
   const plan=I.planSources([old.source,next.source],runs);assert.equal(plan.pairs.length,1);assert.equal(plan.pairs[0].sourceId,old.source.row.id);

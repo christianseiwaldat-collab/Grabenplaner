@@ -145,6 +145,16 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'lib/persistence/postgresql/sales/import-history-publication-performance.js',
   'lib/persistence/postgresql/sales/import-history-publication-reference-proof.js',
   'lib/persistence/postgresql/sales/import-history-snapshots-catalog.js',
+  // Typed storage of the Access files: schema link, reads and the bulk COPY.
+  'lib/persistence/postgresql/sales/access-tables.js',
+  'lib/persistence/postgresql/sales/access-sql.js',
+  'lib/persistence/postgresql/sales/access-history-catalog.js',
+  'lib/persistence/postgresql/sales/access-catalog.js',
+  'lib/persistence/postgresql/sales/access-import-catalog.js',
+  'lib/persistence/postgresql/sales/access-masters-catalog.js',
+  // Own connection of one upload: COPY needs the driver itself.
+  'lib/persistence/postgresql/sales/load-connection.js',
+  'lib/persistence/postgresql/copy-in.js',
   'test/postgresql-import-history-snapshots-migration.test.js',
   'lib/persistence/postgresql/operations/restore-capacity.js',
   // Exact reduced-deploy recovery contracts over the existing paired snapshot.
@@ -396,6 +406,8 @@ const MIGRATION_DEVELOPMENT_FILES = new Set([
   'test/postgresql-migration-queries.test.js',
 ]);
 const MIGRATION_DEVELOPMENT_DRIVER_FILES = new Set([
+  // One upload opens its own connection for COPY.
+  'lib/persistence/postgresql/sales/load-connection.js',
   "server-tools/linux/postgresql/preflight-install.js",
   // The article report regression compares SELECT-only queries on synthetic rows.
   'test/postgresql-article-report-selection.test.js',
@@ -682,6 +694,23 @@ const PHASE_3_SQLITE_PROVIDER_FILES = Object.freeze([
   "lib/persistence/sqlite/operations/portal-permission-defaults-schema.js",
   "lib/persistence/repositories/cash-snapshots.js",
   "lib/persistence/repositories/cash-publications.js",
+  "lib/persistence/repositories/cash-publication-plan.js",
+  "lib/persistence/repositories/cash-compact-store.js",
+  "lib/persistence/repositories/cash-sources.js",
+  "lib/persistence/repositories/access-history-store.js",
+  "lib/persistence/repositories/sealed-history-store.js",
+  "lib/persistence/repositories/trade-history.js",
+  "lib/persistence/repositories/access-cash-store.js",
+  "lib/persistence/repositories/access-cash-publications.js",
+  "lib/persistence/repositories/access-loads.js",
+  "lib/persistence/repositories/access-import.js",
+  "lib/persistence/repositories/access-masters.js",
+  "lib/persistence/repositories/access-load-support.js",
+  "lib/persistence/statements/access-import.js",
+  "lib/persistence/statements/access-masters.js",
+  "lib/persistence/statements/access-history.js",
+  "lib/persistence/statements/access-cash.js",
+  "lib/persistence/statements/access-loads.js",
   "lib/persistence/repositories/cash-publication-runtime.js",
   "lib/persistence/repositories/cash-history-backend.js",
   "lib/persistence/statements/cash-publications.js",

@@ -304,6 +304,35 @@ test('compact cash preview shows full history and value verification without uns
   assert.match(html,/data-i-rows=/);assert.doesNotMatch(html,/data-i-log=|data-i-undo-preview=/);
 });
 
+test('a file in the plain tables shows what it changes, who decided and what undo can do',()=>{
+  const table=(name,counts,more={})=>({name,declaredRows:5,run:{id:'b'.repeat(64),receivedRows:5,expectedRows:5,status:'ready',counts,gates:[]},...more});
+  const source={id:'a'.repeat(64),kind:'trade',storage:'access-tables-v1',status:'ready',complete:true,revision:3,activationEnabled:true,fileSha256:'c'.repeat(64),
+    tables:[table('KUNDEN',{create:1,update:2,unchanged:1000}),table('Marken',{create:3})],publication:{current:false,undoAvailable:false}};
+  const projection={read:true,prepare:true,apply:true,undo:true},show=(more={},rights=projection)=>UI.renderSource({...source,...more},rights);
+  assert.match(show(),/4 neue · 2 geänderte · 1.000 unveränderte Zeilen/);assert.match(show(),/data-i-action="apply" >Übernehmen/);
+  // Another count in the file itself: nothing is taken over until a person agrees.
+  const held=[{...table('<b>KUNDEN',{}),declaredRows:7,run:{...table('x',{}).run,status:'needs_review',gates:['SOURCE_ROW_COUNT_MISMATCH']}}];
+  const waiting=show({status:'needs_review',tables:held});
+  assert.match(waiting,/&lt;b&gt;KUNDEN: 5 Zeilen gelesen, laut Datei 7/);assert.match(waiting,/data-i-action="approve-counts" >Gelesene Zeilen trotzdem verwenden/);assert.match(waiting,/data-i-action="apply" disabled/);
+  assert.match(show({status:'needs_review',tables:held},{...projection,apply:false}),/data-i-action="approve-counts" disabled/);
+  const approved=show({tables:[table('KUNDEN',{},{acceptedCount:{readable:5,declared:7,by:'<i>9',at:'2026-12-28T10:00:00.000Z'}})]});
+  assert.match(approved,/5 gelesene statt 7 angegebener Zeilen bestätigt/);assert.match(approved,/Personalnummer &lt;i&gt;9/);assert.doesNotMatch(approved,/approve-counts/);
+  // Undo always means the newest state, and the very first one has none before it.
+  const undo=(publication,status='applied')=>/data-i-action="undo" (disabled)?/.exec(show({status,publication}))[1]!=='disabled';
+  assert.deepEqual([undo({current:true,undoAvailable:true}),undo({current:true,undoAvailable:false}),undo({current:false,undoAvailable:false}),undo({current:false,undoAvailable:false},'reverting')],[true,false,false,true]);
+  assert.match(show({status:'applied',publication:{current:true,undoAvailable:false}}),/Dieser Stand ist der erste im neuen Speicher/);
+  const former=show({status:'applied',publication:{current:false,undoAvailable:false}});assert.match(former,/Übernommen · inzwischen ersetzt/);assert.match(former,/nur der zuletzt übernommene Stand/);
+  // The old preview of an undo reads the former storage and has no meaning here.
+  const done={status:'applied',publication:{current:true,undoAvailable:true},tables:[table('KUNDEN',{},{run:{...table('x',{}).run,status:'applied'}})]};
+  assert.doesNotMatch(show(done),/data-i-undo-preview/);assert.match(show({...done,storage:undefined}),/data-i-undo-preview/);
+  assert.doesNotMatch(show(),/ältere Datensätze/);assert.match(show({tables:[table('WE',{},{former:1200}),table('Reparatur',{},{former:34})]}),/1.234 ältere Datensätze stehen nicht mehr in dieser Datei/);
+  // Interrupted, replaced and refused files explain themselves without codes.
+  assert.match(show({status:'interrupted',complete:false,error:'IMPORT_SOURCE_INTERRUPTED'}),/Der bisherige Datenstand gilt weiter/);
+  assert.match(show({status:'interrupted',complete:false,error:'IMPORT_SOURCE_SUPERSEDED'}),/Inzwischen wurde eine andere Datei dieser Datenbank eingelesen oder der letzte Import zurückgenommen/);
+  const refused=show({kind:'cash',status:'interrupted',complete:false,error:'IMPORT_FIELD_INVALID',errorAt:{table:'<u>Umsatz_KASSE',row:1234}});
+  assert.match(refused,/&lt;u&gt;Umsatz_KASSE, Zeile 1.234/);assert.doesNotMatch(refused,/<u>/);
+});
+
 test('cash uses one apply action, keeps mapping controls in details and shows the persisted active state',async()=>{
   const source={id:'a'.repeat(64),kind:'cash',storage:'cash-compact-v1',status:'ready',complete:true,revision:9,tables:[],
     cashPublication:{active:false,available:true,revision:2}};

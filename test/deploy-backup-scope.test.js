@@ -42,7 +42,7 @@ test('public response and policy preserve the update-only boundary and explicit 
 // This checks its SQL/protocol and lifecycle, without opening a native database.
 const runtime=fs.readFileSync(path.join(__dirname,'../lib/persistence/postgresql/operations/runtime.js'),'utf8');
 function sourceFunction(name){const start=runtime.search(new RegExp('^(?:async )?function '+name+'\\(','m')),end=runtime.indexOf('\n}',start);assert.ok(start>=0&&end>start);return runtime.slice(start,end+2);}
-function reader({raw,environment,settings,errorAt,missingCore=false}={}){
+function reader({raw,environment,settings,errorAt,missingCore=false,plain}={}){
  const calls=[],clients=[];
  class Client{
   constructor(options){this.options=options;clients.push(this);}
@@ -53,7 +53,7 @@ function reader({raw,environment,settings,errorAt,missingCore=false}={}){
   async end(){calls.push(['end']);}
  }
  const context=vm.createContext({require:name=>{if(name==='pg')return{Client};assert.equal(name,'../../../deploy-backup-scope');return P;}});
- vm.runInContext(sourceFunction('url')+'\n'+sourceFunction('readDeployBackupScope'),context);
+ context.plainAccessState=async()=>plain||'empty';vm.runInContext(sourceFunction('url')+'\n'+sourceFunction('readDeployBackupScope'),context);
  const config={host:'127.0.0.1',port:55482,domains:missingCore?[]:[{domain:'core',database:'synthetic_core',role:'gp_core_migrator',password:'synthetic-only',environmentId:'synthetic-env',profile:'development'}]};
  return{calls,clients,run:()=>context.readDeployBackupScope(config)};
 }
@@ -63,6 +63,14 @@ test('operations scope reader is read-only, parameterized, environment-bound and
  assert.equal(f.clients.length,1);assert.equal(f.clients[0].options.statement_timeout,5000);assert.equal(f.clients[0].options.database,'synthetic_core');
  assert.deepEqual(f.calls.map(row=>row[0]),['connect','BEGIN READ ONLY','SELECT environment_id,profile,domain FROM gp.environment_contract','SELECT value FROM gp.settings WHERE key=$1','COMMIT','end']);
  assert.deepEqual(Array.from(f.calls[3][1]),[P.KEY]);
+});
+
+test('files in the plain Access tables always require the full point before a deploy',async()=>{
+ const f=reader({raw:stored(),plain:'files'}),value=await f.run();
+ assert.deepEqual([value.scope,value.requested,value.reason,value.valid,value.available,value.appliesTo],['full','deploy-owned','PLAIN_ACCESS_FILES',true,true,'deploy-auto']);
+ assert.equal(P.effectivePolicy('auto',value.scope),'auto');assert.equal((await reader({plain:'files'}).run()).reason,undefined);
+ // The reduced deploy would leave out the tables that this release reads.
+ const missing=await reader({raw:stored(),plain:'missing'}).run();assert.deepEqual([missing.scope,missing.reason],['full','ACCESS_TABLES_MISSING']);
 });
 
 test('operations scope reader rejects unknown or mismatched environments before reading the preference',async()=>{

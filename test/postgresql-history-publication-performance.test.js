@@ -16,6 +16,7 @@ test('Native publication optimization migrates and rolls back atomically without
   for(const fault of [false,true]){
    await pg.client.query('BEGIN');
    try{
+    await require('../lib/persistence/postgresql/sales/access-tables').rollbackWithinTransaction(pg.client);
     await references.rollbackWithinTransaction(pg.client,previous);
     assert.equal((await m.rollbackWithinTransaction(pg.client,base)).applied,true);
     assert.equal(await fingerprint(),base);assert.deepEqual(await proofs(),expectedProofs);
@@ -37,6 +38,7 @@ test('Native publication optimization migrates and rolls back atomically without
   }
   await pg.client.query('BEGIN');
   try{
+   await require('../lib/persistence/postgresql/sales/access-tables').rollbackWithinTransaction(pg.client);
    await references.rollbackWithinTransaction(pg.client,previous);
    await pg.client.query('DROP INDEX integration.import_history_member_coverage');
    await assert.rejects(m.migrateWithinTransaction(pg.client,base),/schema drift/);

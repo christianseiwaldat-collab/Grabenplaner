@@ -10,7 +10,7 @@ const REPO = path.resolve(__dirname, "../.."), BIN = "/usr/lib/postgresql/18/bin
 const hash = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 const INSPECTOR_SHA = "f89627774a3580fea93a22a30910d3034296251da30c1b92728029aee5054064";
 const DEPENDENCIES_SHA = "2afd6587681740d340039db0e128dadf52b2886d9359b6585980a7d7d7e9a70b";
-const FROZEN_DEPENDENCIES_SHA = "1768458c7f42d8f84ce1ee20ab7628025fd45cab1d9c816f4b976db941ac563c";
+const FROZEN_DEPENDENCIES_SHA = "c9f36332ec8f72249fe5241bfddaea636b9d654120921ce21419d559fadd7ae1";
 
 function originalInspector(document = require("./f0d-core-inspector.json"),
   frozen = require("./f0d-core-inspector-frozen-dependencies.json")) {
@@ -29,7 +29,7 @@ function originalInspector(document = require("./f0d-core-inspector.json"),
   if (hash(JSON.stringify(frozen)) !== FROZEN_DEPENDENCIES_SHA
     || frozen.format !== "gp-f0d-core-inspector-frozen-dependencies-v1"
     || frozen.sourceCommit !== document.sourceCommit || frozen.sharedDependenciesSha256 !== DEPENDENCIES_SHA
-    || !Array.isArray(frozen.files) || frozen.files.length !== 15
+    || !Array.isArray(frozen.files) || frozen.files.length !== 17
     || !Array.isArray(frozen.readOnlyData) || frozen.readOnlyData.length !== 1) throw Error("PASSKEY_TRANSITION_OLD_DEPENDENCY");
   const retained = new Map(), originals = new Map();
   for (const item of frozen.files) {

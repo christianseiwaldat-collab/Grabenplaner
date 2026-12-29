@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const file=path.resolve(__dirname,'../lib/persistence/postgresql/sales/import-delete.js');
-function harness({existingReference=false,drift=false}={}){
+function harness({existingReference=false,existingAccess=false,drift=false}={}){
  const queries=[],writes=[];let subject;
  const stages=[5,6,7,8],plan=stage=>({digest:'plan-'+stage,sourceSchemaSha256:'source-'+stage});
  const client={async query(sql){
@@ -15,8 +15,10 @@ function harness({existingReference=false,drift=false}={}){
  }};
  const extension=(target,name)=>({digest:name,async target(){return target;},async migrateWithinTransaction(){writes.push(name);throw Error('An earlier schema extension must already exist');}});
  const reference={digest:'reference',async target(){return existingReference?'reference':'publication';},async migrateWithinTransaction(){writes.push('reference');return {applied:true,target:'reference'};}};
+ // The typed Access tables follow the proof and are installed or deferred with it.
+ const access={digest:'access',async target(_client,base){return existingAccess?'access':base;},async migrateWithinTransaction(_client,base){assert.equal(base,'reference');writes.push('access');return {applied:true,target:'access'};}};
  const modules={
-  '../core/fingerprint':{async schemaFingerprint(){return drift?'unexpected':existingReference?'reference':'publication';}},
+  '../core/fingerprint':{async schemaFingerprint(){return drift?'unexpected':existingAccess?'access':existingReference?'reference':'publication';}},
   './layout':{SCHEMAS:['gp','integration','trade'],SEARCH_PATH:'pg_catalog,gp'},
   '../core/environment':{async verifyEnvironment(c,options){assert.equal(c,client);assert.equal(options.purpose,'migrator');}},
   './schema':{createSalesSchemaPlan:plan},
@@ -25,6 +27,7 @@ function harness({existingReference=false,drift=false}={}){
   './import-history-attestations':extension('attestations','attestations'),
   './import-history-publication-performance':extension('publication','publication'),
   './import-history-publication-reference-proof':reference,
+  './access-tables':access,
  };
  const m={exports:{}};
  vm.runInNewContext('(function(require,module,exports){'+fs.readFileSync(file,'utf8')+'\n})',{})
@@ -40,7 +43,11 @@ for(const existingReference of [false,true])test('Core code update preserves the
 });
 test('the complete migration path still applies the independently supported SQL performance extension',async()=>{
  const h=harness(),result=await h.run();assert.equal(result.applied,true);assert.equal(result.referenceProofDeferred,undefined);
- assert.deepEqual(h.writes,['reference']);
+ assert.deepEqual(h.writes,['reference','access']);assert.equal(result.target,'access');
+});
+test('Access tables join a database that already has every earlier extension and are never added twice',async()=>{
+ const later=harness({existingReference:true}),added=await later.run();assert.deepEqual(later.writes,['access']);assert.deepEqual([added.applied,added.target],[true,'access']);
+ for(const options of [{},{deferReferenceProof:true}]){const h=harness({existingReference:true,existingAccess:true}),result=await h.run(options);assert.deepEqual(h.writes,[]);assert.deepEqual([result.applied,result.target],[false,'access']);}
 });
 test('Core migration rejects unexplained schema drift before invoking any writer',async()=>{
  const h=harness({drift:true});await assert.rejects(h.run({deferReferenceProof:true}),/schema drift/);
