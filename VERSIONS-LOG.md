@@ -1,6 +1,14 @@
 # Versionsstatus
 
-## v0.92.112 Beta · Quellstand
+## v0.92.113 Beta · Quellstand
+
+Diese Version bereitet den neuen Datenimport vor. Sie legt die Tabellen an, in denen Quelldateien künftig direkt gespeichert werden: eine Tabelle je Access-Tabelle, geschrieben werden nur neue, geänderte und weggefallene Zeilen. Der neue Import ist noch ausgeschaltet. Dateien laufen weiter über den bisherigen Weg, auch die Dauer bleibt vorerst gleich.
+
+Artikel, Bestellungen, Bestände, Belege und Auswertungen können bereits beide Speicher lesen. Solange der neue Import aus ist, zeigen sie dieselben Daten wie bisher.
+
+Für den Betrieb: Der Deploy ändert den Datenbankaufbau und braucht die vollständige Sicherungsprüfung (`--verification full`). Eine automatische Rückkehr auf v0.92.112 ist danach nicht mehr möglich. Vor dem Einschalten muss die Datenbank auf einem verschlüsselten Bereich liegen.
+
+Enthält den bisherigen Quellstand v0.92.112 Beta.
 
 Die EAN ist jetzt die Hauptnummer der Artikel, die frühere Artikelnummer steht klein daneben. Der Import erkennt umnummerierte Artikel wieder, damit Notizen, eigene Bilder, Leihvorgänge und Bestände beim selben Artikel bleiben. Die Suche findet EAN, frühere Nummer und Endziffern. Die Leihe nimmt EANs an und fragt nach, wenn sechs Ziffern zu mehreren Artikeln passen.
 
